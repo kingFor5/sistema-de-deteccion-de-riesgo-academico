@@ -1,0 +1,223 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Alertas tempranas</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <!-- 🚨 Banner cuando hay ALTO riesgo NUEVO -->
+  <ion-card color="danger" *ngIf="nuevasAlto > 0">
+    <ion-card-content>
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <strong>Atención temprana</strong>
+          <p style="margin: 4px 0 0 0;">
+            Hay {{ nuevasAlto }} estudiante(s) con <strong>riesgo ALTO</strong> en estado <strong>nueva</strong>.
+          </p>
+        </div>
+        <ion-button
+          size="small"
+          fill="outline"
+          color="light"
+          (click)="verAltasNuevas()">
+          Ver solo altos
+        </ion-button>
+      </div>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Resumen de prioridades -->
+  <ion-card *ngIf="alertas.length > 0">
+    <ion-card-header>
+      <ion-card-title>Resumen de alertas tempranas</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-grid>
+        <ion-row>
+          <ion-col size="4">
+            <ion-chip color="danger">
+              <ion-label>Críticas: {{ totalCriticas }}</ion-label>
+            </ion-chip>
+          </ion-col>
+          <ion-col size="4">
+            <ion-chip color="warning">
+              <ion-label>Altas: {{ totalAltas }}</ion-label>
+            </ion-chip>
+          </ion-col>
+          <ion-col size="4">
+            <ion-chip color="medium">
+              <ion-label>Medias: {{ totalMedias }}</ion-label>
+            </ion-chip>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Plazos de intervención -->
+  <ion-card *ngIf="alertas.length > 0">
+    <ion-card-header>
+      <ion-card-title>Plazos de intervención</ion-card-title>
+      <ion-card-subtitle>Alertas tempranas por fecha objetivo</ion-card-subtitle>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-grid>
+        <ion-row>
+          <ion-col size="6">
+            <ion-chip color="warning">
+              <ion-label>Próximas (&lt;= 7 días): {{ proximasVencer }}</ion-label>
+            </ion-chip>
+          </ion-col>
+          <ion-col size="6">
+            <ion-chip color="danger">
+              <ion-label>Vencidas: {{ vencidas }}</ion-label>
+            </ion-chip>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+      <p class="texto-suave">
+        Estas métricas muestran qué tan temprano se está actuando sobre los casos y cuántos ya superaron la fecha objetivo.
+      </p>
+    </ion-card-content>
+  </ion-card>
+
+  <h2>Bandeja de alertas</h2>
+
+  <!-- Filtros -->
+  <ion-item>
+    <ion-label>Nivel</ion-label>
+    <ion-select [(ngModel)]="filtroNivel" (ionChange)="cargarAlertas()">
+      <ion-select-option value="">Todos</ion-select-option>
+      <ion-select-option value="bajo">Bajo</ion-select-option>
+      <ion-select-option value="medio">Medio</ion-select-option>
+      <ion-select-option value="alto">Alto</ion-select-option>
+    </ion-select>
+  </ion-item>
+
+  <ion-item>
+    <ion-label>Estado</ion-label>
+    <ion-select [(ngModel)]="filtroEstado" (ionChange)="cargarAlertas()">
+      <ion-select-option value="">Todos</ion-select-option>
+      <ion-select-option value="nueva">Nueva</ion-select-option>
+      <ion-select-option value="en seguimiento">En seguimiento</ion-select-option>
+      <ion-select-option value="resuelta">Resuelta</ion-select-option>
+    </ion-select>
+  </ion-item>
+
+  <ion-text color="danger" *ngIf="errorMsg">
+    <p>{{ errorMsg }}</p>
+  </ion-text>
+
+  <ion-spinner *ngIf="cargando"></ion-spinner>
+
+  <ion-list *ngIf="!cargando && alertas.length > 0">
+    <ion-item *ngFor="let a of alertas">
+      <ion-label>
+        <p>
+          <ion-badge [color]="prioridadColor(a)">
+            {{ prioridadLabel(a) }}
+          </ion-badge>
+        </p>
+
+        <h2>
+          {{ a.nombres }} {{ a.apellidos }}
+          ({{ a.nombre_curso }} - {{ a.nombre_paralelo }})
+        </h2>
+
+        <p>
+          Nivel: <strong>{{ a.nivel_riesgo | uppercase }}</strong> |
+          Confianza: {{ a.probabilidad | number : '1.0-2' }} |
+          Estado: {{ a.estado }}
+        </p>
+
+        <p>Fecha generada: {{ a.fecha_generada | date : 'short' }}</p>
+
+        <p *ngIf="a.materias_bajas || a.promedio_general || a.porcentaje_asistencia">
+          Motivos (datos):
+          <span *ngIf="a.porcentaje_asistencia">
+            Asistencia: {{ a.porcentaje_asistencia }}%;
+          </span>
+          <span *ngIf="a.materias_bajas">
+            &nbsp;| Materias críticas: {{ a.materias_bajas }}
+          </span>
+          <span *ngIf="a.promedio_general">
+            &nbsp;| Promedio general: {{ a.promedio_general | number:'1.0-2' }}
+          </span>
+        </p>
+
+        <!-- Explicación tipo IA -->
+        <p>
+          <strong>¿Por qué está en riesgo?</strong><br>
+          {{ generarExplicacion(a) }}
+        </p>
+
+        <p>
+          <strong>Recomendación:</strong><br>
+          {{ recomendacion(a) }}
+        </p>
+
+        <p *ngIf="a.nombre_docente_responsable">
+          Responsable:
+          {{ a.nombre_docente_responsable }} {{ a.apellido_docente_responsable }}
+        </p>
+
+        <p *ngIf="a.fecha_objetivo">
+          Fecha objetivo: {{ a.fecha_objetivo | date:'shortDate' }}
+        </p>
+
+        <!-- Historial de acciones (local) -->
+        <div *ngIf="historialAcciones[a.id_alerta]?.length">
+          <strong>Historial de acciones:</strong>
+          <ul>
+            <li *ngFor="let h of historialAcciones[a.id_alerta]">
+              {{ h }}
+            </li>
+          </ul>
+        </div>
+      </ion-label>
+
+      <ion-badge [color]="colorNivel(a.nivel_riesgo)">
+        {{ a.nivel_riesgo | uppercase }}
+      </ion-badge>
+
+      <ion-button
+        size="small"
+        fill="clear"
+        (click)="cambiarEstado(a, 'en seguimiento')"
+        *ngIf="a.estado === 'nueva'">
+        Seguir
+      </ion-button>
+
+      <ion-button
+        size="small"
+        fill="clear"
+        color="success"
+        (click)="cambiarEstado(a, 'resuelta')"
+        *ngIf="a.estado !== 'resuelta'">
+        Resolver
+      </ion-button>
+
+      <ion-button
+        size="small"
+        fill="outline"
+        color="primary"
+        (click)="abrirAsignar(a)">
+        Asignar
+      </ion-button>
+
+      <!-- Botón de acciones rápidas -->
+      <ion-button
+        size="small"
+        fill="outline"
+        color="tertiary"
+        (click)="abrirAcciones(a)">
+        Acciones
+      </ion-button>
+    </ion-item>
+  </ion-list>
+
+  <ion-text *ngIf="!cargando && alertas.length === 0">
+    <p>No hay alertas registradas con los filtros seleccionados.</p>
+  </ion-text>
+</ion-content>

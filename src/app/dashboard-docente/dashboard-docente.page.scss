@@ -1,0 +1,72 @@
+.dashboard-bg {
+  --background: #111111;
+}
+
+.card-bienvenida {
+  background: linear-gradient(135deg, #1976d2, #42a5f5);
+  color: #fff;
+}
+
+.card-bienvenida ion-card-subtitle,
+.card-bienvenida ion-card-title,
+.card-bienvenida p {
+  color: #fff;
+}
+
+.texto-suave {
+  opacity: 0.9;
+  margin-bottom: 16px;
+}
+
+.botones-primarios ion-button {
+  margin-bottom: 8px;
+}
+
+.chips-modulos {
+  margin-top: 12px;
+}
+
+.metricas-alertas {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.metricas-alertas h3 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.metricas-alertas p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ion-color-medium);
+}
+
+.barra-progreso {
+  margin-top: 16px;
+}
+
+.barra-progreso p {
+  margin-bottom: 4px;
+}
+
+.avatar-placeholder {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ion-color-medium);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+}
+
+.riesgo-porcentaje {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}

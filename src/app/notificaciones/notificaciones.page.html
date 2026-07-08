@@ -1,0 +1,53 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Notificaciones</ion-title>
+    <ion-buttons slot="end">
+      <ion-badge color="danger" *ngIf="totalNoLeidas > 0">
+        {{ totalNoLeidas }}
+      </ion-badge>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <ion-text color="danger" *ngIf="errorMsg">
+    <p>{{ errorMsg }}</p>
+  </ion-text>
+
+  <div class="centrado" *ngIf="cargando">
+    <ion-spinner></ion-spinner>
+    <p>Cargando notificaciones...</p>
+  </div>
+
+  <ion-list *ngIf="!cargando && notificaciones.length > 0">
+    <ion-item
+      *ngFor="let n of notificaciones"
+      [detail]="false"
+      (click)="marcarLeida(n)"
+      [class.no-leida]="n.leido === 0"
+    >
+      <ion-label>
+        <h2>
+          {{ n.titulo }}
+          <ion-badge [color]="colorPrioridad(n.prioridad)">
+            {{ n.prioridad | uppercase }}
+          </ion-badge>
+        </h2>
+
+        <p>{{ n.mensaje }}</p>
+
+        <p class="fecha">
+          {{ n.fecha_creacion | date:'short' }}
+          <span *ngIf="n.leido === 0">• No leída</span>
+        </p>
+      </ion-label>
+    </ion-item>
+  </ion-list>
+
+  <ion-text *ngIf="!cargando && notificaciones.length === 0">
+    <p class="centrado texto-suave">
+      No tienes notificaciones registradas.
+    </p>
+  </ion-text>
+</ion-content>

@@ -1,0 +1,22 @@
+.centrado {
+  text-align: center;
+}
+
+.texto-suave {
+  font-size: 0.9rem;
+  color: #777;
+}
+
+ion-item.no-leida {
+  --background: #1f2933;
+}
+
+ion-item.no-leida h2,
+ion-item.no-leida p {
+  font-weight: 500;
+}
+
+.fecha {
+  font-size: 0.75rem;
+  color: #999;
+}

@@ -1,0 +1,175 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Riesgo de Deserción</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <!-- 🔹 Instrucciones + descarga de plantilla -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>Subir archivo de calificaciones</ion-card-title>
+      <ion-card-subtitle>
+        Archivo trimestral por asignatura (formato estándar de la plataforma).
+      </ion-card-subtitle>
+    </ion-card-header>
+    <ion-card-content>
+      <p class="texto-suave">
+        Descargue la plantilla oficial, complete las calificaciones y luego cárguela
+        para que el sistema calcule el nivel de riesgo (bajo, medio, alto) de cada
+        estudiante y genere las alertas tempranas correspondientes.
+      </p>
+
+      <!-- Botón de descarga de la plantilla genérica -->
+      <ion-button
+        expand="block"
+        fill="outline"
+        color="primary"
+        [href]="plantillaUrl"
+        download>
+        Descargar plantilla de Excel
+      </ion-button>
+
+      <div class="separador"></div>
+
+      <ion-item lines="none">
+        <ion-label position="stacked">Seleccione el archivo Excel</ion-label>
+        <input
+          type="file"
+          (change)="onFileChange($event)"
+          accept=".xlsx,.xls"
+        />
+      </ion-item>
+
+      <ion-button
+        expand="block"
+        (click)="subirYPredecir()"
+        [disabled]="cargando || !archivoSeleccionado">
+        {{ cargando ? 'Procesando...' : 'Enviar y calcular riesgo' }}
+      </ion-button>
+
+      <ion-button
+        expand="block"
+        fill="outline"
+        color="medium"
+        (click)="irAlertas()">
+        Ver bandeja de alertas
+      </ion-button>
+
+      <ion-text color="danger" *ngIf="errorMsg">
+        <p>{{ errorMsg }}</p>
+      </ion-text>
+
+      <div class="centrado" *ngIf="cargando">
+        <ion-spinner></ion-spinner>
+        <p>Analizando información y generando predicciones...</p>
+      </div>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- 🔹 Resumen general de resultados -->
+  <ion-card *ngIf="!cargando && total > 0">
+    <ion-card-header>
+      <ion-card-title>Resumen de resultados</ion-card-title>
+      <ion-card-subtitle>
+        Distribución de estudiantes según nivel de riesgo
+      </ion-card-subtitle>
+    </ion-card-header>
+
+    <ion-card-content>
+      <div class="resumen-grid">
+        <div class="kpi-box total">
+          <h3>{{ total }}</h3>
+          <p>Total estudiantes procesados</p>
+        </div>
+
+        <div class="kpi-box alto">
+          <h3>{{ totalAlto }}</h3>
+          <p>Riesgo alto</p>
+        </div>
+
+        <div class="kpi-box medio">
+          <h3>{{ totalMedio }}</h3>
+          <p>Riesgo medio</p>
+        </div>
+
+        <div class="kpi-box bajo">
+          <h3>{{ totalBajo }}</h3>
+          <p>Riesgo bajo</p>
+        </div>
+      </div>
+
+      <div class="barra-resumen" *ngIf="total > 0">
+        <p>Porcentaje de estudiantes en riesgo alto</p>
+        <ion-progress-bar [value]="totalAlto / total"></ion-progress-bar>
+        <small>{{ (totalAlto * 100 / total) | number:'1.0-1' }}% en riesgo alto</small>
+      </div>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- 🔹 Gráfico doughnut -->
+  <ion-card *ngIf="!cargando && total > 0">
+    <ion-card-header>
+      <ion-card-subtitle>Visualización</ion-card-subtitle>
+      <ion-card-title>Distribución por nivel de riesgo</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <div class="chart-container">
+        <canvas #chartRiesgo></canvas>
+      </div>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- 🔹 Listado detallado de estudiantes -->
+  <ion-card *ngIf="!cargando && resultados.length > 0">
+    <ion-card-header>
+      <ion-card-title>Detalle de estudiantes</ion-card-title>
+      <ion-card-subtitle>
+        Predicciones generadas por el modelo de Machine Learning
+      </ion-card-subtitle>
+    </ion-card-header>
+
+    <ion-card-content>
+      <ion-list>
+        <ion-item *ngFor="let r of resultados">
+          <ion-label>
+            <h2>
+              {{ r.nombres || 'Estudiante' }}
+              <span *ngIf="r.curso">
+                ({{ r.curso }} - {{ r.paralelo }})
+              </span>
+            </h2>
+
+            <p>
+              Nivel de riesgo:
+              <strong>{{ r.nivel_riesgo | uppercase }}</strong>
+            </p>
+
+            <p>
+              Confianza del modelo:
+              {{ r.prob_riesgo | number:'1.0-2' }}
+            </p>
+
+            <p *ngIf="r.explicacion">
+              <strong>Motivos:</strong>
+              {{ r.explicacion }}
+            </p>
+          </ion-label>
+
+          <ion-badge [color]="colorNivel(r.nivel_riesgo)">
+            {{ r.nivel_riesgo | uppercase }}
+          </ion-badge>
+        </ion-item>
+      </ion-list>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- 🔹 Mensaje cuando todavía no hay resultados -->
+  <ion-text *ngIf="!cargando && resultados.length === 0 && !errorMsg">
+    <p class="texto-suave centrado">
+      Suba un archivo Excel en el formato indicado para ver las predicciones de riesgo.
+    </p>
+  </ion-text>
+
+</ion-content>
