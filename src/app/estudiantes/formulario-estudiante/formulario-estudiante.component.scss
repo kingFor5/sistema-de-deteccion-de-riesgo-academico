@@ -1,0 +1,22 @@
+ion-item {
+  margin-bottom: 8px;
+}
+
+ion-item.item-error {
+  --border-bottom: 2px solid #e74c3c;
+}
+
+h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #333;
+}
+
+ion-text[color="danger"] p {
+  margin: 4px 0;
+  font-size: 0.85rem;
+}
+
+ion-button {
+  margin-top: 12px;
+}

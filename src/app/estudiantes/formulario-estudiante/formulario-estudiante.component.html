@@ -1,0 +1,167 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-title>{{ esEdicion ? 'Editar' : 'Crear' }} Estudiante</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cerrar()">✕</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <!-- Mensaje de error general -->
+  <ion-text color="danger" *ngIf="errores['general']">
+    <p><strong>Error:</strong> {{ errores['general'] }}</p>
+  </ion-text>
+
+  <!-- Datos Personales -->
+  <h2 style="margin-top: 20px; margin-bottom: 16px;">Datos Personales</h2>
+
+  <ion-item [class.item-error]="tieneError('nombres')">
+    <ion-label position="floating">Nombres</ion-label>
+    <ion-input 
+      type="text"
+      [(ngModel)]="form.nombres"
+      placeholder="Ej: Juan">
+    </ion-input>
+  </ion-item>
+  <ion-text color="danger" *ngIf="tieneError('nombres')">
+    <p style="font-size: 0.9rem;">{{ obtenerError('nombres') }}</p>
+  </ion-text>
+
+  <ion-item [class.item-error]="tieneError('apellidos')">
+    <ion-label position="floating">Apellidos</ion-label>
+    <ion-input 
+      type="text"
+      [(ngModel)]="form.apellidos"
+      placeholder="Ej: Pérez García">
+    </ion-input>
+  </ion-item>
+  <ion-text color="danger" *ngIf="tieneError('apellidos')">
+    <p style="font-size: 0.9rem;">{{ obtenerError('apellidos') }}</p>
+  </ion-text>
+
+  <ion-item [class.item-error]="tieneError('cedula')">
+    <ion-label position="floating">Cédula</ion-label>
+    <ion-input 
+      type="text"
+      [(ngModel)]="form.cedula"
+      placeholder="Ej: 1234567890"
+      [readonly]="esEdicion">
+    </ion-input>
+  </ion-item>
+  <ion-text color="danger" *ngIf="tieneError('cedula')">
+    <p style="font-size: 0.9rem;">{{ obtenerError('cedula') }}</p>
+  </ion-text>
+
+  <ion-item [class.item-error]="tieneError('correo')">
+    <ion-label position="floating">Correo Electrónico</ion-label>
+    <ion-input 
+      type="email"
+      [(ngModel)]="form.correo"
+      placeholder="usuario@ejemplo.com">
+    </ion-input>
+  </ion-item>
+  <ion-text color="danger" *ngIf="tieneError('correo')">
+    <p style="font-size: 0.9rem;">{{ obtenerError('correo') }}</p>
+  </ion-text>
+
+  <ion-item [class.item-error]="tieneError('telefono')">
+    <ion-label position="floating">Teléfono</ion-label>
+    <ion-input 
+      type="tel"
+      [(ngModel)]="form.telefono"
+      placeholder="Ej: 0987654321">
+    </ion-input>
+  </ion-item>
+  <ion-text color="danger" *ngIf="tieneError('telefono')">
+    <p style="font-size: 0.9rem;">{{ obtenerError('telefono') }}</p>
+  </ion-text>
+
+  <ion-item>
+    <ion-label position="floating">Fecha de Nacimiento</ion-label>
+    <ion-input 
+      type="date"
+      [(ngModel)]="form.fecha_nacimiento">
+    </ion-input>
+  </ion-item>
+
+  <ion-item>
+    <ion-label position="floating">Dirección</ion-label>
+    <ion-input 
+      type="text"
+      [(ngModel)]="form.direccion"
+      placeholder="Dirección del estudiante">
+    </ion-input>
+  </ion-item>
+
+  <!-- Datos Académicos -->
+  <h2 style="margin-top: 20px; margin-bottom: 16px;">Datos Académicos</h2>
+
+  <ion-item [class.item-error]="tieneError('id_curso')">
+    <ion-label>Curso</ion-label>
+    <ion-select [(ngModel)]="form.id_curso" (ionChange)="onCursoChange()">
+      <ion-select-option value="0" disabled>Seleccione un curso</ion-select-option>
+      <ion-select-option *ngFor="let curso of cursos" [value]="curso.id_curso">
+        {{ curso.nombre_curso }} - {{ curso.nivel }}
+      </ion-select-option>
+    </ion-select>
+  </ion-item>
+  <ion-text color="danger" *ngIf="tieneError('id_curso')">
+    <p style="font-size: 0.9rem;">{{ obtenerError('id_curso') }}</p>
+  </ion-text>
+
+  <ion-item [class.item-error]="tieneError('id_paralelo')">
+    <ion-label>Paralelo</ion-label>
+    <ion-select [(ngModel)]="form.id_paralelo" [disabled]="!form.id_curso">
+      <ion-select-option value="0" disabled>Seleccione un paralelo</ion-select-option>
+      <ion-select-option *ngFor="let paralelo of paralelos" [value]="paralelo.id_paralelo">
+        {{ paralelo.nombre_paralelo }}
+      </ion-select-option>
+    </ion-select>
+  </ion-item>
+  <ion-text color="danger" *ngIf="tieneError('id_paralelo')">
+    <p style="font-size: 0.9rem;">{{ obtenerError('id_paralelo') }}</p>
+  </ion-text>
+
+  <ion-item>
+    <ion-label>Código Externo (Opcional)</ion-label>
+    <ion-input 
+      type="text"
+      [(ngModel)]="form.codigo_externo"
+      placeholder="Ej: EST001">
+    </ion-input>
+  </ion-item>
+
+  <!-- Otros Datos -->
+  <h2 style="margin-top: 20px; margin-bottom: 16px;">Estado</h2>
+
+  <ion-item *ngIf="esEdicion">
+    <ion-label>Estado</ion-label>
+    <ion-select [(ngModel)]="form.estado">
+      <ion-select-option value="activo">Activo</ion-select-option>
+      <ion-select-option value="inactivo">Inactivo</ion-select-option>
+    </ion-select>
+  </ion-item>
+
+  <!-- Botones -->
+  <div style="margin-top: 30px; margin-bottom: 20px;">
+    <ion-button 
+      expand="block" 
+      color="primary"
+      [disabled]="cargando"
+      (click)="guardar()">
+      <ion-spinner *ngIf="cargando" name="dots"></ion-spinner>
+      <span *ngIf="!cargando">{{ esEdicion ? 'Actualizar' : 'Crear' }}</span>
+    </ion-button>
+
+    <ion-button 
+      expand="block" 
+      fill="outline"
+      [disabled]="cargando"
+      (click)="cerrar()">
+      Cancelar
+    </ion-button>
+  </div>
+
+</ion-content>

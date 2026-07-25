@@ -48,6 +48,27 @@
   margin-top: 16px;
 }
 
+.logout-button {
+  --background: #ff5252 !important;
+  --background-hover: #ff3838 !important;
+  --background-activated: #e84141 !important;
+  --border-radius: 8px;
+  --padding-start: 12px;
+  --padding-end: 12px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(255, 82, 82, 0.3);
+  transition: all 0.3s ease;
+
+  &:hover {
+    box-shadow: 0 6px 20px rgba(255, 82, 82, 0.4);
+  }
+}
+
 .barra-progreso p {
   margin-bottom: 4px;
 }

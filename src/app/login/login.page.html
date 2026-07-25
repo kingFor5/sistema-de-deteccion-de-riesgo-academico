@@ -1,46 +1,70 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-title>
-      Iniciar Sesión
-    </ion-title>
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-title>Inicio de sesión</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
+<ion-content class="login-content">
 
-  <ion-item>
-    <ion-input
-      label="Correo"
-      labelPlacement="floating"
-      [(ngModel)]="correo">
-    </ion-input>
-  </ion-item>
+  <div class="login-container">
 
-  <br>
+    <div class="login-header">
+      <h1>Bienvenido</h1>
+      <p>Ingresa tus credenciales para continuar</p>
+    </div>
 
-  <ion-item>
-    <ion-input
-      type="password"
-      label="Contraseña"
-      labelPlacement="floating"
-      [(ngModel)]="contrasena">
-    </ion-input>
-  </ion-item>
+    <form class="login-form">
 
-  <br>
+      <ion-item class="form-item">
+        <ion-input
+          label="Correo"
+          labelPlacement="floating"
+          type="email"
+          [(ngModel)]="correo"
+          name="correo"
+          placeholder="ejemplo@correo.com">
+        </ion-input>
+      </ion-item>
 
-  <ion-button
-    expand="block"
-    (click)="iniciarSesion()">
+      <ion-item class="form-item">
+        <ion-input
+          label="Contraseña"
+          labelPlacement="floating"
+          type="password"
+          [(ngModel)]="contrasena"
+          name="contrasena"
+          placeholder="••••••••">
+        </ion-input>
+      </ion-item>
 
-    Ingresar
+      <div class="forgot-password">
+        <ion-button
+          fill="clear"
+          size="small"
+          (click)="abrirRecuperarContrasena()">
+          ¿Olvidó su contraseña?
+        </ion-button>
+      </div>
 
-  </ion-button>
+      <ion-button
+        expand="block"
+        class="login-button"
+        [disabled]="!correo || !contrasena || cargando"
+        (click)="iniciarSesion()">
 
-  <br>
+        <ion-spinner *ngIf="cargando" name="dots"></ion-spinner>
+        <span *ngIf="!cargando">Ingresar</span>
 
-  <ion-text color="danger" *ngIf="error">
-    <p>{{ error }}</p>
-  </ion-text>
+      </ion-button>
+
+    </form>
+
+    <div class="error-message" *ngIf="error">
+      <ion-text color="danger">
+        <p><strong>{{ error }}</strong></p>
+      </ion-text>
+    </div>
+
+  </div>
 
 </ion-content>

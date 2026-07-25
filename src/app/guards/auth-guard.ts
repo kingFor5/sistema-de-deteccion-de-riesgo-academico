@@ -6,13 +6,13 @@ export const authGuard: CanActivateFn = () => {
   const router = inject(Router);
 
   const usuario = localStorage.getItem('usuario');
+  const token = localStorage.getItem('token');
+  const requiereCambio = localStorage.getItem('requiereCambioPassword') === '1';
 
-  if (usuario) {
+  if (usuario && token && !requiereCambio) {
     return true;
   }
 
-  router.navigate(['/login']);
-
-  return false;
+  return router.createUrlTree(['/login']);
   
 };

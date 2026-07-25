@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router'; // 👈 importas RouterModule
 import { AlertasService, AlertaRiesgo } from '../servicios/alertas';
 import { NotificacionesService } from '../servicios/notificaciones';
+import { AuthService } from '../servicios/auth';
 
 @Component({
   selector: 'app-dashboard-docente',
@@ -55,6 +56,7 @@ export class DashboardDocentePage implements OnInit {
     private router: Router,
     private toastCtrl: ToastController,
     private notiService: NotificacionesService,
+    private authService: AuthService
   ) {}
 
 ngOnInit() {
@@ -206,7 +208,7 @@ ngOnInit() {
   }
 
   cerrarSesion() {
-    localStorage.removeItem('usuario');
+    this.authService.cerrarSesion();
     this.router.navigate(['/login']);
   }
 }

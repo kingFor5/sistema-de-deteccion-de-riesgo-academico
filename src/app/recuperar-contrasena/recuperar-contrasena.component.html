@@ -1,0 +1,61 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+
+    <ion-title>
+      Recuperar Contraseña
+    </ion-title>
+
+    <ion-buttons slot="end">
+      <ion-button (click)="modalCtrl.dismiss()">
+        ✕
+      </ion-button>
+    </ion-buttons>
+
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <ion-item>
+    <ion-input
+      label="Correo electrónico"
+      labelPlacement="floating"
+      type="email"
+      [(ngModel)]="correo">
+    </ion-input>
+  </ion-item>
+
+  <br>
+
+  <ion-button
+    expand="block"
+    color="primary"
+    [disabled]="!correo || cargando"
+    (click)="recuperarContrasena()">
+
+    <ion-spinner
+      *ngIf="cargando"
+      name="dots">
+    </ion-spinner>
+
+    <span *ngIf="!cargando">
+      Enviar enlace
+    </span>
+
+  </ion-button>
+
+  <br>
+
+  <ion-text
+    color="danger"
+    *ngIf="error">
+    <p><strong>Error:</strong> {{ error }}</p>
+  </ion-text>
+
+  <ion-text
+    color="success"
+    *ngIf="exito">
+    <p><strong>✓</strong> {{ exito }}</p>
+  </ion-text>
+
+</ion-content>

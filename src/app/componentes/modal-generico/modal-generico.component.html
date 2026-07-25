@@ -1,0 +1,14 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-title>{{ titulo }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button *ngIf="mostrarBtnCerrar" (click)="cerrarModal()">
+        <ion-icon slot="icon-only" name="closeOutline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <ng-content></ng-content>
+</ion-content>

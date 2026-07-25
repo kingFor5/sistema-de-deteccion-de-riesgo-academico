@@ -1,0 +1,140 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>Gestión de Estudiantes</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cerrarSesion()" color="danger">
+        <ion-icon name="logOutOutline" slot="start"></ion-icon>
+        Salir
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <!-- Botón para crear nuevo estudiante -->
+  <div style="margin-bottom: 16px;">
+    <ion-button expand="block" color="success" (click)="abrirFormulario()">
+      <ion-icon name="addOutline" slot="start"></ion-icon>
+      Nuevo Estudiante
+    </ion-button>
+  </div>
+
+  <!-- Filtros -->
+  <ion-card>
+    <ion-card-content>
+      
+      <ion-searchbar 
+        placeholder="Buscar por nombre, cédula o correo..."
+        [(ngModel)]="busqueda"
+        (ionChange)="filtrar()"
+        class="search-bar">
+      </ion-searchbar>
+
+      <ion-grid>
+        <ion-row>
+          <ion-col sizeLg="6" sizeMd="6" size="12">
+            <ion-item>
+              <ion-label>Estado</ion-label>
+              <ion-select [(ngModel)]="filtroEstado" (ionChange)="filtrar()">
+                <ion-select-option value="">Todos</ion-select-option>
+                <ion-select-option value="activo">Activo</ion-select-option>
+                <ion-select-option value="inactivo">Inactivo</ion-select-option>
+              </ion-select>
+            </ion-item>
+          </ion-col>
+
+          <ion-col sizeLg="6" sizeMd="6" size="12">
+            <ion-item>
+              <ion-label>Curso</ion-label>
+              <ion-select [(ngModel)]="filtroCurso" (ionChange)="filtrar()">
+                <ion-select-option value="0">Todos</ion-select-option>
+                <ion-select-option *ngFor="let curso of cursos" [value]="curso.id_curso">
+                  {{ curso.nombre_curso }} - {{ curso.nivel }}
+                </ion-select-option>
+              </ion-select>
+            </ion-item>
+          </ion-col>
+        </ion-row>
+
+        <ion-row>
+          <ion-col>
+            <ion-button expand="block" fill="outline" (click)="limpiarFiltros()">
+              Limpiar filtros
+            </ion-button>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Indicador de carga -->
+  <div *ngIf="cargando" style="text-align: center; padding: 20px;">
+    <ion-spinner></ion-spinner>
+  </div>
+
+  <!-- Mensaje de error -->
+  <ion-card *ngIf="error" color="danger">
+    <ion-card-content>
+      <ion-text color="light">
+        <p><strong>Error:</strong> {{ error }}</p>
+      </ion-text>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Lista de estudiantes -->
+  <ion-card *ngIf="!cargando && estudiantes.length > 0">
+    <ion-card-content>
+      
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr style="border-bottom: 2px solid #ccc;">
+              <th style="text-align: left; padding: 10px;">Nombre</th>
+              <th style="text-align: left; padding: 10px;">Cédula</th>
+              <th style="text-align: left; padding: 10px;">Correo</th>
+              <th style="text-align: left; padding: 10px;">Teléfono</th>
+              <th style="text-align: left; padding: 10px;">Curso</th>
+              <th style="text-align: center; padding: 10px;">Estado</th>
+              <th style="text-align: center; padding: 10px;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let est of estudiantes" style="border-bottom: 1px solid #eee;">
+              <td style="padding: 10px;">{{ est.nombres }} {{ est.apellidos }}</td>
+              <td style="padding: 10px;">{{ est.cedula }}</td>
+              <td style="padding: 10px;">{{ est.correo || '-' }}</td>
+              <td style="padding: 10px;">{{ est.telefono || '-' }}</td>
+              <td style="padding: 10px;">{{ est.id_curso }}</td>
+              <td style="padding: 10px; text-align: center;">
+                <ion-badge [color]="est.estado === 'activo' ? 'success' : 'medium'">
+                  {{ est.estado }}
+                </ion-badge>
+              </td>
+              <td style="padding: 10px; text-align: center;">
+                <ion-button size="small" fill="clear" (click)="abrirFormulario(est)">
+                  <ion-icon name="createOutline"></ion-icon>
+                </ion-button>
+                <ion-button size="small" fill="clear" color="danger" (click)="eliminarEstudiante(est)">
+                  <ion-icon name="trashOutline"></ion-icon>
+                </ion-button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Sin resultados -->
+  <ion-card *ngIf="!cargando && estudiantes.length === 0">
+    <ion-card-content style="text-align: center; padding: 40px;">
+      <ion-text color="medium">
+        <p style="font-size: 1.1rem;">No hay estudiantes para mostrar</p>
+      </ion-text>
+    </ion-card-content>
+  </ion-card>
+
+</ion-content>

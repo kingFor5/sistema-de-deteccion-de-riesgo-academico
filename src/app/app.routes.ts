@@ -24,6 +24,14 @@ export const routes: Routes = [
   },
 
   {
+    path: 'dashboard-admin',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./dashboard-admin/dashboard-admin.page')
+        .then(m => m.DashboardAdminPage)
+  },
+
+  {
     path: 'riesgo',
     canActivate: [authGuard],
     loadComponent: () =>
@@ -53,6 +61,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./home/home.page')
         .then(m => m.HomePage)
+  },
+
+  {
+    path: 'estudiantes',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./estudiantes/estudiantes.page')
+        .then(m => m.EstudiantesPage)
   },
 
 ];
