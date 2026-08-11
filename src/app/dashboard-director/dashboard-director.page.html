@@ -1,0 +1,34 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>Panel de Dirección</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="irNotificaciones()">
+        <ion-icon name="notifications-outline"></ion-icon>
+      </ion-button>
+      <ion-button (click)="cerrarSesion()">
+        <ion-icon name="log-out-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <p class="bienvenida" *ngIf="usuario">
+    Hola, {{ usuario.nombre }} {{ usuario.apellido }} — vista institucional de riesgo académico.
+  </p>
+
+  <div class="accesos-rapidos">
+    <ion-chip (click)="irReporteAsistencia()">
+      <ion-icon name="bar-chart-outline"></ion-icon>
+      <ion-label>Asistencia institucional</ion-label>
+    </ion-chip>
+    <ion-chip (click)="irReportes()">
+      <ion-icon name="document-text-outline"></ion-icon>
+      <ion-label>Reportes ejecutivos</ion-label>
+    </ion-chip>
+  </div>
+
+  <app-panel-riesgo rol="director"></app-panel-riesgo>
+
+</ion-content>

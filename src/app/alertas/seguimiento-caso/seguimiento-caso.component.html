@@ -1,0 +1,168 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-title>Caso: {{ alerta.nombres }} {{ alerta.apellidos }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cerrarModal()">✕</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <ion-spinner *ngIf="cargando"></ion-spinner>
+
+  <ion-text color="danger" *ngIf="error">
+    <p>{{ error }}</p>
+  </ion-text>
+
+  <ng-container *ngIf="!cargando">
+
+    <!-- CASO AÚN NO INICIADO -->
+    <ng-container *ngIf="!caso">
+      <ion-text color="medium">
+        <p>Todavía no se ha iniciado el seguimiento de este caso.</p>
+      </ion-text>
+
+      <ion-item>
+        <ion-textarea
+          label="Plan inicial (opcional)"
+          labelPlacement="floating"
+          placeholder="Ej: Se coordinará reunión con representante y tutoría de refuerzo."
+          [(ngModel)]="planInicial">
+        </ion-textarea>
+      </ion-item>
+
+      <ion-button expand="block" class="ion-margin-top" [disabled]="guardando" (click)="iniciarCaso()">
+        <ion-spinner *ngIf="guardando" name="dots"></ion-spinner>
+        <span *ngIf="!guardando">Iniciar seguimiento</span>
+      </ion-button>
+    </ng-container>
+
+    <!-- CASO EXISTENTE -->
+    <ng-container *ngIf="caso">
+
+      <ion-item lines="none">
+        <ion-label>
+          <p>Responsable: {{ caso.docente_nombre }} {{ caso.docente_apellido }}</p>
+          <p>Iniciado: {{ caso.fecha_inicio | date:'d MMM y' }}</p>
+        </ion-label>
+        <ion-badge slot="end" [color]="caso.fecha_cierre ? 'success' : 'warning'">
+          <ion-icon *ngIf="caso.fecha_cierre" name="lockClosedOutline"></ion-icon>
+          {{ caso.fecha_cierre ? 'Cerrado' : 'Activo' }}
+        </ion-badge>
+      </ion-item>
+
+      <!-- Resultado si ya está cerrado -->
+      <ion-item lines="none" *ngIf="caso.fecha_cierre">
+        <ion-label>
+          <h3>Resultado</h3>
+          <p>{{ caso.resultado }}</p>
+          <h3 class="ion-padding-top" *ngIf="caso.observaciones">Retroalimentación</h3>
+          <p *ngIf="caso.observaciones">{{ caso.observaciones }}</p>
+          <p style="color: var(--ion-color-medium);">Cerrado el {{ caso.fecha_cierre | date:'d MMM y' }}</p>
+        </ion-label>
+      </ion-item>
+
+      <!-- LÍNEA DE TIEMPO -->
+      <h3 class="ion-padding-top">Línea de tiempo</h3>
+
+      <ion-list *ngIf="acciones.length > 0">
+        <ion-item *ngFor="let accion of acciones">
+          <ion-label>
+            <h3>{{ accion.tipo_accion | titlecase }} — {{ accion.fecha | date:'d MMM y, HH:mm' }}</h3>
+            <p *ngIf="accion.responsable">Por: {{ accion.responsable }}</p>
+            <p *ngIf="accion.observaciones">{{ accion.observaciones }}</p>
+            <a
+              *ngIf="accion.adjunto"
+              [href]="urlAdjunto(accion.adjunto)"
+              target="_blank"
+              rel="noopener">
+              <ion-icon name="documentAttachOutline"></ion-icon> Ver adjunto
+            </a>
+          </ion-label>
+        </ion-item>
+      </ion-list>
+
+      <p *ngIf="acciones.length === 0" class="ion-text-center" style="color: var(--ion-color-medium);">
+        Todavía no hay acciones registradas.
+      </p>
+
+      <!-- REGISTRAR NUEVA ACCIÓN (solo si el caso sigue activo) -->
+      <ng-container *ngIf="!caso.fecha_cierre">
+
+        <h3 class="ion-padding-top">Registrar acción</h3>
+
+        <ion-item>
+          <ion-select label="Tipo" [(ngModel)]="tipoAccion">
+            <ion-select-option value="llamada">Llamada</ion-select-option>
+            <ion-select-option value="reunion">Reunión</ion-select-option>
+            <ion-select-option value="acuerdo">Acuerdo</ion-select-option>
+            <ion-select-option value="observacion">Observación</ion-select-option>
+            <ion-select-option value="otro">Otro</ion-select-option>
+          </ion-select>
+        </ion-item>
+
+        <ion-item>
+          <ion-textarea
+            label="Observaciones"
+            labelPlacement="floating"
+            placeholder="Describe lo realizado, acuerdos u observaciones..."
+            [(ngModel)]="observacionesAccion">
+          </ion-textarea>
+        </ion-item>
+
+        <ion-item lines="none">
+          <ion-label>Adjunto (opcional)</ion-label>
+          <input type="file" (change)="onArchivoSeleccionado($event)">
+        </ion-item>
+
+        <ion-button expand="block" [disabled]="guardando" (click)="registrarAccion()">
+          <ion-icon name="addCircleOutline" slot="start"></ion-icon>
+          <ion-spinner *ngIf="guardando" name="dots"></ion-spinner>
+          <span *ngIf="!guardando">Registrar acción</span>
+        </ion-button>
+
+        <!-- CERRAR CASO -->
+        <ion-button
+          expand="block"
+          fill="outline"
+          color="danger"
+          class="ion-margin-top"
+          (click)="toggleFormularioCierre()">
+          {{ mostrarFormularioCierre ? 'Cancelar cierre' : 'Cerrar caso' }}
+        </ion-button>
+
+        <ng-container *ngIf="mostrarFormularioCierre">
+
+          <ion-item>
+            <ion-textarea
+              label="Resultado *"
+              labelPlacement="floating"
+              placeholder="Ej: El estudiante mejoró su asistencia y promedio tras la intervención."
+              [(ngModel)]="resultadoCierre">
+            </ion-textarea>
+          </ion-item>
+
+          <ion-item>
+            <ion-textarea
+              label="Retroalimentación (opcional)"
+              labelPlacement="floating"
+              placeholder="Comentarios adicionales para el registro del caso."
+              [(ngModel)]="observacionesCierre">
+            </ion-textarea>
+          </ion-item>
+
+          <ion-button expand="block" color="danger" [disabled]="guardando" (click)="cerrarCaso()">
+            <ion-spinner *ngIf="guardando" name="dots"></ion-spinner>
+            <span *ngIf="!guardando">Confirmar cierre del caso</span>
+          </ion-button>
+
+        </ng-container>
+
+      </ng-container>
+
+    </ng-container>
+
+  </ng-container>
+
+</ion-content>

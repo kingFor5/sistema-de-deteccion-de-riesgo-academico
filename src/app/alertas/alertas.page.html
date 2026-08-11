@@ -165,16 +165,6 @@
         <p *ngIf="a.fecha_objetivo">
           Fecha objetivo: {{ a.fecha_objetivo | date:'shortDate' }}
         </p>
-
-        <!-- Historial de acciones (local) -->
-        <div *ngIf="historialAcciones[a.id_alerta]?.length">
-          <strong>Historial de acciones:</strong>
-          <ul>
-            <li *ngFor="let h of historialAcciones[a.id_alerta]">
-              {{ h }}
-            </li>
-          </ul>
-        </div>
       </ion-label>
 
       <ion-badge [color]="colorNivel(a.nivel_riesgo)">
@@ -191,28 +181,20 @@
 
       <ion-button
         size="small"
-        fill="clear"
-        color="success"
-        (click)="cambiarEstado(a, 'resuelta')"
-        *ngIf="a.estado !== 'resuelta'">
-        Resolver
-      </ion-button>
-
-      <ion-button
-        size="small"
         fill="outline"
         color="primary"
         (click)="abrirAsignar(a)">
         Asignar
       </ion-button>
 
-      <!-- Botón de acciones rápidas -->
+      <!-- Seguimiento del caso: línea de tiempo, registrar acciones y cerrar
+           con resultado. Aquí es donde una alerta pasa a "resuelta". -->
       <ion-button
         size="small"
         fill="outline"
         color="tertiary"
-        (click)="abrirAcciones(a)">
-        Acciones
+        (click)="abrirSeguimiento(a)">
+        Seguimiento
       </ion-button>
     </ion-item>
   </ion-list>

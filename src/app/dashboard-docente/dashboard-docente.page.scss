@@ -1,93 +1,13 @@
-.dashboard-bg {
-  --background: #111111;
-}
-
-.card-bienvenida {
-  background: linear-gradient(135deg, #1976d2, #42a5f5);
-  color: #fff;
-}
-
-.card-bienvenida ion-card-subtitle,
-.card-bienvenida ion-card-title,
-.card-bienvenida p {
-  color: #fff;
-}
-
-.texto-suave {
-  opacity: 0.9;
-  margin-bottom: 16px;
-}
-
-.botones-primarios ion-button {
+.accesos-rapidos {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
   margin-bottom: 8px;
 }
 
-.chips-modulos {
-  margin-top: 12px;
-}
-
-.metricas-alertas {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  text-align: center;
-}
-
-.metricas-alertas h3 {
-  margin: 0;
-  font-size: 1.4rem;
-}
-
-.metricas-alertas p {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--ion-color-medium);
-}
-
-.barra-progreso {
-  margin-top: 16px;
-}
-
-.logout-button {
-  --background: #ff5252 !important;
-  --background-hover: #ff3838 !important;
-  --background-activated: #e84141 !important;
-  --border-radius: 8px;
-  --padding-start: 12px;
-  --padding-end: 12px;
-  font-weight: 700;
-  font-size: 0.95rem;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  box-shadow: 0 4px 12px rgba(255, 82, 82, 0.3);
-  transition: all 0.3s ease;
-
-  &:hover {
-    box-shadow: 0 6px 20px rgba(255, 82, 82, 0.4);
-  }
-}
-
-.barra-progreso p {
-  margin-bottom: 4px;
-}
-
-.avatar-placeholder {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--ion-color-medium);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-}
-
-.riesgo-porcentaje {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+.titulo-seccion {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 4px 0 10px;
 }

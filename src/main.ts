@@ -20,8 +20,9 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { RouteReuseStrategy, provideRouter, withPreloading, PreloadAllModules } from '@angular/router';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular/standalone';
 
-// 👇 importa el proveedor HTTP (standalone)
-import { provideHttpClient } from '@angular/common/http';
+// 👇 importa el proveedor HTTP (standalone) + soporte de interceptores
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { authInterceptor } from './app/interceptors/auth.interceptor';
 
 import { routes } from './app/app.routes';
 import { AppComponent } from './app/app.component';
@@ -31,6 +32,6 @@ bootstrapApplication(AppComponent, {
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideIonicAngular(),
     provideRouter(routes, withPreloading(PreloadAllModules)),
-    provideHttpClient(), // 👈 habilita HttpClient en toda la app
+    provideHttpClient(withInterceptors([authInterceptor])), // 👈 token automático en cada request
   ],
 });

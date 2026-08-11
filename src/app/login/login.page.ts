@@ -157,6 +157,8 @@ export class LoginPage implements OnInit {
       this.router.navigate(['/dashboard-admin']);
     } else if (rol === 'docente') {
       this.router.navigate(['/dashboard-docente']);
+    } else if (rol === 'director') {
+      this.router.navigate(['/dashboard-director']);
     } else {
       this.router.navigate(['/login']);
     }

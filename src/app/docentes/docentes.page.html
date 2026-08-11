@@ -1,0 +1,69 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-button (click)="volver()">
+        <ion-icon name="arrowBackOutline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Docentes</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="abrirFormulario()">
+        <ion-icon name="addOutline" slot="start"></ion-icon>
+        Nuevo
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <ion-searchbar
+    [(ngModel)]="busqueda"
+    placeholder="Buscar por nombre, apellido o correo"
+    (ionInput)="filtrar()">
+  </ion-searchbar>
+
+  <ion-item>
+    <ion-label>Estado</ion-label>
+    <ion-select [(ngModel)]="filtroEstado" (ionChange)="filtrar()">
+      <ion-select-option value="">Todos</ion-select-option>
+      <ion-select-option value="activo">Activo</ion-select-option>
+      <ion-select-option value="inactivo">Inactivo</ion-select-option>
+    </ion-select>
+  </ion-item>
+
+  <ion-spinner *ngIf="cargando"></ion-spinner>
+
+  <ion-text color="danger" *ngIf="error">
+    <p>{{ error }}</p>
+  </ion-text>
+
+  <p *ngIf="!cargando && docentes.length === 0">
+    No hay docentes registrados.
+  </p>
+
+  <ion-item *ngFor="let docente of docentes" lines="full">
+    <ion-label>
+      <h2>{{ docente.nombre }} {{ docente.apellido }}</h2>
+      <p>{{ docente.correo }}</p>
+      <p *ngIf="docente.especialidad">{{ docente.especialidad }} <span *ngIf="docente.titulo">- {{ docente.titulo }}</span></p>
+      <ion-badge color="medium">{{ docente.total_materias || 0 }} materia(s)</ion-badge>
+      <ion-badge [color]="docente.estado === 'activo' ? 'success' : 'danger'" style="margin-left: 6px;">
+        {{ docente.estado }}
+      </ion-badge>
+    </ion-label>
+
+    <ion-buttons slot="end">
+      <ion-button (click)="abrirMaterias(docente)" title="Materias">
+        <ion-icon name="bookOutline"></ion-icon>
+      </ion-button>
+      <ion-button (click)="abrirFormulario(docente)" title="Editar">
+        <ion-icon name="createOutline"></ion-icon>
+      </ion-button>
+      <ion-button (click)="cambiarEstado(docente)" [color]="docente.estado === 'activo' ? 'danger' : 'success'">
+        {{ docente.estado === 'activo' ? 'Desactivar' : 'Activar' }}
+      </ion-button>
+    </ion-buttons>
+  </ion-item>
+
+</ion-content>

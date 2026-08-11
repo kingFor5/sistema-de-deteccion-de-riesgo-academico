@@ -3,6 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule, ToastController } from '@ionic/angular';
 import { NotificacionesService, Notificacion } from '../servicios/notificaciones';
+import { AuthService } from '../servicios/auth';
 
 @Component({
   selector: 'app-notificaciones',
@@ -18,14 +19,17 @@ export class NotificacionesPage implements OnInit {
   errorMsg = '';
   totalNoLeidas = 0;
 
-  // ⚠️ Aquí tomamos el id_usuario desde localStorage
-  //    Adáptalo a tu sistema de login si lo manejas distinto.
-  idUsuarioLogueado: number = Number(localStorage.getItem('id_usuario') || 1);
+  // Id del usuario logueado, obtenido del objeto real de sesión guardado
+  // por AuthService (antes se leía una llave 'id_usuario' que nunca se guardaba)
+  idUsuarioLogueado: number = 0;
 
   constructor(
     private notiService: NotificacionesService,
+    private authService: AuthService,
     private toastCtrl: ToastController,
-  ) {}
+  ) {
+    this.idUsuarioLogueado = this.authService.obtenerIdUsuario() || 0;
+  }
 
   ngOnInit() {
     this.cargarNotificaciones();

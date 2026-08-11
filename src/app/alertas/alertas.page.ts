@@ -5,9 +5,13 @@ import {
   IonicModule,
   AlertController,
   ToastController,
+  ModalController,
 } from '@ionic/angular';
 import { FormsModule } from '@angular/forms';
 import { AlertasService, AlertaRiesgo } from '../servicios/alertas';
+import { AuthService } from '../servicios/auth';
+import { DocentesService } from '../servicios/docentes';
+import { SeguimientoCasoComponent } from './seguimiento-caso/seguimiento-caso.component';
 
 @Component({
   selector: 'app-alertas',
@@ -38,17 +42,23 @@ export class AlertasPage implements OnInit, OnDestroy {
   private intervaloRef?: any;
   private readonly UMBRAL_NOTIF_ALTAS = 1;
 
-  // 👇 docente actual (guárdalo en localStorage al hacer login)
-  idDocenteActual: number = Number(localStorage.getItem('id_docente') || 0);
-
-  // Historial de acciones en memoria (por id_alerta)
-  historialAcciones: Record<number, string[]> = {};
+  // Id del docente logueado (si el usuario actual es docente), obtenido
+  // del objeto real de sesión — antes se leía una llave 'id_docente' que
+  // nunca se guardaba, así que "asignar responsable" nunca funcionaba.
+  idDocenteActual: number | null = null;
+  esAdmin = false;
 
   constructor(
     private alertasService: AlertasService,
+    private authService: AuthService,
+    private docentesService: DocentesService,
     private alertCtrl: AlertController,
     private toastCtrl: ToastController,
-  ) {}
+    private modalCtrl: ModalController,
+  ) {
+    this.idDocenteActual = this.authService.obtenerIdDocente();
+    this.esAdmin = this.authService.obtenerRol() === 'administrador';
+  }
 
   ngOnInit() {
     this.cargarAlertas();
@@ -256,55 +266,80 @@ export class AlertasPage implements OnInit, OnDestroy {
     });
   }
 
-  // Asignar responsable (docente actual) + fecha objetivo
+  // Asignar responsable (elegido de una lista real de docentes) + fecha objetivo
   async abrirAsignar(alerta: AlertaRiesgo) {
-    const alert = await this.alertCtrl.create({
-      header: 'Asignar responsable y fecha',
-      message: this.idDocenteActual
-        ? 'Se asignará automáticamente el docente actual como responsable.'
-        : 'No se encontró el docente actual, solo se actualizará la fecha objetivo.',
-      inputs: [
-        {
-          name: 'fechaObjetivo',
-          type: 'date',
-          placeholder: 'Fecha objetivo',
-          value: alerta.fecha_objetivo ? alerta.fecha_objetivo.substring(0, 10) : '',
-        },
-      ],
-      buttons: [
-        { text: 'Cancelar', role: 'cancel' },
-        {
-          text: 'Guardar',
-          handler: (data) => {
-            const fechaObj = data.fechaObjetivo || undefined;
+    this.docentesService.obtenerDocentes({ estado: 'activo' }).subscribe({
+      next: async (docentes) => {
+        if (docentes.length === 0) {
+          this.errorMsg = 'No hay docentes activos disponibles para asignar.';
+          return;
+        }
 
-            if (!this.idDocenteActual) {
-              this.errorMsg = 'No se encontró el docente actual en localStorage.';
-              return false;
-            }
+        const inputsDocentes = docentes.map((d) => ({
+          name: 'id_docente_responsable',
+          type: 'radio' as const,
+          label: `${d.nombre} ${d.apellido}`.trim(),
+          value: d.id_docente,
+          // Preseleccionar: el responsable ya asignado, o si no hay ninguno
+          // y el usuario logueado es docente, se preselecciona a sí mismo
+          checked:
+            alerta.id_docente_responsable
+              ? d.id_docente === alerta.id_docente_responsable
+              : d.id_docente === this.idDocenteActual,
+        }));
 
-            this.errorMsg = '';
-            this.alertasService
-              .asignarResponsable(alerta.id_alerta, this.idDocenteActual, fechaObj)
-              .subscribe({
-                next: () => {
-                  alerta.id_docente_responsable = this.idDocenteActual;
-                  alerta.fecha_objetivo = fechaObj;
-                  this.calcularPlazos();
-                },
-                error: (err) => {
-                  console.error(err);
-                  this.errorMsg = 'No se pudo asignar el responsable.';
-                },
-              });
+        const alert = await this.alertCtrl.create({
+          header: 'Asignar responsable',
+          message: 'Selecciona el docente responsable de esta intervención:',
+          inputs: [
+            ...inputsDocentes,
+            {
+              name: 'fechaObjetivo',
+              type: 'date',
+              value: alerta.fecha_objetivo ? alerta.fecha_objetivo.substring(0, 10) : '',
+            },
+          ],
+          buttons: [
+            { text: 'Cancelar', role: 'cancel' },
+            {
+              text: 'Guardar',
+              handler: (data) => {
+                const idDocenteElegido = Number(data.id_docente_responsable);
+                const fechaObj = data.fechaObjetivo || undefined;
 
-            return true;
-          },
-        },
-      ],
+                if (!idDocenteElegido) {
+                  this.errorMsg = 'Debes seleccionar un docente responsable.';
+                  return false;
+                }
+
+                this.errorMsg = '';
+                this.alertasService
+                  .asignarResponsable(alerta.id_alerta, idDocenteElegido, fechaObj)
+                  .subscribe({
+                    next: () => {
+                      alerta.id_docente_responsable = idDocenteElegido;
+                      alerta.fecha_objetivo = fechaObj;
+                      this.calcularPlazos();
+                    },
+                    error: (err) => {
+                      console.error(err);
+                      this.errorMsg = 'No se pudo asignar el responsable.';
+                    },
+                  });
+
+                return true;
+              },
+            },
+          ],
+        });
+
+        await alert.present();
+      },
+      error: (err) => {
+        console.error('Error al cargar docentes:', err);
+        this.errorMsg = 'No se pudo cargar la lista de docentes.';
+      }
     });
-
-    await alert.present();
   }
 
   private async mostrarToastAltas() {
@@ -331,106 +366,21 @@ export class AlertasPage implements OnInit, OnDestroy {
   }
 
   // =====================================
-  //   ACCIONES RÁPIDAS + HISTORIAL
+  //   SEGUIMIENTO DE CASO (Módulo 8)
   // =====================================
 
-  // abrir menú de acciones rápidas
-  async abrirAcciones(alerta: AlertaRiesgo) {
-    const alert = await this.alertCtrl.create({
-      header: 'Acciones rápidas',
-      message: `Estudiante: <strong>${alerta.nombres} ${alerta.apellidos}</strong>`,
-      buttons: [
-        {
-          text: 'Registrar acción',
-          handler: () => this.registrarAccion(alerta),
-        },
-        {
-          text: 'Programar intervención',
-          handler: () => this.programarIntervencion(alerta),
-        },
-        { text: 'Cerrar', role: 'cancel' },
-      ],
+  async abrirSeguimiento(alerta: AlertaRiesgo) {
+    const modal = await this.modalCtrl.create({
+      component: SeguimientoCasoComponent,
+      componentProps: { alerta }
     });
 
-    await alert.present();
-  }
+    await modal.present();
+    await modal.onWillDismiss();
 
-  private agregarHistorial(idAlerta: number, texto: string) {
-    if (!this.historialAcciones[idAlerta]) {
-      this.historialAcciones[idAlerta] = [];
-    }
-    const fecha = new Date();
-    const marca = fecha.toLocaleString();
-    this.historialAcciones[idAlerta].push(`[${marca}] ${texto}`);
-  }
-
-  async registrarAccion(alerta: AlertaRiesgo) {
-    const alert = await this.alertCtrl.create({
-      header: 'Registrar acción',
-      inputs: [
-        {
-          name: 'accion',
-          type: 'textarea',
-          placeholder: 'Ej: Llamé al representante y acordamos reunión para la próxima semana.',
-        },
-      ],
-      buttons: [
-        { text: 'Cancelar', role: 'cancel' },
-        {
-          text: 'Guardar',
-          handler: (data) => {
-            if (!data.accion || !data.accion.trim()) {
-              return false;
-            }
-            this.agregarHistorial(alerta.id_alerta, data.accion.trim());
-            this.toastCtrl.create({
-              message: 'Acción registrada (por ahora solo en memoria).',
-              duration: 2000,
-              position: 'bottom',
-            }).then(t => t.present());
-            return true;
-          },
-        },
-      ],
-    });
-
-    await alert.present();
-  }
-
-  async programarIntervencion(alerta: AlertaRiesgo) {
-    const alert = await this.alertCtrl.create({
-      header: 'Programar intervención',
-      inputs: [
-        {
-          name: 'fecha',
-          type: 'date',
-          value: alerta.fecha_objetivo ? alerta.fecha_objetivo.substring(0, 10) : '',
-        },
-      ],
-      buttons: [
-        { text: 'Cancelar', role: 'cancel' },
-        {
-          text: 'Guardar',
-          handler: (data) => {
-            if (!data.fecha) return false;
-
-            // Solo actualizamos en el frontend; para guardar en BD podrías reutilizar asignarResponsable o crear endpoint aparte
-            alerta.fecha_objetivo = data.fecha;
-            this.calcularPlazos();
-            this.agregarHistorial(alerta.id_alerta, `Se programó intervención para el ${data.fecha}.`);
-
-            this.toastCtrl.create({
-              message: `Intervención programada para ${data.fecha}.`,
-              duration: 2000,
-              position: 'bottom',
-            }).then(t => t.present());
-
-            return true;
-          },
-        },
-      ],
-    });
-
-    await alert.present();
+    // El caso pudo haberse cerrado (lo que cambia el estado de la alerta
+    // a 'resuelta') o haber pasado a 'en seguimiento' al iniciarlo, así
+    // que recargamos la bandeja para reflejarlo.
+    this.cargarAlertas(true);
   }
 }

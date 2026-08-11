@@ -1,0 +1,92 @@
+<p>
+  panel-riesgo works!
+</p>
+<ion-spinner *ngIf="cargando" class="ion-margin"></ion-spinner>
+<ion-text color="danger" *ngIf="error"><p>{{ error }}</p></ion-text>
+
+<ng-container *ngIf="!cargando">
+
+  <!-- ============ CAPA 1: KPIs (clicables, filtran la tabla) ============ -->
+  <div class="kpi-fila">
+    <div class="kpi-card kpi-total" (click)="limpiarFiltros()">
+      <span class="kpi-numero">{{ totalEstudiantesRiesgo }}</span>
+      <span class="kpi-etiqueta">Estudiantes en seguimiento</span>
+    </div>
+
+    <div class="kpi-card kpi-alto" [class.activo]="filtroNivel === 'alto'" (click)="filtrarPorNivel('alto')">
+      <span class="kpi-numero">{{ totalAlto }}</span>
+      <span class="kpi-etiqueta">Riesgo alto</span>
+    </div>
+
+    <div class="kpi-card kpi-medio" [class.activo]="filtroNivel === 'medio'" (click)="filtrarPorNivel('medio')">
+      <span class="kpi-numero">{{ totalMedio }}</span>
+      <span class="kpi-etiqueta">Riesgo medio</span>
+    </div>
+
+    <div class="kpi-card kpi-resueltas" (click)="limpiarFiltros()">
+      <span class="kpi-numero">{{ porcentajeResueltas }}%</span>
+      <span class="kpi-etiqueta">Casos resueltos</span>
+    </div>
+  </div>
+
+  <!-- ============ Filtros superiores ============ -->
+  <div class="filtros-fila">
+    <ion-item lines="none" class="filtro-item">
+      <ion-select label="Curso" [(ngModel)]="filtroCurso" (ionChange)="onCambioCurso()" placeholder="Todos">
+        <ion-select-option value="">Todos los cursos</ion-select-option>
+        <ion-select-option *ngFor="let c of cursos" [value]="c.nombre_curso">{{ c.nombre_curso }}</ion-select-option>
+      </ion-select>
+    </ion-item>
+
+    <ion-item lines="none" class="filtro-item">
+      <ion-select label="Estado" [(ngModel)]="filtroEstado" (ionChange)="onCambioEstado()" placeholder="Todos">
+        <ion-select-option value="">Todos los estados</ion-select-option>
+        <ion-select-option value="nueva">Nueva</ion-select-option>
+        <ion-select-option value="en seguimiento">En seguimiento</ion-select-option>
+        <ion-select-option value="resuelta">Resuelta</ion-select-option>
+      </ion-select>
+    </ion-item>
+
+    <ion-button fill="clear" size="small" (click)="limpiarFiltros()" *ngIf="filtroNivel || filtroEstado">
+      Limpiar filtros ✕
+    </ion-button>
+  </div>
+
+  <!-- ============ CAPA 2: gráfico único, interactivo ============ -->
+  <div class="grafico-contenedor" *ngIf="totalEstudiantesRiesgo > 0">
+    <canvas #donaRiesgo></canvas>
+  </div>
+
+  <p *ngIf="totalEstudiantesRiesgo === 0" class="ion-text-center sin-datos">
+    No hay estudiantes en seguimiento por riesgo académico actualmente. 🎉
+  </p>
+
+  <!-- ============ CAPA 3: tabla operativa ============ -->
+  <ion-list *ngIf="alertasFiltradas.length > 0" class="tabla-operativa">
+    <ion-item *ngFor="let a of alertasFiltradas" lines="full">
+      <div class="indicador" [class]="'indicador-' + a.nivel_riesgo" slot="start"></div>
+
+      <ion-label>
+        <h3>{{ a.apellidos }} {{ a.nombres }}</h3>
+        <p>{{ a.nombre_curso }} - {{ a.nombre_paralelo }} · {{ a.estado }}</p>
+      </ion-label>
+
+      <ion-badge slot="end" [color]="colorNivel(a.nivel_riesgo)">
+        {{ (a.probabilidad * 100).toFixed(0) }}%
+      </ion-badge>
+
+      <ion-button fill="clear" size="small" slot="end" (click)="verExplicabilidad(a)" title="Ver por qué">
+        <ion-icon name="information-circle-outline"></ion-icon>
+      </ion-button>
+    </ion-item>
+  </ion-list>
+
+  <p *ngIf="totalEstudiantesRiesgo > 0 && alertasFiltradas.length === 0" class="ion-text-center sin-datos">
+    Ningún caso coincide con el filtro actual.
+  </p>
+
+  <ion-button expand="block" fill="outline" class="ion-margin-top" (click)="irDetalleAlertas()">
+    Ver bandeja completa de alertas
+  </ion-button>
+
+</ng-container>

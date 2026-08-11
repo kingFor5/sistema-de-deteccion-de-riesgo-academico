@@ -1,230 +1,44 @@
 <ion-header>
-  <ion-toolbar>
-    <ion-title>Inicio - Docente</ion-title>
+  <ion-toolbar color="primary">
+    <ion-title>Hola, {{ nombreDocente }}</ion-title>
     <ion-buttons slot="end">
-
-      <!-- Notificaciones -->
-      <ion-button [routerLink]="['/notificaciones']">
+      <ion-button (click)="irNotificaciones()">
         <ion-icon name="notifications-outline"></ion-icon>
-
-        <ion-badge
-          color="danger"
-          *ngIf="totalNotificacionesNoLeidas > 0">
+        <ion-badge color="danger" *ngIf="totalNotificacionesNoLeidas > 0">
           {{ totalNotificacionesNoLeidas }}
         </ion-badge>
       </ion-button>
-
-      <!-- Cerrar sesión -->
-      <ion-button
-        color="danger"
-        fill="solid"
-        class="logout-button"
-        (click)="cerrarSesion()">
-        <ion-icon name="logOutOutline" slot="start"></ion-icon>
-        Salir
+      <ion-button (click)="cerrarSesion()">
+        <ion-icon name="log-out-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
-
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding dashboard-bg">
+<ion-content class="ion-padding">
 
-  <!-- 🚨 Banner de alerta importante -->
-  <ion-card color="danger" *ngIf="nuevasAlto > 0">
-    <ion-card-content>
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <div>
-          <strong>Alerta importante</strong>
-          <p style="margin: 4px 0 0 0;">
-            Hay {{ nuevasAlto }} estudiante(s) con <strong>riesgo ALTO</strong> sin revisar.
-            <br>
-            Total en riesgo alto: {{ totalAlto }}.
-          </p>
-        </div>
+  <!-- Accesos rápidos: solo lo esencial, sin repetir lo que ya hace el panel de abajo -->
+  <div class="accesos-rapidos">
+    <ion-chip (click)="irCalificaciones()">
+      <ion-icon name="document-text-outline"></ion-icon>
+      <ion-label>Calificaciones</ion-label>
+    </ion-chip>
+    <ion-chip (click)="irAsistencia()">
+      <ion-icon name="checkmark-done-outline"></ion-icon>
+      <ion-label>Asistencia</ion-label>
+    </ion-chip>
+    <ion-chip (click)="irRiesgo()">
+      <ion-icon name="cloud-upload-outline"></ion-icon>
+      <ion-label>Subir datos de riesgo</ion-label>
+    </ion-chip>
+    <ion-chip (click)="irReportes()">
+      <ion-icon name="bar-chart-outline"></ion-icon>
+      <ion-label>Reportes</ion-label>
+    </ion-chip>
+  </div>
 
-        <ion-button
-          size="small"
-          fill="outline"
-          color="light"
-          (click)="irAlertas()">
-          Ver alertas
-        </ion-button>
-      </div>
-    </ion-card-content>
-  </ion-card>
+  <h2 class="titulo-seccion">Panorama de riesgo de mis estudiantes</h2>
 
-  <ion-grid fixed>
-
-    <!-- COLUMNA IZQUIERDA: BIENVENIDA + ACCESOS RÁPIDOS -->
-    <ion-row>
-      <ion-col size="12" sizeLg="4">
-        <ion-card class="card-bienvenida">
-          <ion-card-header>
-            <ion-card-subtitle>¡Hola {{ nombreDocente }}!</ion-card-subtitle>
-            <ion-card-title>Resumen de tus asignaturas</ion-card-title>
-          </ion-card-header>
-          <ion-card-content>
-            <p class="texto-suave">
-              Revisa rápidamente el estado de tus cursos, las predicciones de riesgo
-              y las alertas más recientes.
-            </p>
-
-            <div class="botones-primarios">
-              <ion-button expand="block" color="primary" (click)="irRiesgo()">
-                Subir calificaciones y calcular riesgo
-              </ion-button>
-
-              <ion-button expand="block" fill="outline" color="light" (click)="irAlertas()">
-                Ver bandeja de alertas
-              </ion-button>
-            </div>
-
-            <div class="chips-modulos">
-              <ion-chip (click)="irAsistencia()">
-                <ion-label>Asistencia</ion-label>
-              </ion-chip>
-              <ion-chip (click)="irCalificaciones()">
-                <ion-label>Calificaciones</ion-label>
-              </ion-chip>
-              <ion-chip (click)="irReportes()">
-                <ion-label>Reportes</ion-label>
-              </ion-chip>
-            </div>
-          </ion-card-content>
-        </ion-card>
-
-        <!-- Distribución por nivel -->
-        <ion-card>
-          <ion-card-header>
-            <ion-card-subtitle>Niveles de riesgo</ion-card-subtitle>
-            <ion-card-title>Vista rápida</ion-card-title>
-          </ion-card-header>
-          <ion-card-content>
-            <ion-row>
-              <ion-col size="4">
-                <h3 class="riesgo-alto">{{ totalAlto }}</h3>
-                <p>Alto</p>
-              </ion-col>
-              <ion-col size="4">
-                <h3 class="riesgo-medio">{{ totalMedio }}</h3>
-                <p>Medio</p>
-              </ion-col>
-              <ion-col size="4">
-                <h3 class="riesgo-bajo">{{ totalBajo }}</h3>
-                <p>Bajo</p>
-              </ion-col>
-            </ion-row>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-
-      <!-- COLUMNA CENTRAL: ESTADO DE ALERTAS -->
-      <ion-col size="12" sizeLg="4">
-        <ion-card>
-          <ion-card-header>
-            <ion-card-subtitle>Alertas de riesgo</ion-card-subtitle>
-            <ion-card-title>Resumen general</ion-card-title>
-          </ion-card-header>
-          <ion-card-content>
-            <div class="metricas-alertas">
-              <div>
-                <h3>{{ totalAlertas }}</h3>
-                <p>Total de alertas</p>
-              </div>
-              <div>
-                <h3>{{ alertasNuevas }}</h3>
-                <p>Nuevas</p>
-              </div>
-              <div>
-                <h3>{{ alertasEnSeguimiento }}</h3>
-                <p>En seguimiento</p>
-              </div>
-              <div>
-                <h3>{{ alertasResueltas }}</h3>
-                <p>Resueltas</p>
-              </div>
-            </div>
-
-            <div class="barra-progreso">
-              <p>Casos resueltos</p>
-              <ion-progress-bar [value]="porcentajeResueltas / 100"></ion-progress-bar>
-              <small>{{ porcentajeResueltas }}% de las alertas han sido resueltas</small>
-            </div>
-          </ion-card-content>
-        </ion-card>
-
-        <ion-card>
-          <ion-card-header>
-            <ion-card-subtitle>Últimas alertas</ion-card-subtitle>
-            <ion-card-title>Casos recientes</ion-card-title>
-          </ion-card-header>
-          <ion-card-content>
-            <ion-spinner *ngIf="cargando"></ion-spinner>
-            <p *ngIf="!cargando && alertasRecientes.length === 0">
-              No hay alertas registradas.
-            </p>
-
-            <ion-list *ngIf="!cargando && alertasRecientes.length > 0">
-              <ion-item *ngFor="let a of alertasRecientes">
-                <ion-label>
-                  <h3>{{ a.nombres }} {{ a.apellidos }}</h3>
-                  <p>{{ a.nombre_curso }} - {{ a.nombre_paralelo }}</p>
-                  <p>
-                    Nivel: {{ a.nivel_riesgo }} |
-                    Prob: {{ a.probabilidad | number:'1.0-2' }} |
-                    Estado: {{ a.estado }}
-                  </p>
-                </ion-label>
-                <ion-badge [color]="colorNivel(a.nivel_riesgo)">
-                  {{ a.nivel_riesgo | uppercase }}
-                </ion-badge>
-              </ion-item>
-            </ion-list>
-
-            <ion-button expand="block" fill="clear" size="small" (click)="irAlertas()">
-              Ver todas las alertas
-            </ion-button>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-
-      <!-- COLUMNA DERECHA: ESTUDIANTES CON MAYOR RIESGO -->
-      <ion-col size="12" sizeLg="4">
-        <ion-card>
-          <ion-card-header>
-            <ion-card-subtitle>Información estudiantil</ion-card-subtitle>
-            <ion-card-title>Estudiantes con mayor riesgo</ion-card-title>
-          </ion-card-header>
-          <ion-card-content>
-            <ion-list *ngIf="estudiantesMayorRiesgo.length > 0">
-              <ion-item *ngFor="let a of estudiantesMayorRiesgo">
-                <ion-avatar slot="start">
-                  <div class="avatar-placeholder">
-                    {{ (a.nombres || 'E').charAt(0) }}
-                  </div>
-                </ion-avatar>
-                <ion-label>
-                  <h3>{{ a.nombres }} {{ a.apellidos }}</h3>
-                  <p>{{ a.nombre_curso }} - {{ a.nombre_paralelo }}</p>
-                </ion-label>
-                <div slot="end" class="riesgo-porcentaje">
-                  <span>{{ (a.probabilidad * 100) | number:'1.0-0' }}%</span>
-                  <ion-badge [color]="colorNivel(a.nivel_riesgo)">
-                    {{ a.nivel_riesgo | uppercase }}
-                  </ion-badge>
-                </div>
-              </ion-item>
-            </ion-list>
-
-            <p *ngIf="estudiantesMayorRiesgo.length === 0">
-              No hay estudiantes en riesgo registrados todavía.
-            </p>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-    </ion-row>
-
-  </ion-grid>
+  <app-panel-riesgo rol="docente" (riesgoAltoNuevo)="onRiesgoAltoNuevo($event)"></app-panel-riesgo>
 
 </ion-content>

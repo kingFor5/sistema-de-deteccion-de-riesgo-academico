@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { IonicModule, ToastController, AlertController } from '@ionic/angular';
 import { FormsModule } from '@angular/forms';
 import { PrediccionService, ResultadoRiesgo } from '../servicios/prediccion';
+import { AuthService } from '../servicios/auth';
 import { Router } from '@angular/router';
 import Chart from 'chart.js/auto';
 
@@ -33,16 +34,19 @@ export class RiesgoPage {
   // plantilla genérica
   private readonly PLANTILLA_URL = 'assets/plantillas/plantilla_riesgo.xlsx';
 
-  // ⚠️ id del usuario docente logueado
-  // ponlo en el login: localStorage.setItem('id_usuario', idUsuario)
-  idUsuarioLogueado: number = Number(localStorage.getItem('id_usuario') || 1);
+  // ⚠️ id del usuario docente logueado (obtenido del objeto real de sesión,
+  // no de una llave suelta que nunca se guardaba)
+  idUsuarioLogueado: number | null = null;
 
   constructor(
     private prediccionService: PrediccionService,
+    private authService: AuthService,
     private router: Router,
     private toastCtrl: ToastController,
     private alertCtrl: AlertController,
-  ) {}
+  ) {
+    this.idUsuarioLogueado = this.authService.obtenerIdUsuario();
+  }
 
   get plantillaUrl(): string {
     return this.PLANTILLA_URL;
@@ -75,7 +79,7 @@ export class RiesgoPage {
     this.cargando = true;
 
     this.prediccionService
-      .subirExcel(this.archivoSeleccionado, this.idUsuarioLogueado) // 👈 ahora manda el idUsuario
+      .subirExcel(this.archivoSeleccionado, this.idUsuarioLogueado!) // ya validado arriba que no es null
       .subscribe({
         next: async (resp) => {
           this.resultados = resp.resultados || [];
@@ -87,6 +91,12 @@ export class RiesgoPage {
           setTimeout(() => this.renderizarGrafico(), 0);
 
           await this.mostrarResumenNotificacion();
+
+          // 👉 Avisar si algunas filas del Excel no se pudieron procesar
+          //    (antes esto solo se veía en la consola del servidor)
+          if (resp.totalOmitidos > 0) {
+            await this.mostrarOmitidos(resp.noEncontrados || []);
+          }
         },
 
         // 🔴 Manejo de errores con MODAL
@@ -216,6 +226,23 @@ export class RiesgoPage {
   }
 
   // Toast resumen
+  private async mostrarOmitidos(noEncontrados: { student_id: string | null; motivo: string }[]) {
+    const filas = noEncontrados
+      .map(n => `<li><strong>${n.student_id ?? '(sin ID)'}</strong>: ${n.motivo}</li>`)
+      .join('');
+
+    const alert = await this.alertCtrl.create({
+      header: `${noEncontrados.length} fila(s) no procesada(s)`,
+      message:
+        `Algunos estudiantes del archivo no se pudieron identificar y ` +
+        `no recibieron predicción. Revisa que tengan cédula o código ` +
+        `externo correcto en el sistema:<br><ul>${filas}</ul>`,
+      buttons: ['Entendido']
+    });
+
+    await alert.present();
+  }
+
   private async mostrarResumenNotificacion() {
     let mensaje = '';
 

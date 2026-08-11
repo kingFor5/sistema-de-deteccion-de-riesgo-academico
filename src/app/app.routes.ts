@@ -70,5 +70,46 @@ export const routes: Routes = [
       import('./estudiantes/estudiantes.page')
         .then(m => m.EstudiantesPage)
   },
+  {
+    path: 'cursos',
+    canActivate: [authGuard],
+    loadComponent: () => import('./cursos/cursos.page').then( m => m.CursosPage)
+  },
+  {
+    path: 'docentes',
+    canActivate: [authGuard],
+    loadComponent: () => import('./docentes/docentes.page').then( m => m.DocentesPage)
+  },
+  {
+    path: 'asistencia',
+    canActivate: [authGuard],
+    loadComponent: () => import('./asistencia/asistencia.page').then( m => m.AsistenciaPage)
+  },
+  {
+    path: 'reporte-asistencia',
+    canActivate: [authGuard],
+    loadComponent: () => import('./reporte-asistencia/reporte-asistencia.page').then( m => m.ReporteAsistenciaPage)
+  },
+  {
+    path: 'calificaciones',
+    canActivate: [authGuard],
+    loadComponent: () => import('./calificaciones/calificaciones.page').then( m => m.CalificacionesPage)
+  },
+  {
+    path: 'directores',
+    canActivate: [authGuard],
+    loadComponent: () => import('./directores/directores.page').then( m => m.DirectoresPage)
+  },
+  {
+    path: 'dashboard-director',
+    canActivate: [authGuard],
+    loadComponent: () => import('./dashboard-director/dashboard-director.page').then( m => m.DashboardDirectorPage)
+  },
+  {
+    path: 'reportes',
+    canActivate: [authGuard],
+    loadComponent: () => import('./reportes/reportes.page').then( m => m.ReportesPage)
+  }
+
 
 ];

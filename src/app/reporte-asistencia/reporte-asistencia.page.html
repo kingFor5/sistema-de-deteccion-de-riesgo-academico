@@ -1,0 +1,110 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-button (click)="volver()">
+        <ion-icon name="arrowBackOutline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Reporte de Asistencia</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <ion-spinner *ngIf="cargandoCatalogos"></ion-spinner>
+
+  <ion-item>
+    <ion-label>Curso</ion-label>
+    <ion-select [(ngModel)]="idCurso" (ionChange)="onCursoChange()" placeholder="Selecciona un curso">
+      <ion-select-option *ngFor="let c of cursos" [value]="c.id_curso">
+        {{ c.nombre_curso }} ({{ c.nivel }} - {{ c.seccion }})
+      </ion-select-option>
+    </ion-select>
+  </ion-item>
+
+  <ion-item>
+    <ion-label>Paralelo</ion-label>
+    <ion-select [(ngModel)]="idParalelo" [disabled]="!idCurso" placeholder="Selecciona un paralelo">
+      <ion-select-option *ngFor="let p of paralelos" [value]="p.id_paralelo">
+        {{ p.nombre_paralelo }}
+      </ion-select-option>
+    </ion-select>
+  </ion-item>
+
+  <ion-item>
+    <ion-label>Materia (opcional)</ion-label>
+    <ion-select [(ngModel)]="idAsignatura" placeholder="Todas">
+      <ion-select-option [value]="null">Todas</ion-select-option>
+      <ion-select-option *ngFor="let m of materias" [value]="m.id_asignatura">
+        {{ m.nombre_asignatura }}
+      </ion-select-option>
+    </ion-select>
+  </ion-item>
+
+  <ion-item>
+    <ion-label position="stacked">Desde (opcional)</ion-label>
+    <ion-input type="date" [(ngModel)]="fechaInicio"></ion-input>
+  </ion-item>
+
+  <ion-item>
+    <ion-label position="stacked">Hasta (opcional)</ion-label>
+    <ion-input type="date" [(ngModel)]="fechaFin"></ion-input>
+  </ion-item>
+
+  <div class="ion-margin-top" style="display: flex; gap: 8px;">
+    <ion-button
+      expand="block"
+      style="flex: 1;"
+      [disabled]="!puedeConsultar() || cargandoIndicador"
+      (click)="consultarIndicador()">
+      <ion-icon name="searchOutline" slot="start"></ion-icon>
+      <ion-spinner *ngIf="cargandoIndicador" name="dots"></ion-spinner>
+      <span *ngIf="!cargandoIndicador">Consultar</span>
+    </ion-button>
+
+    <ion-button
+      expand="block"
+      color="secondary"
+      style="flex: 1;"
+      [disabled]="!puedeConsultar() || exportando"
+      (click)="exportar()">
+      <ion-icon name="downloadOutline" slot="start"></ion-icon>
+      <ion-spinner *ngIf="exportando" name="dots"></ion-spinner>
+      <span *ngIf="!exportando">Exportar CSV</span>
+    </ion-button>
+  </div>
+
+  <ion-text color="danger" *ngIf="error">
+    <p>{{ error }}</p>
+  </ion-text>
+
+  <ng-container *ngIf="indicador">
+
+    <ion-item lines="none" class="ion-margin-top">
+      <ion-label>
+        <h2>Promedio de ausentismo del curso</h2>
+        <ion-badge [color]="colorAusentismo(indicador.promedio_ausentismo_curso)" style="font-size: 1rem;">
+          {{ indicador.promedio_ausentismo_curso !== null ? (indicador.promedio_ausentismo_curso + '%') : 'Sin datos' }}
+        </ion-badge>
+      </ion-label>
+    </ion-item>
+
+    <h3>Detalle por estudiante</h3>
+
+    <ion-item *ngFor="let est of indicador.estudiantes">
+      <ion-label>
+        <h3>{{ est.apellidos }} {{ est.nombres }}</h3>
+        <p>{{ est.total }} sesión(es) registrada(s)</p>
+      </ion-label>
+      <ion-badge slot="end" [color]="colorAusentismo(est.porcentaje_ausentismo)">
+        {{ est.porcentaje_ausentismo !== null ? (est.porcentaje_ausentismo + '% ausentismo') : 'Sin datos' }}
+      </ion-badge>
+    </ion-item>
+
+    <p *ngIf="indicador.estudiantes.length === 0" class="ion-text-center" style="color: var(--ion-color-medium);">
+      No hay estudiantes en este curso/paralelo.
+    </p>
+
+  </ng-container>
+
+</ion-content>

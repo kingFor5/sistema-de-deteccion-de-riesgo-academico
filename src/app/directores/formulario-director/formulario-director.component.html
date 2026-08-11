@@ -1,0 +1,55 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-title>{{ esEdicion ? 'Editar' : 'Nuevo' }} Director</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cerrar()">✕</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <ion-text color="danger" *ngIf="errores['general']">
+    <p><strong>Error:</strong> {{ errores['general'] }}</p>
+  </ion-text>
+
+  <ion-text color="medium" *ngIf="!esEdicion">
+    <p>Se generará una contraseña temporal y se enviará automáticamente al correo del director.</p>
+  </ion-text>
+
+  <ion-item [class.item-error]="tieneError('nombre')">
+    <ion-label position="floating">Nombre</ion-label>
+    <ion-input type="text" [(ngModel)]="form.nombre"></ion-input>
+  </ion-item>
+  <ion-text color="danger" *ngIf="tieneError('nombre')">
+    <p style="font-size: 0.9rem;">{{ obtenerError('nombre') }}</p>
+  </ion-text>
+
+  <ion-item [class.item-error]="tieneError('apellido')">
+    <ion-label position="floating">Apellido</ion-label>
+    <ion-input type="text" [(ngModel)]="form.apellido"></ion-input>
+  </ion-item>
+  <ion-text color="danger" *ngIf="tieneError('apellido')">
+    <p style="font-size: 0.9rem;">{{ obtenerError('apellido') }}</p>
+  </ion-text>
+
+  <ion-item [class.item-error]="tieneError('correo')">
+    <ion-label position="floating">Correo</ion-label>
+    <ion-input type="email" [(ngModel)]="form.correo"></ion-input>
+  </ion-item>
+  <ion-text color="danger" *ngIf="tieneError('correo')">
+    <p style="font-size: 0.9rem;">{{ obtenerError('correo') }}</p>
+  </ion-text>
+
+  <div style="margin-top: 30px; margin-bottom: 20px;">
+    <ion-button expand="block" color="primary" [disabled]="cargando" (click)="guardar()">
+      <ion-spinner *ngIf="cargando" name="dots"></ion-spinner>
+      <span *ngIf="!cargando">{{ esEdicion ? 'Actualizar' : 'Crear' }}</span>
+    </ion-button>
+
+    <ion-button expand="block" fill="outline" [disabled]="cargando" (click)="cerrar()">
+      Cancelar
+    </ion-button>
+  </div>
+
+</ion-content>

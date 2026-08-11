@@ -14,6 +14,15 @@ export interface ResultadoRiesgo {
   explicacion?: string;
 }
 
+export interface RespuestaPrediccion {
+  message: string;
+  totalPredicciones: number;
+  totalAlertas: number;
+  totalOmitidos: number;
+  noEncontrados: { student_id: string | null; motivo: string }[];
+  resultados: ResultadoRiesgo[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -32,12 +41,12 @@ export class PrediccionService {
   /**
    * Sube el Excel al backend y le envía también el id del usuario docente.
    */
-  subirExcel(file: File, idUsuario: number): Observable<{ resultados: ResultadoRiesgo[] }> {
+  subirExcel(file: File, idUsuario: number): Observable<RespuestaPrediccion> {
     const formData = new FormData();
     formData.append('archivo', file);
     formData.append('id_usuario', String(idUsuario));  // 👈 importante
 
     // NO poner Content-Type manualmente, el navegador lo arma solo
-    return this.http.post<{ resultados: ResultadoRiesgo[] }>(this.apiUrl, formData);
+    return this.http.post<RespuestaPrediccion>(this.apiUrl, formData);
   }
 }

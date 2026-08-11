@@ -1,0 +1,50 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-button (click)="volver()">
+        <ion-icon name="arrowBackOutline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Cursos</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <ion-spinner *ngIf="cargando"></ion-spinner>
+
+  <p *ngIf="error" style="color: var(--ion-color-danger);">{{ error }}</p>
+
+  <p *ngIf="!cargando && !error && cursos.length === 0">
+    No hay cursos registrados.
+  </p>
+
+  <ion-list *ngIf="!cargando && cursos.length > 0">
+    <ion-item
+      *ngFor="let curso of cursos"
+      button
+      (click)="toggleParalelos(curso)">
+      <ion-label>
+        <h2>{{ curso.nombre_curso }}</h2>
+        <p>{{ curso.nivel }} - {{ curso.seccion }}</p>
+        <p *ngIf="curso.descripcion">{{ curso.descripcion }}</p>
+
+        <ion-spinner *ngIf="curso.cargandoParalelos" name="dots"></ion-spinner>
+
+        <div *ngIf="curso.paralelos && curso.paralelos.length > 0">
+          <ion-badge
+            *ngFor="let p of curso.paralelos"
+            color="medium"
+            style="margin-right: 6px;">
+            {{ p.nombre_paralelo }}
+          </ion-badge>
+        </div>
+
+        <p *ngIf="curso.paralelos && curso.paralelos.length === 0">
+          Este curso no tiene paralelos registrados.
+        </p>
+      </ion-label>
+    </ion-item>
+  </ion-list>
+
+</ion-content>

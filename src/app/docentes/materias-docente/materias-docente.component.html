@@ -1,0 +1,60 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-title>Materias de {{ docente.nombre }} {{ docente.apellido }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cerrar()">✕</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <ion-text color="danger" *ngIf="error">
+    <p>{{ error }}</p>
+  </ion-text>
+
+  <ion-spinner *ngIf="cargando"></ion-spinner>
+
+  <ion-list *ngIf="!cargando">
+    <ion-item *ngFor="let materia of materias">
+      <ion-label>
+        <h3>{{ materia.nombre_asignatura }}</h3>
+        <p *ngIf="materia.descripcion">{{ materia.descripcion }}</p>
+      </ion-label>
+      <ion-button
+        slot="end"
+        fill="clear"
+        color="danger"
+        (click)="eliminarMateria(materia)">
+        <ion-icon name="trashOutline"></ion-icon>
+      </ion-button>
+    </ion-item>
+
+    <p *ngIf="materias.length === 0" class="ion-text-center" style="color: var(--ion-color-medium);">
+      Este docente no tiene materias asignadas todavía.
+    </p>
+  </ion-list>
+
+  <h3 class="ion-padding-top">Asignar nueva materia</h3>
+
+  <ion-item>
+    <ion-label position="floating">Nombre de la materia</ion-label>
+    <ion-input [(ngModel)]="nuevaMateria" placeholder="Ej: Matemáticas"></ion-input>
+  </ion-item>
+
+  <ion-item>
+    <ion-label position="floating">Descripción (opcional)</ion-label>
+    <ion-input [(ngModel)]="nuevaDescripcion" placeholder="Ej: 3ro Bachillerato"></ion-input>
+  </ion-item>
+
+  <ion-button
+    expand="block"
+    class="ion-margin-top"
+    [disabled]="!nuevaMateria.trim() || guardando"
+    (click)="agregarMateria()">
+    <ion-icon name="addOutline" slot="start"></ion-icon>
+    <ion-spinner *ngIf="guardando" name="dots"></ion-spinner>
+    <span *ngIf="!guardando">Asignar materia</span>
+  </ion-button>
+
+</ion-content>

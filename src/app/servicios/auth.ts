@@ -65,6 +65,18 @@ export class AuthService {
       : null;
   }
 
+  obtenerIdUsuario(): number | null {
+    const usuario = this.obtenerUsuario();
+    return usuario?.id_usuario ?? null;
+  }
+
+  // Solo aplica si el usuario logueado tiene rol 'docente' (el backend
+  // ya incluye id_docente en la respuesta del login vía LEFT JOIN docentes)
+  obtenerIdDocente(): number | null {
+    const usuario = this.obtenerUsuario();
+    return usuario?.id_docente ?? null;
+  }
+
   cerrarSesion() {
     localStorage.removeItem('usuario');
     localStorage.removeItem('token');
@@ -115,13 +127,11 @@ export class AuthService {
   }
 
   cambiarPassword(passwordActual: string, passwordNueva: string): Observable<any> {
-    const token = this.obtenerToken();
-
-    return this.http.post(
-      `${this.api}/cambiar-password`,
-      { passwordActual, passwordNueva },
-      { headers: { Authorization: `Bearer ${token}` } }
-    );
+    // El interceptor global (auth.interceptor.ts) agrega el token automáticamente
+    return this.http.post(`${this.api}/cambiar-password`, {
+      passwordActual,
+      passwordNueva
+    });
   }
 
   requiereCambioPassword(): boolean {
