@@ -3,6 +3,13 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { IonicModule, MenuController } from '@ionic/angular';
 import { filter } from 'rxjs/operators';
+import { defineCustomElement as definirMenu } from '@ionic/core/components/ion-menu.js';
+import { defineCustomElement as definirEncabezadoLista } from '@ionic/core/components/ion-list-header.js';
+
+// Ningún otro componente importa ion-menu ni ion-list-header: sin registrarlos,
+// en la compilación de producción el menú se dibuja como texto suelto sobre la página.
+definirMenu();
+definirEncabezadoLista();
 import { addIcons } from 'ionicons';
 import {
   homeOutline,
