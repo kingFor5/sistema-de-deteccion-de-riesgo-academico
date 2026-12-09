@@ -1,0 +1,70 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-title>Ficha de factores de riesgo</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cerrar()">✕</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <section class="ficha" [ngClass]="'ficha--' + alerta.nivel_riesgo">
+
+    <header class="ficha__cabecera">
+      <div class="ficha__identidad">
+        <h2>{{ alerta.nombres }} {{ alerta.apellidos }}</h2>
+        <p>{{ alerta.nombre_curso }} · Paralelo {{ alerta.nombre_paralelo }}</p>
+      </div>
+
+      <span class="chip-riesgo" [ngClass]="'chip-riesgo--' + alerta.nivel_riesgo">
+        Riesgo {{ alerta.nivel_riesgo }}
+      </span>
+    </header>
+
+    <dl class="ficha__datos">
+      <div class="ficha__dato" *ngIf="alerta.promedio_general !== undefined">
+        <dt>Promedio general</dt>
+        <dd>{{ alerta.promedio_general | number:'1.2-2' }}</dd>
+      </div>
+
+      <div class="ficha__dato" *ngIf="alerta.porcentaje_asistencia !== undefined">
+        <dt>Asistencia</dt>
+        <dd>{{ alerta.porcentaje_asistencia | number:'1.0-1' }}%</dd>
+      </div>
+
+      <div class="ficha__dato">
+        <dt>Estado del caso</dt>
+        <dd class="ficha__estado">{{ alerta.estado }}</dd>
+      </div>
+    </dl>
+
+    <div class="ficha__bloque" *ngIf="alerta.materias_bajas">
+      <span class="ficha__etiqueta">Materias críticas</span>
+      <p>{{ alerta.materias_bajas }}</p>
+    </div>
+
+    <div class="ficha__bloque">
+      <span class="ficha__etiqueta">Factores detectados</span>
+      <p>{{ explicacion }}</p>
+    </div>
+
+    <div class="ficha__bloque ficha__bloque--accion">
+      <span class="ficha__etiqueta">Protocolo recomendado</span>
+      <p>{{ protocolo }}</p>
+    </div>
+
+    <p class="ficha__pie">Generada el {{ alerta.fecha_generada | date:'dd/MM/yyyy HH:mm' }}</p>
+
+  </section>
+
+</ion-content>
+
+<ion-footer class="ion-no-border">
+  <ion-toolbar>
+    <div class="ficha__acciones">
+      <ion-button fill="outline" (click)="cerrar()">Cerrar</ion-button>
+      <ion-button (click)="generarActa()">Generar acta de remisión</ion-button>
+    </div>
+  </ion-toolbar>
+</ion-footer>

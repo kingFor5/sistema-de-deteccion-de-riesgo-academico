@@ -1,28 +1,87 @@
-table {
-  font-size: 0.95rem;
+ion-content { --background: var(--app-bg); }
+
+.lista {
+  background: #fff;
+  border: 1px solid #ECE7DB;
+  border-radius: 18px;
+  box-shadow: 0 6px 22px rgba(11, 19, 43, 0.05);
+  overflow: hidden;
+  margin-bottom: 24px;
 }
 
-table thead th {
-  background-color: #f5f5f5;
-  font-weight: 700;
-  color: #333;
+.fila {
+  --acento: #2E9E5B;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(240px, 2.3fr) minmax(190px, 1.6fr) minmax(130px, 1fr) 100px 140px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px 12px 22px;
+  border-bottom: 1px solid #F0EBDD;
+  transition: background 0.12s ease;
+
+  &:last-child { border-bottom: 0; }
+
+  &::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: var(--acento); }
+  &:not(.fila--cab):hover { background: #FBF7EC; }
+  &.is-inactivo { --acento: #CBD5E1; background: #FBFAF7; .ui-avatar { background: #475569; color: #CBD5E1; } .fila__persona h3 { color: #64748B; } }
 }
 
-table tbody tr:hover {
-  background-color: #fafafa;
+.fila--cab {
+  padding-top: 11px;
+  padding-bottom: 11px;
+  background: #0B132B;
+  border-bottom: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #E2C07F;
+
+  &::before { display: none; }
+  .der { text-align: right; }
 }
 
-ion-searchbar {
-  --padding-start: 0;
-  --padding-end: 0;
-  margin-bottom: 16px;
+.fila__persona {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+
+  h3 { margin: 0; font-size: 0.96rem; font-weight: 800; color: var(--app-text-principal); line-height: 1.25; }
+  p { margin: 2px 0 0; font-size: 0.78rem; color: var(--app-text-secundario); }
 }
 
-ion-badge {
-  padding: 4px 8px;
-  font-size: 0.85rem;
+.fila__contacto {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 0.82rem;
+  color: #475569;
+
+  span { display: flex; align-items: center; gap: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  ion-icon { font-size: 0.95rem; color: #C9A35C; flex-shrink: 0; }
+  .vacio { color: #A8B2C1; font-style: italic; ion-icon { color: #CBD5E1; } }
 }
 
-ion-button {
-  font-weight: 600;
+.fila__acciones { display: flex; justify-content: flex-end; gap: 6px; }
+
+@media (max-width: 900px) {
+  .fila--cab { display: none; }
+
+  .fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'persona estado'
+      'contacto contacto'
+      'curso acciones';
+    row-gap: 10px;
+    padding: 14px 14px 14px 20px;
+  }
+  .fila__persona   { grid-area: persona; }
+  .fila__estado    { grid-area: estado; justify-self: end; }
+  .fila__contacto  { grid-area: contacto; }
+  .fila__curso     { grid-area: curso; }
+  .fila__acciones  { grid-area: acciones; }
 }

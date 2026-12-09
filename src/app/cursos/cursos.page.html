@@ -1,50 +1,227 @@
-<ion-header>
+<ion-header class="ion-no-border">
   <ion-toolbar color="primary">
     <ion-buttons slot="start">
-      <ion-button (click)="volver()">
-        <ion-icon name="arrowBackOutline"></ion-icon>
-      </ion-button>
+      <ion-menu-button></ion-menu-button>
     </ion-buttons>
-    <ion-title>Cursos</ion-title>
+    <ion-title>Cursos y paralelos</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
 
-  <ion-spinner *ngIf="cargando"></ion-spinner>
+  <section class="ui-hero hero-cursos">
+    <span class="ui-hero__eyebrow"><ion-icon name="book-outline"></ion-icon> Gestión académica</span>
+    <h1 class="ui-hero__titulo">Cursos y paralelos</h1>
+    <p class="ui-hero__sub">Paralelos, tutores y materias de cada curso, con los trimestres que ya cerraron los docentes.</p>
 
-  <p *ngIf="error" style="color: var(--ion-color-danger);">{{ error }}</p>
+    <div class="ui-hero__fila">
+      <div class="ui-stat"><div class="ui-stat__num">{{ cursos.length }}</div><div class="ui-stat__etq">Cursos</div></div>
+      <div class="ui-stat"><div class="ui-stat__num">{{ totalParalelos }}</div><div class="ui-stat__etq">Paralelos</div></div>
+      <div class="ui-stat ui-stat--ok"><div class="ui-stat__num">{{ totalEstudiantes }}</div><div class="ui-stat__etq">Estudiantes activos</div></div>
+      <div class="ui-stat ui-stat--oro"><div class="ui-stat__num">{{ totalCerrados }}/{{ totalPeriodos }}</div><div class="ui-stat__etq">Trimestres cerrados</div></div>
+    </div>
+  </section>
 
-  <p *ngIf="!cargando && !error && cursos.length === 0">
-    No hay cursos registrados.
-  </p>
+  <ion-searchbar
+    placeholder="Buscar por nombre o jornada..."
+    [(ngModel)]="textoBusqueda"
+    show-clear-button="always">
+  </ion-searchbar>
 
-  <ion-list *ngIf="!cargando && cursos.length > 0">
-    <ion-item
-      *ngFor="let curso of cursos"
-      button
-      (click)="toggleParalelos(curso)">
-      <ion-label>
-        <h2>{{ curso.nombre_curso }}</h2>
-        <p>{{ curso.nivel }} - {{ curso.seccion }}</p>
-        <p *ngIf="curso.descripcion">{{ curso.descripcion }}</p>
+  <div class="estado-carga" *ngIf="cargando">
+    <ion-spinner></ion-spinner>
+  </div>
 
-        <ion-spinner *ngIf="curso.cargandoParalelos" name="dots"></ion-spinner>
+  <div class="estado-mensaje" *ngIf="!cargando && cursosFiltrados.length === 0">
+    <ion-icon name="school-outline"></ion-icon>
+    <p>No se encontraron cursos con ese criterio.</p>
+  </div>
 
-        <div *ngIf="curso.paralelos && curso.paralelos.length > 0">
-          <ion-badge
-            *ngFor="let p of curso.paralelos"
-            color="medium"
-            style="margin-right: 6px;">
-            {{ p.nombre_paralelo }}
-          </ion-badge>
-        </div>
+  <ion-grid *ngIf="!cargando && cursosFiltrados.length > 0">
+    <ion-row>
+      <ion-col size="12" sizeMd="6" sizeLg="4" *ngFor="let curso of cursosFiltrados">
 
-        <p *ngIf="curso.paralelos && curso.paralelos.length === 0">
-          Este curso no tiene paralelos registrados.
-        </p>
-      </ion-label>
-    </ion-item>
-  </ion-list>
+        <ion-card class="tarjeta-curso">
+          <ion-card-header>
+            <div class="encabezado-tarjeta">
+              <div class="avatar-nivel">{{ curso.nivel }}</div>
+              <div>
+                <ion-card-title>{{ curso.nombre_curso }}</ion-card-title>
+                <ion-chip [color]="curso.seccion === 'Matutina' ? 'warning' : 'tertiary'" class="chip-jornada">
+                  {{ curso.seccion }}
+                </ion-chip>
+              </div>
+            </div>
+          </ion-card-header>
+
+          <ion-card-content>
+            <div class="metricas">
+              <div class="metrica">
+                <ion-icon name="layers-outline"></ion-icon>
+                <span class="metrica-numero">{{ curso.total_paralelos }}</span>
+                <span class="metrica-etiqueta">Paralelos</span>
+              </div>
+              <div class="metrica">
+                <ion-icon name="people-outline"></ion-icon>
+                <span class="metrica-numero">{{ curso.total_estudiantes }}</span>
+                <span class="metrica-etiqueta">Estudiantes</span>
+              </div>
+            </div>
+
+            <ion-badge class="badge-periodo" [ngClass]="claseEstadoPeriodo(curso)">
+              <ion-icon [name]="curso.periodos_cerrados > 0 ? 'lock-closed-outline' : 'lock-open-outline'"></ion-icon>
+              {{ etiquetaEstadoPeriodo(curso) }}
+            </ion-badge>
+
+            <div class="acciones-tarjeta">
+              <ion-button size="small" fill="outline" (click)="toggleDetalle(curso)">
+                <ion-icon name="eye-outline" slot="start"></ion-icon>
+                {{ cursoExpandidoId === curso.id_curso ? 'Ocultar' : 'Ver paralelos' }}
+              </ion-button>
+              <ion-button size="small" fill="clear" (click)="abrirGestion(curso)">
+                <ion-icon name="settings-outline" slot="start"></ion-icon>
+                Gestionar
+              </ion-button>
+            </div>
+
+            <div class="detalle-paralelos" *ngIf="cursoExpandidoId === curso.id_curso">
+              <ion-spinner *ngIf="cargandoDetalle" name="dots"></ion-spinner>
+
+              <div class="fila-paralelo" *ngFor="let p of detalleParalelos">
+                <div class="fila-paralelo__encabezado">
+                  <strong>Paralelo {{ p.nombre_paralelo }}</strong>
+                  <span class="texto-suave">{{ p.total_estudiantes }} estudiantes</span>
+                </div>
+
+                <p class="texto-suave tutor-linea">
+                  <ion-icon name="person-outline"></ion-icon>
+                  Tutor: {{ p.tutor ? (p.tutor.nombre + ' ' + p.tutor.apellido) : 'Sin asignar' }}
+                </p>
+
+                <p class="texto-suave ayuda-materias" *ngIf="p.materias.length > 0">
+                  Toca una materia para abrir su hoja de notas; desde ahí puedes reabrir un trimestre cerrado.
+                </p>
+
+                <button
+                  class="chip-materia"
+                  *ngFor="let m of p.materias"
+                  [class.chip-materia--cerrada]="(m.trimestres_cerrados?.length || 0) === 3"
+                  [title]="textoCierres(m.trimestres_cerrados)"
+                  (click)="auditarMateria(curso.id_curso, p.id_paralelo, m.id_asignatura)">
+                  <ion-icon [name]="(m.trimestres_cerrados?.length || 0) > 0 ? 'lock-closed-outline' : 'lock-open-outline'"></ion-icon>
+                  {{ m.nombre_asignatura }} · {{ m.docente }}
+                  <span class="chip-materia__cierres">{{ m.trimestres_cerrados?.length || 0 }}/3</span>
+                </button>
+
+                <p class="texto-suave" *ngIf="p.materias.length === 0">Sin materias asignadas todavía.</p>
+              </div>
+            </div>
+          </ion-card-content>
+        </ion-card>
+
+      </ion-col>
+    </ion-row>
+  </ion-grid>
 
 </ion-content>
+
+<ion-modal class="modal-compacto" [isOpen]="mostrarModalGestion" (didDismiss)="cerrarGestion()">
+  <ng-template>
+    <div class="mdl" role="dialog" aria-modal="true" aria-label="Gestionar curso">
+
+      <header class="mdl__cabecera">
+        <div class="mdl__avatar" aria-hidden="true"><ion-icon name="school-outline"></ion-icon></div>
+        <div class="mdl__texto">
+          <p class="mdl__marca">Estructura académica</p>
+          <h2 class="mdl__titulo">{{ cursoEnGestion?.nombre_curso }}</h2>
+          <p class="mdl__sub">
+            Jornada {{ cursoEnGestion?.seccion || 'sin definir' }} ·
+            {{ detalleParalelos.length }} {{ detalleParalelos.length === 1 ? 'paralelo' : 'paralelos' }}
+          </p>
+        </div>
+        <button type="button" class="mdl__cerrar" (click)="cerrarGestion()" aria-label="Cerrar">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </header>
+
+      <div class="mdl__cuerpo">
+
+        <section class="mdl__seccion">
+          <h3 class="mdl__seccion-titulo">Jornada</h3>
+          <div class="seg" role="group" aria-label="Jornada del curso">
+            <button type="button" class="seg__op" [class.seg__op--activo]="cursoEnGestion?.seccion === 'Matutina'"
+                    [disabled]="cambiandoJornada" (click)="cambiarJornada('Matutina')">
+              <ion-icon name="sunny-outline"></ion-icon> Matutina
+            </button>
+            <button type="button" class="seg__op" [class.seg__op--activo]="cursoEnGestion?.seccion === 'Vespertina'"
+                    [disabled]="cambiandoJornada" (click)="cambiarJornada('Vespertina')">
+              <ion-icon name="moon-outline"></ion-icon> Vespertina
+            </button>
+          </div>
+        </section>
+
+        <section class="mdl__seccion">
+          <h3 class="mdl__seccion-titulo">Paralelos y tutores</h3>
+          <div class="pares-cargando" *ngIf="cargandoDetalle"><ion-spinner name="dots"></ion-spinner></div>
+          <p class="pares-vacio" *ngIf="!cargandoDetalle && detalleParalelos.length === 0">
+            Este curso todavía no tiene paralelos. Crea el primero más abajo.
+          </p>
+
+          <ul class="pares" *ngIf="!cargandoDetalle && detalleParalelos.length > 0">
+            <li class="par" *ngFor="let p of detalleParalelos" [class.par--activo]="paraleloSeleccionadoParaTutor === p.id_paralelo">
+              <div class="par__fila">
+                <span class="par__letra">{{ p.nombre_paralelo }}</span>
+                <div class="par__info">
+                  <strong>Paralelo {{ p.nombre_paralelo }}</strong>
+                  <span [class.par__sin]="!p.tutor">
+                    {{ p.tutor ? ('Tutor: ' + p.tutor.nombre + ' ' + p.tutor.apellido) : 'Sin tutor asignado' }}
+                  </span>
+                </div>
+                <button type="button" class="ui-btn ui-btn--suave ui-btn--chico"
+                        (click)="seleccionarParaleloParaTutor(p.id_paralelo, p.tutor?.id_docente || null)">
+                  {{ p.tutor ? 'Cambiar' : 'Asignar' }}
+                </button>
+              </div>
+
+              <div class="par__editor" *ngIf="paraleloSeleccionadoParaTutor === p.id_paralelo">
+                <ion-select class="entrada-mdl" fill="solid" interface="popover"
+                            label="Tutor del paralelo" labelPlacement="stacked" placeholder="Selecciona un docente"
+                            [(ngModel)]="tutorSeleccionado">
+                  <ion-select-option [value]="null">Sin asignar</ion-select-option>
+                  <ion-select-option *ngFor="let d of docentesDisponibles" [value]="d.id_docente">
+                    {{ d.nombre }} {{ d.apellido }}
+                  </ion-select-option>
+                </ion-select>
+                <div class="par__acciones">
+                  <button type="button" class="ui-btn ui-btn--suave ui-btn--chico" (click)="paraleloSeleccionadoParaTutor = null">Cancelar</button>
+                  <button type="button" class="ui-btn ui-btn--marino ui-btn--chico" [disabled]="guardandoTutor" (click)="guardarTutor()">
+                    <ion-spinner *ngIf="guardandoTutor" name="dots"></ion-spinner>
+                    <span *ngIf="!guardandoTutor">Guardar tutor</span>
+                  </button>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="mdl__seccion">
+          <h3 class="mdl__seccion-titulo">Nuevo paralelo</h3>
+          <div class="nuevo-par">
+            <ion-input class="entrada-mdl" fill="solid" placeholder="Letra o nombre, ej: C" maxlength="10"
+                       aria-label="Nombre del nuevo paralelo" autocomplete="off"
+                       [(ngModel)]="nombreNuevoParalelo" (keyup.enter)="crearParalelo()"></ion-input>
+            <button type="button" class="ui-btn ui-btn--marino" [disabled]="!nombreNuevoParalelo.trim() || creandoParalelo" (click)="crearParalelo()">
+              <ion-icon name="add-outline"></ion-icon> Crear
+            </button>
+          </div>
+        </section>
+
+      </div>
+
+      <footer class="mdl__pie">
+        <button type="button" class="ui-btn ui-btn--suave" (click)="cerrarGestion()">Cerrar</button>
+      </footer>
+
+    </div>
+  </ng-template>
+</ion-modal>

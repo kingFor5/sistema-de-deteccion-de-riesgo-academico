@@ -1,0 +1,59 @@
+<div class="mdl" role="dialog" aria-modal="true" [attr.aria-label]="(modo === 'nuevo' ? 'Nuevo ' : 'Editar ') + singular">
+
+  <header class="mdl__cabecera">
+    <div class="mdl__avatar" aria-hidden="true">
+      <ion-icon [name]="modo === 'nuevo' ? 'add-outline' : 'create-outline'"></ion-icon>
+    </div>
+    <div class="mdl__texto">
+      <p class="mdl__marca">Catálogo · {{ categoria }}</p>
+      <h2 class="mdl__titulo">{{ modo === 'nuevo' ? 'Nuevo ' + singular : 'Editar ' + singular }}</h2>
+      <p class="mdl__sub">{{ modo === 'editar' ? valorOriginal : descripcion }}</p>
+    </div>
+    <button type="button" class="mdl__cerrar" (click)="cerrar()" aria-label="Cerrar">
+      <ion-icon name="close-outline"></ion-icon>
+    </button>
+  </header>
+
+  <div class="mdl__cuerpo">
+    <section class="mdl__seccion">
+      <h3 class="mdl__seccion-titulo">Nombre</h3>
+      <div class="mdl__campo">
+        <ion-input
+          #campo
+          class="entrada-mdl" fill="solid"
+          [label]="'Nombre ' + (singular ? 'del ' + singular : '') + ' *'" labelPlacement="stacked"
+          [placeholder]="'Ej: ' + ejemplo" autocomplete="off"
+          [maxlength]="maxLen"
+          [class.invalido]="!!error"
+          [(ngModel)]="valor"
+          (ionInput)="alEscribir()"
+          (keyup.enter)="guardar()"></ion-input>
+        <div class="mdl__ayuda">
+          <span class="mdl__mensaje-error" *ngIf="error" role="alert">{{ error }}</span>
+          <span class="mdl__contador">{{ (valor || '').length }}/{{ maxLen }}</span>
+        </div>
+      </div>
+
+      <div class="mdl__aviso" *ngIf="modo === 'editar' && enUso > 0">
+        <ion-icon name="information-circle-outline"></ion-icon>
+        <span>Se actualizará también en {{ enUso }} docente(s) que {{ pronombre }} tienen.</span>
+      </div>
+      <div class="mdl__aviso" *ngIf="modo === 'nuevo' && dondeSeOfrece">
+        <ion-icon name="information-circle-outline"></ion-icon>
+        <span>Estará disponible {{ dondeSeOfrece }}.</span>
+      </div>
+    </section>
+  </div>
+
+  <footer class="mdl__pie">
+    <button type="button" class="ui-btn ui-btn--suave" [disabled]="guardando" (click)="cerrar()">Cancelar</button>
+    <button type="button" class="ui-btn ui-btn--marino" [disabled]="guardando" (click)="guardar()">
+      <ion-spinner *ngIf="guardando" name="dots"></ion-spinner>
+      <ng-container *ngIf="!guardando">
+        <ion-icon name="checkmark-outline"></ion-icon>
+        {{ modo === 'nuevo' ? 'Agregar' : 'Guardar cambios' }}
+      </ng-container>
+    </button>
+  </footer>
+
+</div>

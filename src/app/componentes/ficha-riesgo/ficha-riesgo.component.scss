@@ -1,0 +1,118 @@
+
+.ficha {
+  border-left: 4px solid var(--app-borde);
+  padding-left: 16px;
+
+  &--alto  { border-left-color: var(--risk-alto-texto); }
+  &--medio { border-left-color: var(--risk-medio-texto); }
+  &--bajo  { border-left-color: var(--risk-bajo-texto); }
+}
+
+.ficha__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ficha__identidad {
+  h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--app-text-principal);
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: 0.88em;
+    color: var(--app-text-secundario);
+  }
+}
+
+.chip-riesgo {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.74em;
+  font-weight: 700;
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  &--bajo  { background: var(--risk-bajo-bg);  color: var(--risk-bajo-texto); }
+  &--medio { background: var(--risk-medio-bg); color: var(--risk-medio-texto); }
+  &--alto  { background: var(--risk-alto-bg);  color: var(--risk-alto-texto); }
+}
+
+.ficha__datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 16px;
+  margin: 20px 0 4px;
+}
+
+.ficha__dato {
+  dt {
+    margin: 0;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--app-text-secundario);
+  }
+
+  dd {
+    margin: 3px 0 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--app-text-principal);
+  }
+}
+
+.ficha__estado { text-transform: capitalize; }
+
+.ficha__bloque {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--app-borde);
+
+  p {
+    margin: 0;
+    font-size: 0.93em;
+    line-height: 1.55;
+    color: var(--app-text-principal);
+  }
+
+  &--accion {
+    padding: 12px 14px;
+    background: var(--app-bg);
+    border-top: none;
+    border-radius: 10px;
+  }
+}
+
+.ficha__etiqueta {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--app-text-secundario);
+}
+
+.ficha__pie {
+  margin: 18px 0 0;
+  font-size: 0.78em;
+  color: var(--app-text-secundario);
+}
+
+.ficha__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 12px;
+}

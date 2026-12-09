@@ -1,4 +1,39 @@
-ion-item {
-  --border-radius: 8px;
-  margin-bottom: 8px;
+ion-content { --background: var(--app-bg); }
+
+.estado-y-acceso { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+
+.guia {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #EAF0FD;
+  border: 1px solid #CBD9F7;
+  color: #1D4DB0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+
+  > ion-icon { font-size: 1.4rem; flex-shrink: 0; }
+  > span { flex: 1 1 260px; }
+  .ui-btn { margin-left: auto; }
+  &--ok { background: #E6F4EA; border-color: #BFE3CB; color: #137333; }
+}
+
+.ui-rejilla { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+
+.cuadricula-esqueleto { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); i { height: 170px; } }
+
+@media (max-width: 640px) {
+  .cuadricula-esqueleto { grid-template-columns: 1fr; }
+  .ui-persona__pie { align-items: flex-start; }
+  .ui-persona__acciones { width: 100%; justify-content: flex-end; }
+}
+
+.ui-dato--verificado {
+  background: #DDF3E6;
+  color: #1F6B42;
+  ion-icon { color: #2E8B57; }
 }

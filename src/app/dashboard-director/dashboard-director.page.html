@@ -1,9 +1,15 @@
 <ion-header>
   <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
     <ion-title>Panel de Dirección</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="irNotificaciones()">
+      <ion-button (click)="irNotificaciones()" class="notif-button">
         <ion-icon name="notifications-outline"></ion-icon>
+        <ion-badge color="danger" class="badge-notif" *ngIf="totalNotificacionesNoLeidas > 0">
+          {{ totalNotificacionesNoLeidas > 99 ? '99+' : totalNotificacionesNoLeidas }}
+        </ion-badge>
       </ion-button>
       <ion-button (click)="cerrarSesion()">
         <ion-icon name="log-out-outline"></ion-icon>
@@ -18,17 +24,202 @@
     Hola, {{ usuario.nombre }} {{ usuario.apellido }} — vista institucional de riesgo académico.
   </p>
 
+  <h3 class="titulo-seccion titulo-seccion--compacto">Accesos rápidos</h3>
+
   <div class="accesos-rapidos">
-    <ion-chip (click)="irReporteAsistencia()">
+    <button class="acceso-rapido" (click)="irAlertas()">
+      <ion-icon name="alert-circle-outline"></ion-icon>
+      <span>Alertas y casos críticos</span>
+    </button>
+    <button class="acceso-rapido" (click)="irReporteAsistencia()">
       <ion-icon name="bar-chart-outline"></ion-icon>
-      <ion-label>Asistencia institucional</ion-label>
-    </ion-chip>
-    <ion-chip (click)="irReportes()">
+      <span>Asistencia institucional</span>
+    </button>
+    <button class="acceso-rapido" (click)="irReportes()">
       <ion-icon name="document-text-outline"></ion-icon>
-      <ion-label>Reportes ejecutivos</ion-label>
-    </ion-chip>
+      <span>Reportes ejecutivos</span>
+    </button>
+    <button class="acceso-rapido" (click)="irDashboardKpis()">
+      <ion-icon name="stats-chart-outline"></ion-icon>
+      <span>Dashboard ejecutivo</span>
+    </button>
   </div>
 
-  <app-panel-riesgo rol="director"></app-panel-riesgo>
+  <h2 class="titulo-seccion">Vista institucional</h2>
+
+  <ion-spinner *ngIf="cargandoDashboard && !datos"></ion-spinner>
+
+  <ion-text color="danger" *ngIf="errorDashboard">
+    <p>{{ errorDashboard }}</p>
+  </ion-text>
+
+  <ng-container *ngIf="datos">
+
+    <div class="barra-filtros">
+      <label class="filtro">
+        <span class="filtro__etiqueta">Curso</span>
+        <select class="filtro__control" (change)="cambiarCurso($any($event.target).value)">
+          <option value="" [selected]="filtroCurso === null">Todos los cursos</option>
+          <option *ngFor="let c of datos.opciones.cursos" [value]="c.id_curso" [selected]="filtroCurso === c.id_curso">{{ c.nombre_curso }}</option>
+        </select>
+      </label>
+
+      <label class="filtro">
+        <span class="filtro__etiqueta">Paralelo</span>
+        <select class="filtro__control" (change)="cambiarParalelo($any($event.target).value)">
+          <option value="" [selected]="filtroParalelo === null">Todos los paralelos</option>
+          <option *ngFor="let p of opcionesParalelo" [value]="p.id_paralelo" [selected]="filtroParalelo === p.id_paralelo">{{ p.etiqueta }}</option>
+        </select>
+      </label>
+
+      <label class="filtro">
+        <span class="filtro__etiqueta">Trimestre</span>
+        <select class="filtro__control" (change)="cambiarParcial($any($event.target).value)">
+          <option value="" [selected]="filtroParcial === ''">Todos los trimestres</option>
+          <option value="1" [selected]="filtroParcial === '1'">Trimestre 1</option>
+          <option value="2" [selected]="filtroParcial === '2'">Trimestre 2</option>
+          <option value="3" [selected]="filtroParcial === '3'">Trimestre 3</option>
+        </select>
+      </label>
+
+      <button type="button" class="filtro__limpiar" *ngIf="hayFiltros" (click)="limpiarFiltros()">Limpiar filtros ✕</button>
+    </div>
+    <p class="tarjeta-grafico__nota">
+      El curso y el paralelo filtran todos los gráficos. El trimestre filtra los promedios y las materias
+      reprobadas; la asistencia no se divide por trimestre.
+    </p>
+
+    <div class="resumen-fila" [class.recargando]="cargandoDashboard">
+      <div class="resumen-dato">
+        <span class="resumen-dato__valor">{{ datos.resumen.estudiantes_activos }}</span>
+        <span class="resumen-dato__etiqueta">Estudiantes activos</span>
+      </div>
+      <div class="resumen-dato">
+        <span class="resumen-dato__valor resumen-dato__valor--alto">{{ datos.resumen.en_riesgo_alto }}</span>
+        <span class="resumen-dato__etiqueta">En riesgo alto</span>
+      </div>
+      <div class="resumen-dato">
+        <span class="resumen-dato__valor resumen-dato__valor--medio">{{ datos.resumen.alertas_sin_resolver }}</span>
+        <span class="resumen-dato__etiqueta">Casos por atender (riesgo alto y medio)</span>
+      </div>
+      <div class="resumen-dato">
+        <span class="resumen-dato__valor">{{ datos.resumen.intervenciones_pendientes }}</span>
+        <span class="resumen-dato__etiqueta">Intervenciones por decidir o pendientes</span>
+      </div>
+    </div>
+
+    <div class="cuadricula-graficos" [class.recargando]="cargandoDashboard">
+
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title class="tarjeta-grafico__titulo">Estudiantes por nivel de riesgo</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <app-grafico *ngIf="cfgRiesgo; else sinRiesgo" [config]="cfgRiesgo" [alto]="260"
+            descripcion="Distribución de estudiantes por nivel de riesgo"></app-grafico>
+          <ng-template #sinRiesgo>
+            <p class="grafico-vacio">Aún no hay predicciones registradas.</p>
+          </ng-template>
+          <p class="tarjeta-grafico__nota" *ngIf="cfgRiesgo">Toca una porción para ver esos casos en Alertas.</p>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title class="tarjeta-grafico__titulo">Evolución del riesgo por trimestre</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <app-grafico *ngIf="cfgEvolucion; else sinEvolucion" [config]="cfgEvolucion" [alto]="260"
+            descripcion="Estudiantes por nivel de riesgo al cierre de cada trimestre"></app-grafico>
+          <ng-template #sinEvolucion>
+            <p class="grafico-vacio">Todavía no hay predicciones por trimestre. Se generan solas cuando se cierra el trimestre 1 o el 2 en todas las materias de un curso.</p>
+          </ng-template>
+          <p class="tarjeta-grafico__nota" *ngIf="cfgEvolucion">
+            Se toma la predicción más reciente de cada estudiante al cierre del trimestre 1 y del trimestre 2.
+            <ng-container *ngIf="datos.evolucion_riesgo.length < 2">
+              Hasta ahora solo hay un trimestre registrado; la línea de evolución aparecerá cuando existan los dos.
+            </ng-container>
+          </p>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title class="tarjeta-grafico__titulo">Riesgo por curso y paralelo</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <app-grafico *ngIf="cfgRiesgoParalelo; else sinRiesgoParalelo" [config]="cfgRiesgoParalelo" [alto]="altoRiesgoParalelo"
+            descripcion="Estudiantes por nivel de riesgo en cada curso y paralelo"></app-grafico>
+          <ng-template #sinRiesgoParalelo>
+            <p class="grafico-vacio">Aún no hay predicciones por curso y paralelo.</p>
+          </ng-template>
+          <p class="tarjeta-grafico__nota" *ngIf="cfgRiesgoParalelo">Toca un tramo de una barra para ver esos casos en Alertas.</p>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title class="tarjeta-grafico__titulo">Promedio y asistencia por paralelo</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <app-grafico *ngIf="cfgRendimiento; else sinRendimiento" [config]="cfgRendimiento" [alto]="300"
+            descripcion="Promedio académico y porcentaje de asistencia por curso y paralelo"></app-grafico>
+          <ng-template #sinRendimiento>
+            <p class="grafico-vacio">Todavía no hay calificaciones ni asistencia registradas.</p>
+          </ng-template>
+          <p class="tarjeta-grafico__nota" *ngIf="cfgRendimiento">
+            Promedios provisionales mientras el trimestre está en curso.
+          </p>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title class="tarjeta-grafico__titulo">Materias con más estudiantes reprobados</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <app-grafico *ngIf="cfgMaterias; else sinMaterias" [config]="cfgMaterias" [alto]="altoMaterias"
+            descripcion="Materias con mayor número de estudiantes con nota menor a 7"></app-grafico>
+          <ng-template #sinMaterias>
+            <p class="grafico-vacio">Ningún estudiante tiene calificaciones menores a 7 registradas.</p>
+          </ng-template>
+          <p class="tarjeta-grafico__nota" *ngIf="cfgMaterias">
+            Estudiantes con al menos una calificación menor a 7 en la materia.
+          </p>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title class="tarjeta-grafico__titulo">Gestión de casos</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <div class="subgrafico">
+            <p class="subgrafico__titulo">Alertas por estado</p>
+            <app-grafico *ngIf="cfgAlertasEstado; else sinAlertas" [config]="cfgAlertasEstado" [alto]="210"
+              descripcion="Alertas nuevas, en seguimiento y resueltas"></app-grafico>
+            <ng-template #sinAlertas>
+              <p class="grafico-vacio">Aún no hay alertas registradas.</p>
+            </ng-template>
+            <p class="tarjeta-grafico__nota" *ngIf="cfgAlertasEstado">
+              Casos de riesgo alto y medio, más los que ya se gestionaron. Toca una porción para ver esas alertas.
+            </p>
+          </div>
+          <div class="subgrafico">
+            <p class="subgrafico__titulo">Intervenciones</p>
+            <app-grafico *ngIf="cfgIntervenciones; else sinIntervenciones" [config]="cfgIntervenciones" [alto]="190"
+              descripcion="Intervenciones completadas, pendientes y vencidas"></app-grafico>
+            <ng-template #sinIntervenciones>
+              <p class="grafico-vacio">Aún no hay intervenciones registradas.</p>
+            </ng-template>
+            <p class="tarjeta-grafico__nota" *ngIf="cfgIntervenciones">
+              «Sugeridas por decidir» son las acciones que propone el sistema y que el docente aún no acepta ni descarta.
+            </p>
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+    </div>
+  </ng-container>
 
 </ion-content>

@@ -1,6 +1,6 @@
 <ion-header class="ion-no-border">
   <ion-toolbar color="primary">
-    <ion-title>Carga masiva desde CSV</ion-title>
+    <ion-title>Carga masiva de calificaciones</ion-title>
     <ion-buttons slot="end">
       <ion-button (click)="cerrar()">✕</ion-button>
     </ion-buttons>
@@ -9,19 +9,154 @@
 
 <ion-content class="ion-padding">
 
+  <div class="modos" role="tablist" aria-label="Formato del archivo">
+    <button type="button" class="modo" role="tab" [class.modo--activo]="modo === 'plantilla'" (click)="modo = 'plantilla'">
+      <ion-icon name="document-text-outline"></ion-icon> Plantilla del colegio
+    </button>
+    <button type="button" class="modo" role="tab" [class.modo--activo]="modo === 'simple'" (click)="modo = 'simple'">
+      <ion-icon name="document-text-outline"></ion-icon> Archivo simple (CSV / Excel)
+    </button>
+  </div>
+
+  <ng-container *ngIf="modo === 'plantilla'">
+
+    <section class="paso">
+      <span class="paso__num">1</span>
+      <div class="paso__cuerpo">
+        <h3>Descarga la plantilla</h3>
+        <p>Es el mismo libro de Excel que usa el colegio (hojas <strong>T1 AP, T2 AP, T3 AP, Trim 1, Trim 2, Trim3</strong> y <strong>FINAL</strong>).
+          Ya viene con el año lectivo, el curso, la materia, el docente y la lista de estudiantes de este paralelo.</p>
+        <button type="button" class="ui-btn ui-btn--marino ui-btn--chico" [disabled]="descargando" (click)="descargarPlantilla()">
+          <ion-spinner *ngIf="descargando" name="dots"></ion-spinner>
+          <ng-container *ngIf="!descargando"><ion-icon name="download-outline"></ion-icon> Descargar plantilla</ng-container>
+        </button>
+      </div>
+    </section>
+
+    <section class="paso">
+      <span class="paso__num">2</span>
+      <div class="paso__cuerpo">
+        <h3>Llénala en Excel</h3>
+        <ul class="lista">
+          <li>En <strong>T1 AP, T2 AP y T3 AP</strong>: las notas de las actividades (A1 a A15) y los refuerzos (REF. 1 y REF. 2).</li>
+          <li>En esas mismas hojas, en la columna <strong>ACTIVIDADES FORMATIVAS</strong> (filas 1 a 15, una por cada aporte A1 a A15), elige si el aporte es <strong>Tarea, Taller o Lección</strong>. Si lo dejas vacío se guarda como Tarea.</li>
+          <li>En <strong>Trim 1, Trim 2 y Trim3</strong>: el <strong>proyecto interdisciplinario</strong> y el <strong>examen</strong>.</li>
+          <li>Los promedios, el 70 % / 30 % y la hoja FINAL los calcula Excel; el sistema vuelve a calcularlos con la misma regla.</li>
+          <li>No cambies los nombres de las hojas ni la lista de estudiantes. Puedes subir solo los trimestres que ya tengan notas.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="paso">
+      <span class="paso__num">3</span>
+      <div class="paso__cuerpo">
+        <h3>Sube la plantilla completada</h3>
+        <input type="file" accept=".xlsx" aria-label="Plantilla completada" (change)="onPlantillaSeleccionada($event)">
+        <ion-spinner *ngIf="procesandoPlantilla" name="dots"></ion-spinner>
+        <p class="error" *ngIf="errorPlantilla" role="alert">{{ errorPlantilla }}</p>
+      </div>
+    </section>
+
+    <ng-container *ngIf="previa">
+
+      <div class="resumen">
+        <span class="ui-etiqueta ui-etiqueta--bajo">{{ emparejados }} de {{ previa.resumen.estudiantes_plantilla }} emparejados</span>
+        <span class="ui-etiqueta ui-etiqueta--medio" *ngIf="previa.resumen.aproximadas">{{ previa.resumen.aproximadas }} por parecido de nombre</span>
+        <span class="ui-etiqueta ui-etiqueta--alto" *ngIf="previa.resumen.sin_coincidencia">{{ previa.resumen.sin_coincidencia }} sin coincidencia</span>
+        <span class="ui-etiqueta ui-etiqueta--neutro" *ngIf="previa.resumen.bd_sin_fila">{{ previa.resumen.bd_sin_fila }} del paralelo no están en el archivo</span>
+        <span class="ui-etiqueta ui-etiqueta--alto" *ngIf="previa.resumen.con_errores">{{ previa.resumen.con_errores }} con notas inválidas</span>
+      </div>
+
+      <div class="aviso" *ngFor="let a of previa.advertencias"><ion-icon name="information-circle-outline"></ion-icon><span>{{ a }}</span></div>
+
+      <h3 class="subtitulo">¿Qué trimestres se guardan?</h3>
+      <label class="trim" *ngFor="let t of previa.resumen.trimestres_con_datos" [class.trim--cerrado]="cerrado(t)">
+        <input type="checkbox" [checked]="trimestresElegidos.has(t)" [disabled]="cerrado(t)" (change)="alternarTrimestre(t)">
+        <span>
+          <strong>Trimestre {{ t }}</strong>
+          — {{ datosTrimestre(t)?.estudiantes_con_datos }} estudiantes con notas
+          ({{ datosTrimestre(t)?.completos }} con aportes, proyecto y examen)
+          <small class="sub" *ngIf="datosTrimestre(t)?.aportes"> · aportes: {{ datosTrimestre(t)?.aportes }}</small>
+          <em *ngIf="cerrado(t)"> · cerrado: un administrador debe reabrirlo</em>
+        </span>
+      </label>
+      <p class="nota" *ngIf="trimestresElegidos.size">
+        Para los estudiantes emparejados se <strong>reemplazan</strong> las actividades de esos trimestres por las del archivo.
+        Los demás trimestres y estudiantes no se tocan.
+      </p>
+
+      <div class="tabla-caja">
+        <table class="tabla">
+          <thead>
+            <tr><th>#</th><th>Estudiante</th><th>Nombre</th><th>T1</th><th>T2</th><th>T3</th><th>Final</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let f of previa.filas" [class.fila--mal]="(f.coincidencia !== 'exacta' && f.coincidencia !== 'aproximada') || f.con_errores">
+              <td>{{ f.fila }}</td>
+              <td>
+                {{ f.nombre_plantilla }}
+                <small class="sub" *ngIf="f.coincidencia === 'aproximada'">→ {{ f.nombre_bd }}</small>
+                <small class="alerta" *ngFor="let a of f.alertas">⚠ {{ a }}</small>
+              </td>
+              <td>
+                <span class="ui-etiqueta ui-etiqueta--bajo" *ngIf="f.coincidencia === 'exacta'">Exacta</span>
+                <span class="ui-etiqueta ui-etiqueta--medio" *ngIf="f.coincidencia === 'aproximada'">Parecida</span>
+                <span class="ui-etiqueta ui-etiqueta--alto" *ngIf="f.coincidencia === 'sin_coincidencia'">No encontrado</span>
+                <span class="ui-etiqueta ui-etiqueta--alto" *ngIf="f.coincidencia === 'ambigua'">Repetido</span>
+              </td>
+              <td *ngFor="let t of [1, 2, 3]" class="num">
+                <ng-container *ngIf="tri(f, t) as x; else vacio">
+                  <strong>{{ x.trimestral }}</strong><small class="prov" *ngIf="x.provisional"> en curso</small>
+                </ng-container>
+                <ng-template #vacio><span class="sin">—</span></ng-template>
+              </td>
+              <td class="num">
+                <ng-container *ngIf="f.final; else sinFinal">
+                  <strong>{{ f.final.promedio }}</strong> <small [class.reprueba]="f.final.estado !== 'APROBADO'">{{ f.final.estado }}</small>
+                </ng-container>
+                <ng-template #sinFinal><span class="sin">—</span></ng-template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <button type="button" class="ui-btn ui-btn--marino confirmar" [disabled]="!puedeGuardarPlantilla" (click)="guardarPlantilla()">
+        <ion-spinner *ngIf="guardandoPlantilla" name="dots"></ion-spinner>
+        <span *ngIf="!guardandoPlantilla">{{ textoGuardarPlantilla }}</span>
+      </button>
+
+    </ng-container>
+  </ng-container>
+
+  <ng-container *ngIf="modo === 'simple'">
+
   <ion-text color="medium">
     <p>
-      El archivo CSV debe tener 2 columnas con encabezado: <strong>Cedula</strong> y <strong>Nota</strong>.
-      Ejemplo:
+      Sube un archivo <strong>Excel (.xlsx)</strong> o <strong>CSV</strong> con una columna
+      <strong>Cedula</strong> y CUALQUIER cantidad de columnas de nota (por ejemplo
+      <strong>Tarea1, Tarea2, Deber1, Taller1, Examen, Proyecto</strong>). El sistema
+      promedia automáticamente las columnas que tengan valor en cada fila; si un componente
+      todavía no existe, déjalo en blanco y se calculará solo con lo que sí tengas.
     </p>
-    <pre style="background: #f4f4f4; padding: 8px; border-radius: 6px;">Cedula,Nota
-0102030405,8.5
-0607080910,7</pre>
+    <p>
+      <strong>Columnas especiales:</strong> "Examen" (o "Prueba", "Evaluación") y "Proyecto".
+      La nota de cada trimestre se calcula con la regla de la institución —
+      <strong>70% aportes (tareas, deberes, lecciones y refuerzos) + 20% examen + 10% proyecto</strong>.
+      Si todavía no hay examen o proyecto, no los incluyas: el sistema reparte los porcentajes
+      entre lo que sí exista.
+    </p>
+    <p>
+      La columna <strong>Comportamiento</strong> es opcional y va de 1 a 5: 5 = A (muy satisfactorio), 4 = B, 3 = C, 2 = D, 1 = E (insatisfactorio). Ejemplo:
+    </p>
+    <pre style="background: #f4f4f4; padding: 8px; border-radius: 6px;">Cedula,Tarea1,Tarea2,Deber1,Examen,Comportamiento
+0102030405,8.5,7,9,6,4
+0607080910,7,,8,,</pre>
   </ion-text>
 
   <input
     type="file"
-    accept=".csv"
+    accept=".xlsx,.csv"
     (change)="onArchivoSeleccionado($event)"
     style="margin: 12px 0;">
 
@@ -47,13 +182,33 @@
     <ion-list>
       <ion-item *ngFor="let fila of resultado.filas" [color]="fila.valido ? undefined : 'danger'">
         <ion-icon
-          [name]="fila.valido ? 'checkmarkCircleOutline' : 'closeCircleOutline'"
+          [name]="fila.valido ? 'checkmark-circle-outline' : 'close-circle-outline'"
           [color]="fila.valido ? 'success' : 'danger'"
           slot="start">
         </ion-icon>
         <ion-label>
           <h3>Fila {{ fila.fila }} — {{ fila.nombre || fila.cedula }}</h3>
-          <p *ngIf="fila.valido">Nota: {{ fila.nota_redondeada }}</p>
+          <p *ngIf="fila.valido">
+            Promedio: <strong>{{ fila.nota_redondeada }}</strong>
+            <span *ngIf="fila.comportamiento_validado">· Comportamiento: {{ fila.comportamiento_validado }}</span>
+          </p>
+
+          <p *ngIf="fila.valido && fila.peso_aplicado"
+             [style.color]="(fila.examen_usado?.length && fila.proyecto_usado?.length) ? 'var(--ion-color-success)' : 'var(--ion-color-warning)'"
+             style="font-weight: 600; font-size: 0.85em;">
+            {{ (fila.examen_usado?.length && fila.proyecto_usado?.length) ? '✓' : '⚠' }} {{ fila.peso_aplicado }}
+          </p>
+
+          <p *ngIf="fila.valido && fila.aportes_usados?.length" style="color: var(--ion-color-medium); font-size: 0.8em;">
+            Aportes: {{ fila.aportes_usados?.join(', ') }}
+          </p>
+          <p *ngIf="fila.valido && fila.examen_usado?.length" style="color: var(--ion-color-medium); font-size: 0.8em;">
+            Examen: {{ fila.examen_usado?.join(', ') }}
+          </p>
+          <p *ngIf="fila.valido && fila.proyecto_usado?.length" style="color: var(--ion-color-medium); font-size: 0.8em;">
+            Proyecto: {{ fila.proyecto_usado?.join(', ') }}
+          </p>
+
           <p *ngIf="!fila.valido" style="color: var(--ion-color-danger);">{{ fila.mensaje }}</p>
         </ion-label>
       </ion-item>
@@ -68,6 +223,8 @@
       <ion-spinner *ngIf="guardando" name="dots"></ion-spinner>
       <span *ngIf="!guardando">Guardar {{ resultado.validos }} calificación(es) válida(s)</span>
     </ion-button>
+
+  </ng-container>
 
   </ng-container>
 

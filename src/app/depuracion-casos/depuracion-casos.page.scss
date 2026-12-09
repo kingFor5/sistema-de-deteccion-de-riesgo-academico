@@ -1,0 +1,141 @@
+.contenedor {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.info-reglas {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--app-accent-gold-soft, #F1E6CE);
+  color: var(--app-navy);
+  font-size: 0.9rem;
+  line-height: 1.45;
+
+  ion-icon { font-size: 1.4rem; flex: none; margin-top: 2px; }
+}
+
+.alerta-error {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--risk-alto-bg);
+  color: var(--risk-alto-texto);
+  font-size: 0.9rem;
+}
+
+.aviso-pendiente {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--risk-medio-bg);
+  color: var(--risk-medio-texto);
+  font-size: 0.9rem;
+}
+
+.bloque {
+  margin-bottom: 18px;
+  padding: 16px;
+  border-radius: var(--app-card-radius, 16px);
+  background: var(--app-surface, #fff);
+  box-shadow: var(--app-card-shadow, 0 4px 20px rgba(0, 0, 0, 0.05));
+
+  h3 {
+    margin: 0 0 10px;
+    color: var(--app-navy);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+}
+
+.texto-suave {
+  color: var(--app-text-secundario);
+  font-size: 0.85rem;
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .rejilla { grid-template-columns: 1fr 1fr; }
+}
+
+.boton-calcular { margin-top: 12px; }
+
+.botones-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .resumen { grid-template-columns: repeat(4, 1fr); }
+}
+
+.dato {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 8px;
+  border-radius: 12px;
+  background: var(--app-bg, #F7F5F1);
+  font-size: 0.8rem;
+  color: var(--app-text-secundario);
+
+  .numero {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--app-navy);
+    line-height: 1.1;
+  }
+}
+
+.ejemplos {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  color: var(--app-text-principal);
+
+  li { margin-bottom: 4px; }
+}
+
+.advertencia {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--risk-alto-bg);
+  color: var(--risk-alto-texto);
+  font-size: 0.85rem;
+}
+
+.solicitud p { margin: 0 0 6px; }
+
+.registro {
+  padding: 12px 0;
+  border-top: 1px solid var(--app-borde);
+
+  p { margin: 4px 0; font-size: 0.9rem; }
+}
+
+.registro-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.hero-depuracion {
+  margin-bottom: 16px;
+}

@@ -1,6 +1,6 @@
 <ion-header class="ion-no-border">
   <ion-toolbar color="primary">
-    <ion-title>Caso: {{ alerta.nombres }} {{ alerta.apellidos }}</ion-title>
+    <ion-title>Caso: {{ alerta.apellidos }} {{ alerta.nombres }}</ion-title>
     <ion-buttons slot="end">
       <ion-button (click)="cerrarModal()">✕</ion-button>
     </ion-buttons>
@@ -17,7 +17,6 @@
 
   <ng-container *ngIf="!cargando">
 
-    <!-- CASO AÚN NO INICIADO -->
     <ng-container *ngIf="!caso">
       <ion-text color="medium">
         <p>Todavía no se ha iniciado el seguimiento de este caso.</p>
@@ -38,7 +37,6 @@
       </ion-button>
     </ng-container>
 
-    <!-- CASO EXISTENTE -->
     <ng-container *ngIf="caso">
 
       <ion-item lines="none">
@@ -47,12 +45,11 @@
           <p>Iniciado: {{ caso.fecha_inicio | date:'d MMM y' }}</p>
         </ion-label>
         <ion-badge slot="end" [color]="caso.fecha_cierre ? 'success' : 'warning'">
-          <ion-icon *ngIf="caso.fecha_cierre" name="lockClosedOutline"></ion-icon>
+          <ion-icon *ngIf="caso.fecha_cierre" name="lock-closed-outline"></ion-icon>
           {{ caso.fecha_cierre ? 'Cerrado' : 'Activo' }}
         </ion-badge>
       </ion-item>
 
-      <!-- Resultado si ya está cerrado -->
       <ion-item lines="none" *ngIf="caso.fecha_cierre">
         <ion-label>
           <h3>Resultado</h3>
@@ -63,22 +60,53 @@
         </ion-label>
       </ion-item>
 
-      <!-- LÍNEA DE TIEMPO -->
       <h3 class="ion-padding-top">Línea de tiempo</h3>
 
       <ion-list *ngIf="acciones.length > 0">
         <ion-item *ngFor="let accion of acciones">
           <ion-label>
-            <h3>{{ accion.tipo_accion | titlecase }} — {{ accion.fecha | date:'d MMM y, HH:mm' }}</h3>
-            <p *ngIf="accion.responsable">Por: {{ accion.responsable }}</p>
+            <h3>
+              {{ etiquetaTipo(accion.tipo_accion) }}<ng-container *ngIf="accion.nombre_asignatura"> · {{ accion.nombre_asignatura }}</ng-container> — {{ accion.fecha | date:'d MMM y, HH:mm' }}
+              <ion-badge
+                [color]="colorEstado(accion)"
+                style="margin-left: 6px;">
+                {{ textoEstado(accion) }}
+              </ion-badge>
+            </h3>
+            <p *ngIf="esSugerenciaSistema(accion)">Sugerencia del sistema<ng-container *ngIf="accion.responsable"> · Asignada a {{ accion.responsable }}</ng-container></p>
+            <p *ngIf="!esSugerenciaSistema(accion) && accion.responsable">Por: {{ accion.responsable }}</p>
+            <p *ngIf="accion.fecha_limite">Fecha límite: {{ accion.fecha_limite | date:'d MMM y' }}</p>
             <p *ngIf="accion.observaciones">{{ accion.observaciones }}</p>
+            <p *ngIf="accion.resultado_estudiante">
+              Respuesta del estudiante:
+              <ion-badge [color]="colorResultado(accion.resultado_estudiante)">{{ etiquetaResultado(accion.resultado_estudiante) }}</ion-badge>
+            </p>
             <a
               *ngIf="accion.adjunto"
               [href]="urlAdjunto(accion.adjunto)"
               target="_blank"
               rel="noopener">
-              <ion-icon name="documentAttachOutline"></ion-icon> Ver adjunto
+              <ion-icon name="document-attach-outline"></ion-icon> Ver adjunto
             </a>
+
+            <ion-button
+              *ngIf="(accion.estado_accion === 'pendiente' || accion.estado_accion === 'vencida') && !caso.fecha_cierre"
+              size="small"
+              fill="clear"
+              color="success"
+              [disabled]="guardando"
+              (click)="completarAccion(accion)">
+              ✓ Marcar como completada
+            </ion-button>
+
+            <ng-container *ngIf="puedeDecidir(accion) && !caso.fecha_cierre">
+              <ion-button size="small" fill="clear" color="success" [disabled]="guardando" (click)="decidirSugerencia(accion, 'aceptar')">
+                ✓ Aceptar sugerencia
+              </ion-button>
+              <ion-button size="small" fill="clear" color="medium" [disabled]="guardando" (click)="decidirSugerencia(accion, 'descartar')">
+                ✕ Descartar
+              </ion-button>
+            </ng-container>
           </ion-label>
         </ion-item>
       </ion-list>
@@ -87,20 +115,16 @@
         Todavía no hay acciones registradas.
       </p>
 
-      <!-- REGISTRAR NUEVA ACCIÓN (solo si el caso sigue activo) -->
       <ng-container *ngIf="!caso.fecha_cierre">
 
         <h3 class="ion-padding-top">Registrar acción</h3>
 
-        <ion-item>
-          <ion-select label="Tipo" [(ngModel)]="tipoAccion">
-            <ion-select-option value="llamada">Llamada</ion-select-option>
-            <ion-select-option value="reunion">Reunión</ion-select-option>
-            <ion-select-option value="acuerdo">Acuerdo</ion-select-option>
-            <ion-select-option value="observacion">Observación</ion-select-option>
-            <ion-select-option value="otro">Otro</ion-select-option>
-          </ion-select>
-        </ion-item>
+        <p class="etiqueta-grupo">Tipo</p>
+        <div class="chips">
+          <button *ngFor="let t of tiposAccion" class="chip" [class.activo]="tipoAccion === t.value" (click)="tipoAccion = t.value">
+            {{ t.label }}
+          </button>
+        </div>
 
         <ion-item>
           <ion-textarea
@@ -111,18 +135,79 @@
           </ion-textarea>
         </ion-item>
 
+        <p class="etiqueta-grupo">¿Cómo respondió el estudiante después de esta acción?</p>
+        <div class="chips">
+          <button *ngFor="let r of resultadosEstudiante" class="chip" [class.activo]="resultadoAccion === r.value" (click)="resultadoAccion = r.value">
+            {{ r.label }}
+          </button>
+        </div>
+
         <ion-item lines="none">
           <ion-label>Adjunto (opcional)</ion-label>
           <input type="file" (change)="onArchivoSeleccionado($event)">
         </ion-item>
 
         <ion-button expand="block" [disabled]="guardando" (click)="registrarAccion()">
-          <ion-icon name="addCircleOutline" slot="start"></ion-icon>
+          <ion-icon name="add-circle-outline" slot="start"></ion-icon>
           <ion-spinner *ngIf="guardando" name="dots"></ion-spinner>
           <span *ngIf="!guardando">Registrar acción</span>
         </ion-button>
 
-        <!-- CERRAR CASO -->
+        <ion-button
+          expand="block"
+          fill="outline"
+          color="secondary"
+          class="ion-margin-top"
+          (click)="toggleFormularioPlan()">
+          {{ mostrarFormularioPlan ? 'Cancelar' : '+ Asignar plan de acción' }}
+        </ion-button>
+
+        <ng-container *ngIf="mostrarFormularioPlan">
+
+          <p *ngIf="sugerenciaPlan" style="margin: 10px 0 4px; font-size: 0.88rem; color: var(--app-text-secundario, #64748B);">
+            <strong>{{ sugerenciaPlan }}</strong>
+          </p>
+
+          <ion-item>
+            <ion-select label="Responsable" placeholder="Selecciona un docente" [(ngModel)]="planResponsable">
+              <ion-select-option *ngFor="let d of docentesDisponibles" [value]="d.id_usuario">
+                {{ d.nombre }} {{ d.apellido }}
+              </ion-select-option>
+            </ion-select>
+          </ion-item>
+
+          <p class="etiqueta-grupo">Tipo de intervención</p>
+          <div class="chips">
+            <button *ngFor="let t of tiposAccion" class="chip" [class.activo]="planTipoAccion === t.value" (click)="planTipoAccion = t.value">
+              {{ t.label }}
+            </button>
+          </div>
+
+          <ion-item>
+            <ion-input
+              label="Fecha límite"
+              labelPlacement="floating"
+              type="date"
+              [(ngModel)]="planFechaLimite">
+            </ion-input>
+          </ion-item>
+
+          <ion-item>
+            <ion-textarea
+              label="Observaciones (opcional)"
+              labelPlacement="floating"
+              placeholder="Detalle de la intervención a realizar..."
+              [(ngModel)]="planObservaciones">
+            </ion-textarea>
+          </ion-item>
+
+          <ion-button expand="block" color="secondary" [disabled]="guardando" (click)="asignarPlanAccion()">
+            <ion-spinner *ngIf="guardando" name="dots"></ion-spinner>
+            <span *ngIf="!guardando">Asignar plan de acción</span>
+          </ion-button>
+
+        </ng-container>
+
         <ion-button
           expand="block"
           fill="outline"

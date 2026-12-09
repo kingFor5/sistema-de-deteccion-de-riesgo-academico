@@ -1,0 +1,100 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Auditoría de Sesiones</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="ui-pagina">
+
+    <section class="ui-hero">
+      <span class="ui-hero__eyebrow"><ion-icon name="shield-checkmark-outline"></ion-icon> Seguridad</span>
+      <h1 class="ui-hero__titulo">Auditoría de sesiones</h1>
+      <p class="ui-hero__sub">Quién intentó ingresar al sistema, cuándo, desde qué dirección y con qué resultado.</p>
+
+      <div class="ui-hero__acciones">
+        <button type="button" class="ui-btn ui-btn--fantasma ui-btn--chico" [disabled]="cargando" (click)="cargar()">
+          <ion-icon name="refresh-outline"></ion-icon> Actualizar
+        </button>
+      </div>
+
+      <div class="ui-hero__fila">
+        <div class="ui-stat"><div class="ui-stat__num">{{ todos.length }}</div><div class="ui-stat__etq">Registros</div></div>
+        <div class="ui-stat ui-stat--ok"><div class="ui-stat__num">{{ totalExitosos }}</div><div class="ui-stat__etq">Exitosos</div></div>
+        <div class="ui-stat" [class.ui-stat--peligro]="totalFallidos > 0"><div class="ui-stat__num">{{ totalFallidos }}</div><div class="ui-stat__etq">Fallidos</div></div>
+        <div class="ui-stat" [class.ui-stat--aviso]="fallidosHoy > 0"><div class="ui-stat__num">{{ fallidosHoy }}</div><div class="ui-stat__etq">Fallidos hoy</div></div>
+      </div>
+    </section>
+
+    <section class="ui-tarjeta ui-filtros">
+      <div class="ui-filtros__fila">
+        <label class="ui-buscador">
+          <ion-icon name="search-outline"></ion-icon>
+          <input type="search" class="ui-input" placeholder="Buscar por correo o nombre" aria-label="Buscar en los accesos"
+                 [(ngModel)]="filtroTexto" (ngModelChange)="buscar()" />
+        </label>
+
+        <div class="ui-grupo" role="group" aria-label="Filtrar por resultado">
+          <span class="ui-grupo__etq">Resultado</span>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroExitoso === ''" (click)="cambiarFiltroExitoso('')">Todos</button>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroExitoso === '1'" (click)="cambiarFiltroExitoso('1')">Exitosos <span class="ui-opcion__n">{{ totalExitosos }}</span></button>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroExitoso === '0'" (click)="cambiarFiltroExitoso('0')">Fallidos <span class="ui-opcion__n">{{ totalFallidos }}</span></button>
+        </div>
+
+        <button type="button" class="ui-btn ui-btn--suave ui-btn--chico" *ngIf="hayFiltros" (click)="limpiar()">Limpiar filtros</button>
+      </div>
+    </section>
+
+    <p class="ui-error" *ngIf="error" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ error }}</p>
+
+    <div class="ui-esqueleto" *ngIf="cargando && todos.length === 0"><i></i><i></i><i></i><i></i></div>
+
+    <ng-container *ngIf="todos.length > 0">
+      <p class="ui-resumen-lista">Mostrando <strong>{{ visibles }}</strong> de {{ todos.length }} accesos recientes</p>
+
+      <section class="dia" *ngFor="let g of grupos">
+        <h2 class="dia__titulo">{{ g.titulo }}<span>{{ g.items.length }}</span></h2>
+
+        <article class="acceso" *ngFor="let r of g.items; trackBy: porId" [class.acceso--fallido]="!r.exitoso">
+          <span class="acceso__icono" [attr.aria-label]="r.exitoso ? 'Acceso exitoso' : 'Acceso fallido'">
+            <ion-icon [name]="r.exitoso ? 'checkmark-circle-outline' : 'close-circle-outline'"></ion-icon>
+          </span>
+
+          <div class="acceso__cuerpo">
+            <div class="acceso__linea">
+              <strong class="acceso__correo">{{ r.correo_intentado }}</strong>
+              <span class="ui-etiqueta" [ngClass]="r.exitoso ? 'ui-etiqueta--bajo' : 'ui-etiqueta--alto'">{{ r.exitoso ? 'Exitoso' : 'Fallido' }}</span>
+              <span class="rol" *ngIf="r.rol" [ngClass]="'rol--' + r.rol">{{ r.rol }}</span>
+            </div>
+
+            <p class="acceso__persona" *ngIf="r.nombre || r.apellido">{{ r.nombre }} {{ r.apellido }}</p>
+            <p class="acceso__persona acceso__persona--desconocido" *ngIf="!r.nombre && !r.apellido">Cuenta no registrada en el sistema</p>
+
+            <p class="acceso__motivo" *ngIf="!r.exitoso && r.motivo"><ion-icon name="alert-circle-outline"></ion-icon>{{ r.motivo }}</p>
+          </div>
+
+          <div class="acceso__meta">
+            <span class="hora"><ion-icon name="time-outline"></ion-icon>{{ hora(r.fecha_hora) }}</span>
+            <span class="ip"><ion-icon name="location-outline"></ion-icon>{{ r.ip_origen || 'IP desconocida' }}</span>
+          </div>
+        </article>
+      </section>
+    </ng-container>
+
+    <div class="ui-vacio ui-tarjeta" *ngIf="!cargando && todos.length > 0 && visibles === 0">
+      <div class="ui-vacio__icono"><ion-icon name="search-outline"></ion-icon></div>
+      <h3>Sin registros con ese criterio</h3>
+      <p>Prueba con otro correo o limpia los filtros.</p>
+    </div>
+
+    <div class="ui-vacio ui-tarjeta" *ngIf="!cargando && todos.length === 0 && !error">
+      <div class="ui-vacio__icono"><ion-icon name="shield-checkmark-outline"></ion-icon></div>
+      <h3>Aún no hay accesos registrados</h3>
+      <p>Cada intento de inicio de sesión, exitoso o fallido, aparecerá aquí.</p>
+    </div>
+
+  </div>
+</ion-content>

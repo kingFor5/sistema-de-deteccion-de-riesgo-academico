@@ -3,20 +3,23 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import {
-  IonHeader,
-  IonToolbar,
-  IonTitle,
-  IonButtons,
-  IonContent,
-  IonItem,
-  IonInput,
   IonButton,
-  IonText,
+  IonIcon,
+  IonInput,
   IonSpinner,
-  ModalController
-} from '@ionic/angular/standalone';
+  ModalController} from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import {
+  closeOutline,
+  lockClosedOutline,
+  mailOpenOutline,
+  alertCircleOutline,
+  arrowForwardOutline,
+  shieldCheckmarkOutline
+} from 'ionicons/icons';
 
 import { AuthService } from '../servicios/auth';
+import { enmascararCorreo } from '../utils/privacidad';
 
 @Component({
   selector: 'app-recuperar-contrasena',
@@ -26,17 +29,9 @@ import { AuthService } from '../servicios/auth';
   imports: [
     CommonModule,
     FormsModule,
-
-    IonHeader,
-    IonToolbar,
-    IonTitle,
-    IonButtons,
-
-    IonContent,
-    IonItem,
-    IonInput,
     IonButton,
-    IonText,
+    IonIcon,
+    IonInput,
     IonSpinner
   ]
 })
@@ -44,70 +39,80 @@ export class RecuperarContrasenaComponent {
 
   correo = '';
   error = '';
-  exito = '';
   cargando = false;
+
+  enviado = false;
+  cuentaEnmascarada = '';
 
   constructor(
     private authService: AuthService,
     public modalCtrl: ModalController
-  ) {}
+  ) {
+    addIcons({
+      closeOutline,
+      lockClosedOutline,
+      mailOpenOutline,
+      alertCircleOutline,
+      arrowForwardOutline,
+      shieldCheckmarkOutline
+    });
+  }
 
   validarEmail(correo: string): boolean {
     const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return regex.test(correo);
   }
 
+  limpiarError() {
+    if (this.error) this.error = '';
+  }
+
   recuperarContrasena() {
+    if (this.cargando) return;
 
     this.error = '';
-    this.exito = '';
 
-    if (!this.correo) {
-      this.error = 'Ingrese su correo';
+    const correo = this.correo.trim();
+
+    if (!correo) {
+      this.error = 'Ingresa tu correo';
       return;
     }
 
-    if (!this.validarEmail(this.correo)) {
-      this.error = 'Ingrese un correo válido';
+    if (!this.validarEmail(correo)) {
+      this.error = 'Ingresa un correo válido';
       return;
     }
 
     this.cargando = true;
 
-    this.authService.recuperarContrasena(this.correo)
+    this.authService.recuperarContrasena(correo)
       .subscribe({
-
-        next: (resp) => {
-
-          console.log(resp);
-
-          this.exito =
-            'Se ha enviado una contraseña temporal a tu correo.';
-
-          this.cargando = false;
-
+        next: () => {
+          this.cuentaEnmascarada = enmascararCorreo(correo);
           this.correo = '';
-
-          setTimeout(() => {
-            this.modalCtrl.dismiss();
-          }, 2000);
-
+          this.cargando = false;
+          this.enviado = true;
         },
 
         error: (err) => {
-
           console.error(err);
-
           this.error =
             err.error?.message ||
-            'No fue posible recuperar la contraseña.';
-
+            'No fue posible procesar la solicitud. Intenta de nuevo en unos minutos.';
           this.cargando = false;
-
         }
-
       });
-
   }
 
+  otroCorreo() {
+    this.enviado = false;
+    this.cuentaEnmascarada = '';
+    this.error = '';
+    this.correo = '';
+  }
+
+  cerrar() {
+    this.modalCtrl.dismiss();
+  }
 }

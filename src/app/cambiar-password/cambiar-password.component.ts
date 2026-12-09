@@ -1,21 +1,13 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import {
-  IonHeader,
-  IonToolbar,
-  IonTitle,
-  IonButtons,
-  IonContent,
-  IonItem,
-  IonInput,
-  IonButton,
-  IonText,
-  IonSpinner,
-  ModalController
-} from '@ionic/angular/standalone';
+import { IonButton, IonIcon, IonSpinner, ModalController} from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { keyOutline, alertCircleOutline } from 'ionicons/icons';
 
 import { AuthService } from '../servicios/auth';
+import { CampoPasswordComponent } from '../componentes/campo-password/campo-password.component';
+import { IndicadorPasswordComponent } from '../componentes/indicador-password/indicador-password.component';
+import { ContextoPassword, EvaluacionPassword, evaluarPassword } from '../utils/password';
 
 @Component({
   selector: 'app-cambiar-password',
@@ -24,17 +16,11 @@ import { AuthService } from '../servicios/auth';
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
-    IonButtons,
-    IonContent,
-    IonItem,
-    IonInput,
     IonButton,
-    IonText,
-    IonSpinner
+    IonIcon,
+    IonSpinner,
+    CampoPasswordComponent,
+    IndicadorPasswordComponent
   ]
 })
 export class CambiarPasswordComponent {
@@ -45,36 +31,60 @@ export class CambiarPasswordComponent {
   error = '';
   cargando = false;
 
+  contexto: ContextoPassword = {};
+  private datosPersona: ContextoPassword = {};
+
   constructor(
     private authService: AuthService,
     private modalCtrl: ModalController
-  ) {}
+  ) {
+    addIcons({ keyOutline, alertCircleOutline });
 
-  validarPassword(pass: string): boolean {
-    return pass.length >= 6;
+    const usuario = this.authService.obtenerUsuario();
+    this.datosPersona = {
+      correo: usuario?.correo ?? null,
+      nombre: usuario?.nombre ?? null,
+      apellido: usuario?.apellido ?? null
+    };
+    this.actualizarContexto();
+  }
+
+  actualizarContexto() {
+    this.contexto = { ...this.datosPersona, passwordActual: this.passwordActual };
+  }
+
+  get evaluacion(): EvaluacionPassword {
+    return evaluarPassword(this.passwordNueva, this.contexto);
+  }
+
+  get coincide(): boolean {
+    return this.passwordConfirmar.length > 0 && this.passwordConfirmar === this.passwordNueva;
+  }
+
+  get puedeEnviar(): boolean {
+    return !this.cargando && !!this.passwordActual && this.evaluacion.valida && this.coincide;
+  }
+
+  limpiarError() {
+    if (this.error) this.error = '';
   }
 
   cambiarPassword() {
-
+    if (this.cargando) return;
     this.error = '';
 
     if (!this.passwordActual || !this.passwordNueva || !this.passwordConfirmar) {
-      this.error = 'Complete todos los campos';
+      this.error = 'Completa todos los campos.';
       return;
     }
 
-    if (!this.validarPassword(this.passwordNueva)) {
-      this.error = 'La nueva contraseña debe tener al menos 6 caracteres';
+    if (!this.evaluacion.valida) {
+      this.error = 'Tu nueva contraseña aún no cumple todos los requisitos de seguridad.';
       return;
     }
 
-    if (this.passwordNueva !== this.passwordConfirmar) {
-      this.error = 'Las contraseñas no coinciden';
-      return;
-    }
-
-    if (this.passwordNueva === this.passwordActual) {
-      this.error = 'La nueva contraseña debe ser diferente a la actual';
+    if (!this.coincide) {
+      this.error = 'Las contraseñas no coinciden.';
       return;
     }
 
@@ -90,7 +100,7 @@ export class CambiarPasswordComponent {
         },
 
         error: (err) => {
-          this.error = err.error?.message || 'No se pudo actualizar la contraseña';
+          this.error = err.error?.message || 'No se pudo actualizar la contraseña.';
           this.cargando = false;
         }
 

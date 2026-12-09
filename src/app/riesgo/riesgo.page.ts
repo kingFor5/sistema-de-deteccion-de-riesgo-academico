@@ -1,262 +1,347 @@
-// src/app/riesgo/riesgo.page.ts
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { IonicModule, ToastController, AlertController } from '@ionic/angular';
-import { FormsModule } from '@angular/forms';
-import { PrediccionService, ResultadoRiesgo } from '../servicios/prediccion';
+import { IonicModule, ToastController } from '@ionic/angular';
+import { PrediccionService, ResultadoRiesgo, OmitidoPrediccion, Trimestre } from '../servicios/prediccion';
+import { CursosService, Curso, Paralelo } from '../servicios/cursos';
 import { AuthService } from '../servicios/auth';
 import { Router } from '@angular/router';
-import Chart from 'chart.js/auto';
+import { NivelVista, contarNiveles, etiquetaDeCelda, nivelVista, sinAbandono } from './preparar-tarjetas';
+import { addIcons } from 'ionicons';
+import { fechaISOHoy } from '../utils/validaciones';
+import {
+  analyticsOutline, searchOutline, downloadOutline, warningOutline, timeOutline, peopleOutline,
+  lockClosedOutline, bookOutline, speedometerOutline, calendarOutline, alertCircleOutline,
+  informationCircleOutline
+} from 'ionicons/icons';
+
+type FiltroNivel = 'todos' | 'alto' | 'medio' | 'bajo';
+
+interface TarjetaRiesgo extends ResultadoRiesgo {
+  clave: string;
+  iniciales: string;
+  posicion: number;
+  factoresLista: string[];
+  nivelVista: NivelVista;
+  sinAbandono: boolean;
+}
 
 @Component({
   selector: 'app-riesgo',
   standalone: true,
-  imports: [IonicModule, CommonModule, FormsModule],
+  imports: [IonicModule, CommonModule],
   templateUrl: './riesgo.page.html',
   styleUrls: ['./riesgo.page.scss'],
 })
 export class RiesgoPage {
 
-  @ViewChild('chartRiesgo') chartRiesgoRef!: ElementRef<HTMLCanvasElement>;
-  private chartRiesgo: Chart | null = null;
-
-  archivoSeleccionado: File | null = null;
   resultados: ResultadoRiesgo[] = [];
-  cargando = false;
+  ordenados: TarjetaRiesgo[] = [];
+  visibles: TarjetaRiesgo[] = [];
+
+  cargandoBD = false;
   errorMsg = '';
 
-  // métricas
+  cursos: Curso[] = [];
+  paralelos: Paralelo[] = [];
+  idCursoSeleccionado: number | null = null;
+  idParaleloSeleccionado: number | null = null;
+  cargandoCursos = false;
+  cargandoParalelos = false;
+
+  trimestreSeleccionado: Trimestre | null = null;
+
+  omitidos: OmitidoPrediccion[] = [];
+  avisoCierre: { mensaje: string; pendientes: string[] } | null = null;
+
   total = 0;
   totalAlto = 0;
   totalMedio = 0;
   totalBajo = 0;
+  esTercero = false;
 
-  // plantilla genérica
-  private readonly PLANTILLA_URL = 'assets/plantillas/plantilla_riesgo.xlsx';
+  filtroNivel: FiltroNivel = 'todos';
+  busqueda = '';
+  resaltado: string | null = null;
 
-  // ⚠️ id del usuario docente logueado (obtenido del objeto real de sesión,
-  // no de una llave suelta que nunca se guardaba)
-  idUsuarioLogueado: number | null = null;
+  exportando = false;
+  mostrandoGuardados = false;
+  fechaUltimaGuardada: string | null = null;
+
+  puedeGenerarPrediccion = false;
 
   constructor(
     private prediccionService: PrediccionService,
+    private cursosService: CursosService,
     private authService: AuthService,
     private router: Router,
     private toastCtrl: ToastController,
-    private alertCtrl: AlertController,
   ) {
-    this.idUsuarioLogueado = this.authService.obtenerIdUsuario();
+    addIcons({
+      analyticsOutline, searchOutline, downloadOutline, warningOutline, timeOutline, peopleOutline,
+      lockClosedOutline, bookOutline, speedometerOutline, calendarOutline, alertCircleOutline,
+      informationCircleOutline
+    });
+    const rol = this.authService.obtenerRol();
+    this.puedeGenerarPrediccion = rol === 'director';
+    this.cargarCursos();
   }
 
-  get plantillaUrl(): string {
-    return this.PLANTILLA_URL;
+  get nombreCurso(): string { return this.cursos.find(c => c.id_curso === this.idCursoSeleccionado)?.nombre_curso || ''; }
+  get nombreParalelo(): string { return this.paralelos.find(p => p.id_paralelo === this.idParaleloSeleccionado)?.nombre_paralelo || ''; }
+
+  get subtitulo(): string {
+    if (this.nombreCurso && this.nombreParalelo) return `${this.nombreCurso} · Paralelo ${this.nombreParalelo}`;
+    return this.puedeGenerarPrediccion
+      ? 'Con las notas del trimestre, estima a qué estudiantes conviene acompañar primero para prevenir el abandono.'
+      : 'Consulta qué estudiantes de tus cursos conviene acompañar primero. Los resultados los genera la dirección.';
   }
 
-  // -----------------------------
-  // Selección de archivo
-  // -----------------------------
-  onFileChange(event: any) {
-    const file = event.target.files[0];
-    this.archivoSeleccionado = file || null;
+  get trimestreMostrado(): string {
+    const tri = Array.from(new Set(this.resultados.map(r => r.trimestre).filter(Boolean))) as string[];
+    if (tri.length === 0) return '';
+    return tri.length === 1 ? `Trimestre ${tri[0]}` : `Trimestres ${tri.sort().join(' y ')}`;
   }
 
-  // -----------------------------
-  // Enviar archivo al backend
-  // -----------------------------
-  subirYPredecir() {
-    this.errorMsg = '';
+  private parte(n: number): number { return this.total ? (n * 100) / this.total : 0; }
+  get anchoAlto(): number { return this.parte(this.totalAlto); }
+  get anchoMedio(): number { return this.parte(this.totalMedio); }
+  get anchoBajo(): number { return this.parte(this.totalBajo); }
 
-    if (!this.archivoSeleccionado) {
-      this.errorMsg = 'Por favor seleccione un archivo Excel.';
-      return;
-    }
+  porcentaje(n: number): number { return this.total ? Math.round((n * 100) / this.total) : 0; }
 
-    if (!this.idUsuarioLogueado) {
-      this.errorMsg = 'No se encontró el id del usuario logueado.';
-      return;
-    }
-
-    this.cargando = true;
-
-    this.prediccionService
-      .subirExcel(this.archivoSeleccionado, this.idUsuarioLogueado!) // ya validado arriba que no es null
-      .subscribe({
-        next: async (resp) => {
-          this.resultados = resp.resultados || [];
-          this.cargando = false;
-
-          this.calcularEstadisticas();
-
-          // esperamos a que el canvas exista en el DOM
-          setTimeout(() => this.renderizarGrafico(), 0);
-
-          await this.mostrarResumenNotificacion();
-
-          // 👉 Avisar si algunas filas del Excel no se pudieron procesar
-          //    (antes esto solo se veía en la consola del servidor)
-          if (resp.totalOmitidos > 0) {
-            await this.mostrarOmitidos(resp.noEncontrados || []);
-          }
-        },
-
-        // 🔴 Manejo de errores con MODAL
-        error: async (err) => {
-          this.cargando = false;
-          console.error('Error desde backend:', err);
-          this.errorMsg = '';   // ocultamos texto rojo
-
-          // 1) Plantilla incorrecta (backend envía lista de columnas faltantes)
-          const faltan = err?.error?.faltan_columnas;
-          if (Array.isArray(faltan) && faltan.length > 0) {
-            const alert = await this.alertCtrl.create({
-              header: 'Plantilla incorrecta',
-              message:
-                `El archivo Excel no cumple con el formato requerido.<br>` +
-                `<br><strong>Faltan columnas:</strong> ${faltan.join(', ')}.<br>` +
-                `<br>Descargue la plantilla oficial y vuelva a intentarlo.`,
-              buttons: [
-                {
-                  text: 'Cerrar',
-                  role: 'cancel',
-                },
-                {
-                  text: 'Descargar plantilla',
-                  handler: () => {
-                    window.open(this.PLANTILLA_URL, '_blank');
-                  },
-                },
-              ],
-            });
-
-            await alert.present();
-            return;
-          }
-
-          // 2) Error de lectura / formato de archivo / error interno
-          const alert = await this.alertCtrl.create({
-            header: 'Error al procesar el archivo',
-            message:
-              'No se pudo leer el archivo Excel. ' +
-              'Verifique que el archivo no esté dañado, que sea un .xlsx válido ' +
-              'y que siga la plantilla oficial de la plataforma.',
-            buttons: [
-              {
-                text: 'Cancelar',
-                role: 'cancel',
-              },
-              {
-                text: 'Descargar plantilla',
-                handler: () => {
-                  window.open(this.PLANTILLA_URL, '_blank');
-                },
-              },
-            ],
-          });
-
-          await alert.present();
-        },
-      });
+  textoSiNo(valor: boolean | null | undefined): string {
+    return valor === null || valor === undefined ? '—' : (valor ? 'Sí' : 'No');
   }
 
-  // -----------------------------
-  // Contar niveles de riesgo
-  // -----------------------------
-  private calcularEstadisticas() {
-    this.total = this.resultados.length;
-    this.totalAlto  = this.resultados.filter(r => r.nivel_riesgo === 'alto').length;
-    this.totalMedio = this.resultados.filter(r => r.nivel_riesgo === 'medio').length;
-    this.totalBajo  = this.resultados.filter(r => r.nivel_riesgo === 'bajo').length;
-  }
-
-  // -----------------------------
-  // Gráfico doughnut
-  // -----------------------------
-  private renderizarGrafico() {
-    if (!this.total || !this.chartRiesgoRef) return;
-
-    const ctx = this.chartRiesgoRef.nativeElement.getContext('2d');
-    if (!ctx) return;
-
-    if (this.chartRiesgo) {
-      this.chartRiesgo.destroy();
-      this.chartRiesgo = null;
-    }
-
-    this.chartRiesgo = new Chart(ctx, {
-      type: 'doughnut',
-      data: {
-        labels: ['Alto', 'Medio', 'Bajo'],
-        datasets: [
-          {
-            label: 'Estudiantes por nivel de riesgo',
-            data: [this.totalAlto, this.totalMedio, this.totalBajo],
-          }
-        ]
+  private cargarCursos() {
+    this.cargandoCursos = true;
+    this.cursosService.listarCursos().subscribe({
+      next: (cursos) => {
+        this.cursos = cursos;
+        this.cargandoCursos = false;
       },
-      options: {
-        responsive: true,
-        plugins: {
-          legend: { position: 'bottom' },
-          tooltip: {
-            callbacks: {
-              label: (context) => {
-                const label = context.label || '';
-                const valor = context.raw as number;
-                const porcentaje = this.total ? (valor * 100) / this.total : 0;
-                return `${label}: ${valor} estudiante(s) (${porcentaje.toFixed(1)}%)`;
-              }
-            }
-          }
-        }
-      }
+      error: (err) => {
+        console.error('Error al cargar cursos:', err);
+        this.cargandoCursos = false;
+      },
     });
   }
 
-  // Color badge según nivel
-  colorNivel(nivel: string): string {
-    switch (nivel) {
-      case 'alto': return 'danger';
-      case 'medio': return 'warning';
-      default: return 'success';
+  seleccionarCurso(idCurso: number) {
+    if (this.idCursoSeleccionado === idCurso) return;
+    this.idCursoSeleccionado = idCurso;
+    this.paralelos = [];
+    this.idParaleloSeleccionado = null;
+    this.limpiarResultados();
+
+    this.cargandoParalelos = true;
+    this.cursosService.listarParalelos(idCurso).subscribe({
+      next: (paralelos) => {
+        this.paralelos = paralelos;
+        this.cargandoParalelos = false;
+      },
+      error: (err) => {
+        console.error('Error al cargar paralelos:', err);
+        this.cargandoParalelos = false;
+      },
+    });
+  }
+
+  seleccionarParalelo(idParalelo: number) {
+    this.idParaleloSeleccionado = idParalelo;
+    this.cargarUltimosGuardados();
+  }
+
+  seleccionarTrimestre(trimestre: Trimestre) {
+    this.trimestreSeleccionado = trimestre;
+    this.avisoCierre = null;
+  }
+
+  private limpiarResultados() {
+    this.resultados = [];
+    this.ordenados = [];
+    this.visibles = [];
+    this.total = this.totalAlto = this.totalMedio = this.totalBajo = 0;
+    this.filtroNivel = 'todos';
+    this.busqueda = '';
+    this.resaltado = null;
+    this.mostrandoGuardados = false;
+    this.fechaUltimaGuardada = null;
+    this.omitidos = [];
+    this.avisoCierre = null;
+  }
+
+  private cargarUltimosGuardados() {
+    if (!this.idCursoSeleccionado || !this.idParaleloSeleccionado) return;
+
+    this.limpiarResultados();
+
+    this.prediccionService
+      .obtenerUltimosResultados(this.idCursoSeleccionado, this.idParaleloSeleccionado)
+      .subscribe({
+        next: (resp) => {
+          this.resultados = resp.resultados || [];
+          this.calcularEstadisticas();
+          this.mostrandoGuardados = this.resultados.length > 0;
+          this.fechaUltimaGuardada = resp.fecha_ultima;
+        },
+        error: (err) => console.error('Error al cargar los últimos resultados guardados:', err),
+      });
+  }
+
+  predecirConDatosActuales() {
+    this.errorMsg = '';
+    this.avisoCierre = null;
+
+    if (!this.idCursoSeleccionado || !this.idParaleloSeleccionado || !this.trimestreSeleccionado) {
+      this.toastCtrl.create({
+        message: 'Selecciona el curso, el paralelo y el trimestre antes de predecir.',
+        duration: 2500,
+        color: 'warning',
+      }).then(t => t.present());
+      return;
     }
+
+    const trimestre = this.trimestreSeleccionado;
+    this.cargandoBD = true;
+
+    this.prediccionService.predecirDesdeBD(this.idCursoSeleccionado, this.idParaleloSeleccionado, trimestre).subscribe({
+      next: async (resp) => {
+        this.resultados = resp.resultados || [];
+        this.omitidos = resp.noEncontrados || [];
+        this.mostrandoGuardados = false;
+        this.fechaUltimaGuardada = null;
+        this.filtroNivel = 'todos';
+        this.busqueda = '';
+        this.cargandoBD = false;
+        this.calcularEstadisticas();
+
+        await this.mostrarResumenNotificacion(trimestre);
+      },
+      error: async (err) => {
+        this.cargandoBD = false;
+        console.error('Error al predecir desde la plataforma:', err);
+        const pendientes: { nombre_asignatura: string }[] = err.error?.pendientes || [];
+
+        if (err.status === 409 && pendientes.length) {
+          this.avisoCierre = {
+            mensaje: err.error?.message || `El trimestre ${trimestre} aún no está cerrado en todas las materias.`,
+            pendientes: pendientes.map(p => p.nombre_asignatura),
+          };
+          return;
+        }
+
+        const toast = await this.toastCtrl.create({
+          message: err.error?.message || 'No se pudo generar la predicción con los datos actuales.',
+          duration: 4500,
+          color: 'danger',
+        });
+        await toast.present();
+      },
+    });
+  }
+
+  private calcularEstadisticas() {
+    const conteo = contarNiveles(this.resultados);
+    this.total = conteo.total;
+    this.totalAlto = conteo.alto;
+    this.totalMedio = conteo.medio;
+    this.totalBajo = conteo.bajo;
+    this.esTercero = conteo.esTercero;
+
+    const porPrioridad = [...this.resultados].sort((a, b) => (Number(b.prob_riesgo) || 0) - (Number(a.prob_riesgo) || 0));
+    const posiciones = new Map<ResultadoRiesgo, number>(porPrioridad.map((r, i) => [r, i + 1]));
+
+    const orden: Record<string, number> = { alto: 0, medio: 1, bajo: 2 };
+    this.ordenados = this.resultados
+      .map((r, i): TarjetaRiesgo => ({
+        ...r,
+        clave: `${r.student_id ?? 'est'}-${i}`,
+        iniciales: this.inicialesDe(r),
+        posicion: posiciones.get(r) ?? 0,
+        factoresLista: (r.explicacion || '').split(/\s\/\s|;|\n/).map(f => f.trim()).filter(Boolean),
+        nivelVista: nivelVista(r),
+        sinAbandono: sinAbandono(r),
+      }))
+      .sort((a, b) =>
+        (orden[a.nivelVista] ?? 3) - (orden[b.nivelVista] ?? 3) || a.posicion - b.posicion);
+
+    this.aplicarFiltros();
+  }
+
+  private normalizar(t: string): string {
+    return (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+
+  private inicialesDe(r: ResultadoRiesgo): string {
+    const palabras = (r.nombres || r.student_id || '?').trim().split(/\s+/);
+    return ((palabras[0]?.[0] || '') + (palabras[1]?.[0] || '')).toUpperCase() || '?';
+  }
+
+  aplicarFiltros() {
+    const q = this.normalizar(this.busqueda.trim());
+    this.visibles = this.ordenados.filter(t =>
+      (this.filtroNivel === 'todos' || t.nivelVista === this.filtroNivel) &&
+      (!q || this.normalizar(t.nombres || '').includes(q)));
+  }
+
+  cambiarFiltro(nivel: FiltroNivel) {
+    this.filtroNivel = nivel;
+    this.aplicarFiltros();
+  }
+
+  alBuscar(texto: string) {
+    this.busqueda = texto;
+    this.aplicarFiltros();
+  }
+
+  claseNivel(nivel: string | null | undefined): string {
+    switch (nivel) {
+      case 'alto': return 'alto';
+      case 'medio': return 'medio';
+      default: return 'bajo';
+    }
+  }
+
+  etiquetaCelda(t: TarjetaRiesgo): string {
+    return etiquetaDeCelda(t.nombres || t.student_id || 'Estudiante', t);
+  }
+
+  irAEstudiante(t: TarjetaRiesgo) {
+    if (!this.visibles.includes(t)) {
+      this.filtroNivel = 'todos';
+      this.busqueda = '';
+      this.aplicarFiltros();
+    }
+    this.resaltado = t.clave;
+    setTimeout(() => {
+      document.getElementById('est-' + t.clave)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+    setTimeout(() => { if (this.resaltado === t.clave) this.resaltado = null; }, 2200);
   }
 
   irAlertas() {
     this.router.navigate(['/alertas']);
   }
 
-  // Toast resumen
-  private async mostrarOmitidos(noEncontrados: { student_id: string | null; motivo: string }[]) {
-    const filas = noEncontrados
-      .map(n => `<li><strong>${n.student_id ?? '(sin ID)'}</strong>: ${n.motivo}</li>`)
-      .join('');
-
-    const alert = await this.alertCtrl.create({
-      header: `${noEncontrados.length} fila(s) no procesada(s)`,
-      message:
-        `Algunos estudiantes del archivo no se pudieron identificar y ` +
-        `no recibieron predicción. Revisa que tengan cédula o código ` +
-        `externo correcto en el sistema:<br><ul>${filas}</ul>`,
-      buttons: ['Entendido']
-    });
-
-    await alert.present();
-  }
-
-  private async mostrarResumenNotificacion() {
+  private async mostrarResumenNotificacion(trimestre: Trimestre) {
     let mensaje = '';
-
     if (this.total === 0) {
-      mensaje = 'No se detectaron estudiantes en riesgo en el archivo procesado.';
+      mensaje = 'Ningún estudiante tenía notas suficientes para predecir en este curso/paralelo.';
     } else {
-      mensaje =
-        `Se procesaron ${this.total} estudiantes. ` +
-        `Alto: ${this.totalAlto}, Medio: ${this.totalMedio}, Bajo: ${this.totalBajo}.`;
+      mensaje = this.esTercero
+        ? `Trimestre ${trimestre}: se procesaron ${this.total} estudiantes de 3.º (egresan: no se estima abandono). ` +
+          `Con riesgo académico al cierre del año: ${this.totalAlto}.`
+        : `Trimestre ${trimestre}: se procesaron ${this.total} estudiantes. ` +
+          `Alto: ${this.totalAlto}, Medio: ${this.totalMedio}, Bajo: ${this.totalBajo}.`;
+      if (this.omitidos.length > 0) {
+        mensaje += ` ${this.omitidos.length} sin predicción (ver detalle abajo).`;
+      }
     }
 
     const toast = await this.toastCtrl.create({
       message: mensaje,
-      duration: 4000,
+      duration: 4500,
       position: 'bottom',
       buttons: [
         {
@@ -265,7 +350,55 @@ export class RiesgoPage {
         }
       ]
     });
-
     await toast.present();
+  }
+
+  exportarResultados() {
+    this.exportando = true;
+
+    this.prediccionService.exportarUltimoLote(this.idCursoSeleccionado, this.idParaleloSeleccionado).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = this.nombreArchivoExportacion();
+        a.click();
+        window.URL.revokeObjectURL(url);
+        this.exportando = false;
+      },
+      error: async (err) => {
+        console.error('Error al exportar:', err);
+        this.exportando = false;
+        const toast = await this.toastCtrl.create({
+          message: await this.mensajeDeError(err, 'No se pudo exportar el archivo.'),
+          duration: 3000,
+          color: 'danger',
+        });
+        await toast.present();
+      },
+    });
+  }
+
+  private nombreArchivoExportacion(): string {
+    const limpiar = (t: string) =>
+      t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    const curso = this.cursos.find((c) => c.id_curso === this.idCursoSeleccionado);
+    const paralelo = this.paralelos.find((p) => p.id_paralelo === this.idParaleloSeleccionado);
+    const partes = [
+      'prediccion_riesgo',
+      curso && limpiar(curso.nombre_curso),
+      paralelo && limpiar(paralelo.nombre_paralelo),
+      fechaISOHoy(),
+    ].filter(Boolean);
+    return `${partes.join('_')}.xlsx`;
+  }
+
+  private async mensajeDeError(err: any, porDefecto: string): Promise<string> {
+    try {
+      const cuerpo = err?.error instanceof Blob ? JSON.parse(await err.error.text()) : err?.error;
+      return cuerpo?.message || porDefecto;
+    } catch {
+      return porDefecto;
+    }
   }
 }

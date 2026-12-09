@@ -1,20 +1,66 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { GeneralService } from './general';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
+export interface Representante {
+  tipo_representante: 'padre' | 'madre' | 'representante';
+  nombre_completo?: string | null;
+  documento_identidad?: string | null;
+  fecha_nacimiento?: string | null;
+  nacionalidad?: string | null;
+  vive?: 0 | 1 | null;
+  edad?: number | null;
+  escolaridad?: string | null;
+  ocupacion?: string | null;
+  estado_civil?: string | null;
+  correo?: string | null;
+  telefono?: string | null;
+  telefono_convencional?: string | null;
+  direccion?: string | null;
+  trabaja?: 0 | 1 | null;
+  direccion_trabajo?: string | null;
+  telefono_trabajo?: string | null;
+  parentesco?: string | null;
+}
+
 export interface Estudiante {
   id_estudiante?: number;
+
   nombres: string;
   apellidos: string;
   cedula: string;
+  tipo_documento?: string;
   correo?: string;
   telefono?: string;
+  telefono_convencional?: string | null;
   fecha_nacimiento?: string;
   direccion?: string;
+  lugar_nacimiento?: string | null;
+  provincia_nacimiento?: string | null;
+  nacionalidad?: string | null;
+  genero?: 'Masculino' | 'Femenino' | null;
+
   id_curso: number;
   id_paralelo: number;
   estado?: 'activo' | 'inactivo';
   codigo_externo?: string;
+  repitencia_previa?: 0 | 1;
+
+  representantes?: Representante[];
+
+  carnet_discapacidad?: 0 | 1 | null;
+  tipo_discapacidad?: string | null;
+  porcentaje_discapacidad?: number | null;
+  problemas_salud?: string | null;
+  emergencia_llamar_a?: string | null;
+
+  autorizacion_responsable_nombre?: string;
+  autorizacion_fecha?: string;
+  autorizacion_firma_base64?: string;
+
+  id_anio_lectivo_actualizacion?: number | null;
+  fecha_actualizacion?: string;
 }
 
 export interface Curso {
@@ -35,12 +81,10 @@ export interface Paralelo {
 })
 export class EstudiantesService {
 
-  private api = 'http://localhost:3001/api/estudiantes';
-  private cursosApi = 'http://localhost:3001/api/cursos';
+  private api = inject(GeneralService).URLSERV + 'estudiantes';
+  private cursosApi = inject(GeneralService).URLSERV + 'cursos';
 
   constructor(private http: HttpClient) {}
-
-  // ===== CRUD ESTUDIANTES =====
 
   obtenerEstudiantes(
     pagina?: number,
@@ -50,9 +94,9 @@ export class EstudiantesService {
   ): Observable<any> {
     let params = new HttpParams();
 
-    if (pagina !== undefined) params = params.set('pagina', pagina.toString());
-    if (limite !== undefined) params = params.set('limite', limite.toString());
-    if (id_curso !== undefined) params = params.set('id_curso', id_curso.toString());
+    if (pagina !== undefined) params = params.set('page', pagina.toString());
+    if (limite !== undefined) params = params.set('limit', limite.toString());
+    if (id_curso !== undefined) params = params.set('curso', id_curso.toString());
     if (estado) params = params.set('estado', estado);
 
     return this.http.get<any>(this.api, { params });
@@ -77,18 +121,6 @@ export class EstudiantesService {
   eliminarEstudiante(id: number): Observable<any> {
     return this.http.delete<any>(`${this.api}/${id}`);
   }
-
-  // ===== VALIDACIONES =====
-
-  validarCedula(cedula: string): Observable<any> {
-    return this.http.get<any>(`${this.api}/validar/cedula/${cedula}`);
-  }
-
-  validarCodigo(codigo: string): Observable<any> {
-    return this.http.get<any>(`${this.api}/validar/codigo/${codigo}`);
-  }
-
-  // ===== CATÁLOGOS =====
 
   obtenerCursos(): Observable<Curso[]> {
     return this.http.get<Curso[]>(this.cursosApi);

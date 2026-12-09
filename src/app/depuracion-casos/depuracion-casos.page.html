@@ -1,0 +1,170 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Depuración de casos</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="contenedor">
+
+    <section class="ui-hero hero-depuracion">
+      <span class="ui-hero__eyebrow"><ion-icon name="archive-outline"></ion-icon> Sistema</span>
+      <h1 class="ui-hero__titulo">Depuración de casos</h1>
+      <p class="ui-hero__sub">Elimina de forma controlada los casos de riesgo ya resueltos, con respaldo previo y registro de quién lo hizo.</p>
+    </section>
+
+    <div class="info-reglas" *ngIf="reglas">
+      <ion-icon name="shield-checkmark-outline"></ion-icon>
+      <div>
+        <strong>Depuración controlada.</strong>
+        Solo se pueden eliminar casos <strong>resueltos</strong> que lleven al menos
+        <strong>{{ reglas.dias_retencion }} días</strong> sin cambios; los casos abiertos nunca se tocan.
+        Antes de eliminar se guarda un respaldo y queda registrado quién lo hizo y cuándo.
+        <span *ngIf="!esDirector">El administrador <strong>solicita</strong> y el director <strong>decide</strong>.</span>
+        <span *ngIf="esDirector">Tú decides; el administrador recibe un aviso de lo que ocurra.</span>
+      </div>
+    </div>
+
+    <div class="alerta-error" *ngIf="error" role="alert">{{ error }}</div>
+
+    <section class="bloque" *ngIf="esDirector && solicitudPendiente && !solicitudEnRevision">
+      <h3>Solicitud pendiente de tu respuesta</h3>
+      <div class="solicitud">
+        <p>
+          <strong>{{ solicitudPendiente.solicitante || 'Administrador' }}</strong> pide eliminar los casos resueltos
+          hasta el <strong>{{ solicitudPendiente.fecha_corte }}</strong>
+          <span *ngIf="solicitudPendiente.nombre_curso"> del curso <strong>{{ solicitudPendiente.nombre_curso }}</strong></span>.
+        </p>
+        <p class="texto-suave">Motivo: {{ solicitudPendiente.motivo_solicitud }}</p>
+        <div class="botones-fila">
+          <ion-button size="small" (click)="revisarSolicitud(solicitudPendiente)">Revisar y decidir</ion-button>
+          <ion-button size="small" fill="outline" color="medium" (click)="rechazar(solicitudPendiente)">Rechazar</ion-button>
+        </div>
+      </div>
+    </section>
+
+    <div class="aviso-pendiente" *ngIf="!esDirector && solicitudPendiente">
+      Tu solicitud #{{ solicitudPendiente.id_depuracion }} está pendiente de respuesta del director.
+      Mientras tanto no puedes enviar otra.
+    </div>
+
+    <section class="bloque">
+      <h3 *ngIf="!solicitudEnRevision">1. Elige qué casos depurar</h3>
+      <h3 *ngIf="solicitudEnRevision">
+        Revisando la solicitud #{{ solicitudEnRevision.id_depuracion }} de {{ solicitudEnRevision.solicitante }}
+      </h3>
+      <p class="texto-suave" *ngIf="solicitudEnRevision">Motivo del administrador: {{ solicitudEnRevision.motivo_solicitud }}</p>
+
+      <div class="rejilla">
+        <ion-input
+          type="date" label="Casos resueltos hasta el" labelPlacement="stacked" fill="outline"
+          [max]="reglas?.fecha_corte_maxima || ''"
+          [disabled]="!!solicitudEnRevision"
+          [(ngModel)]="fechaCorte"
+          (ngModelChange)="alCambiarCriterios()"></ion-input>
+
+        <ion-select
+          label="Curso (opcional)" labelPlacement="stacked" fill="outline" interface="popover"
+          [disabled]="!!solicitudEnRevision"
+          [(ngModel)]="idCurso"
+          (ngModelChange)="alCambiarCriterios()">
+          <ion-select-option [value]="null">Todos los cursos</ion-select-option>
+          <ion-select-option *ngFor="let c of cursos" [value]="c.id_curso">{{ c.nombre_curso }}</ion-select-option>
+        </ion-select>
+      </div>
+
+      <ion-button class="boton-calcular" fill="outline" [disabled]="!fechaValida || calculando" (click)="calcular()">
+        <ion-spinner *ngIf="calculando" name="dots"></ion-spinner>
+        <span *ngIf="!calculando">Calcular qué se eliminaría</span>
+      </ion-button>
+    </section>
+
+    <section class="bloque" *ngIf="vista">
+      <h3>2. Esto es lo que se eliminaría</h3>
+
+      <div class="resumen">
+        <div class="dato"><span class="numero">{{ vista.alertas }}</span><span>casos</span></div>
+        <div class="dato"><span class="numero">{{ vista.acciones }}</span><span>intervenciones</span></div>
+        <div class="dato"><span class="numero">{{ vista.seguimientos }}</span><span>seguimientos</span></div>
+        <div class="dato"><span class="numero">{{ vista.correos }}</span><span>correos registrados</span></div>
+      </div>
+
+      <p class="texto-suave" *ngIf="!hayCasos">No hay casos resueltos que cumplan esos criterios.</p>
+
+      <ul class="ejemplos" *ngIf="hayCasos && vista.ejemplos.length">
+        <li *ngFor="let e of vista.ejemplos">
+          {{ e.apellidos }} {{ e.nombres }} · {{ e.nombre_curso || 'Sin curso' }} · riesgo {{ e.nivel_riesgo }} · última actualización {{ e.ultima_actualizacion }}
+        </li>
+        <li class="texto-suave" *ngIf="vista.alertas > vista.ejemplos.length">… y {{ vista.alertas - vista.ejemplos.length }} más</li>
+      </ul>
+    </section>
+
+    <section class="bloque" *ngIf="hayCasos">
+      <h3 *ngIf="!esDirector">3. Pide la depuración al director</h3>
+      <h3 *ngIf="esDirector">3. Decide y confirma</h3>
+
+      <ion-textarea
+        [label]="esDirector ? 'Motivo de la depuración' : 'Motivo de la solicitud'"
+        labelPlacement="stacked" fill="outline" rows="3" [counter]="true"
+        [maxlength]="reglas?.motivo_maximo || 500"
+        placeholder="Explica por qué se debe depurar (mínimo 10 caracteres)"
+        [(ngModel)]="motivo"></ion-textarea>
+
+      <ion-button *ngIf="!esDirector" expand="block" [disabled]="!puedeSolicitar" (click)="solicitar()">
+        <ion-spinner *ngIf="enviando" name="dots"></ion-spinner>
+        <span *ngIf="!enviando">Enviar solicitud al director</span>
+      </ion-button>
+
+      <ng-container *ngIf="esDirector">
+        <p class="advertencia">
+          Esta acción <strong>no se puede deshacer</strong> desde el sistema. Se guardará un respaldo que podrás descargar.
+        </p>
+        <ion-input
+          [label]="'Escribe ' + frase + ' para confirmar'" labelPlacement="stacked" fill="outline"
+          autocomplete="off" [(ngModel)]="confirmacion"></ion-input>
+
+        <div class="botones-fila">
+          <ion-button color="danger" [disabled]="!puedeEliminar" (click)="eliminar()">
+            <ion-spinner *ngIf="enviando" name="dots"></ion-spinner>
+            <span *ngIf="!enviando">Eliminar {{ vista?.alertas }} caso(s)</span>
+          </ion-button>
+          <ion-button fill="outline" color="medium" *ngIf="solicitudEnRevision" (click)="cancelarRevision()">Cancelar revisión</ion-button>
+        </div>
+      </ng-container>
+    </section>
+
+    <section class="bloque">
+      <h3>Historial de depuraciones</h3>
+      <ion-spinner *ngIf="cargandoHistorial" name="dots"></ion-spinner>
+      <p class="texto-suave" *ngIf="!cargandoHistorial && historial.length === 0">Todavía no hay depuraciones registradas.</p>
+
+      <div class="registro" *ngFor="let d of historial">
+        <div class="registro-cabecera">
+          <strong>#{{ d.id_depuracion }}</strong>
+          <ion-badge [color]="colorEstado(d.estado)">{{ etiquetaEstado(d.estado) }}</ion-badge>
+          <span class="texto-suave">{{ d.origen === 'solicitud' ? 'Solicitada por el administrador' : 'Iniciada por el director' }}</span>
+        </div>
+        <p>
+          Casos resueltos hasta el <strong>{{ d.fecha_corte }}</strong>
+          <span *ngIf="d.nombre_curso"> · {{ d.nombre_curso }}</span>
+        </p>
+        <p class="texto-suave" *ngIf="d.motivo_solicitud">Solicitud ({{ d.solicitante }}): {{ d.motivo_solicitud }}</p>
+        <p class="texto-suave" *ngIf="d.motivo_resolucion">
+          {{ d.estado === 'rechazada' ? 'Rechazo' : 'Decisión' }} ({{ d.resolutor }}): {{ d.motivo_resolucion }}
+        </p>
+        <p *ngIf="d.estado === 'ejecutada'">
+          Se eliminaron {{ d.total_alertas }} caso(s), {{ d.total_acciones }} intervención(es),
+          {{ d.total_seguimientos }} seguimiento(s) y {{ d.total_correos }} correo(s).
+        </p>
+        <ion-button *ngIf="esDirector && d.tiene_respaldo" size="small" fill="outline" (click)="descargarRespaldo(d)">
+          <ion-icon name="download-outline" slot="start"></ion-icon>
+          Descargar respaldo
+        </ion-button>
+      </div>
+    </section>
+
+  </div>
+</ion-content>

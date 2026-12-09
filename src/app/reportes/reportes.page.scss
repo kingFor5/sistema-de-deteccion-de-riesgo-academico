@@ -1,10 +1,156 @@
-ion-item {
-  --border-radius: 8px;
-  margin-bottom: 6px;
+ion-content {
+  --background: var(--app-bg);
+  --padding-start: 24px;
+  --padding-end: 24px;
+  --padding-top: 24px;
+  --padding-bottom: 24px;
 }
 
-h2 {
+ion-card {
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-card-shadow);
+  border: 1px solid var(--app-borde);
+}
+
+.tarjeta-filtros {
+  margin-top: 0;
+}
+
+.segmento-tipo {
+  margin-bottom: 12px;
+  --background: var(--app-bg);
+  border-radius: 10px;
+  padding: 4px;
+
+  ion-segment-button {
+    --indicator-color: var(--app-navy);
+    --color-checked: #FFFFFF;
+    font-size: 0.85em;
+    text-transform: none;
+    min-height: 34px;
+  }
+}
+
+.rejilla-filtros {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+
+  @media (min-width: 600px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.campo-filtro {
+  --border-radius: 8px;
+  --background: var(--app-surface);
+  border: 1px solid var(--app-borde);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+
+  ion-label {
+    font-size: 0.8rem !important;
+    color: var(--app-text-secundario) !important;
+    font-weight: 600 !important;
+  }
+}
+
+.etiqueta-grupo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--app-text-secundario);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0 0 0.4rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  border: 1.5px solid #E2E8F0;
+  background: #fff;
+  color: var(--app-text-principal);
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover { border-color: var(--app-navy-tint); }
+
+  &.activo {
+    background: var(--app-navy);
+    border-color: var(--app-navy);
+    color: #fff;
+  }
+}
+
+.fila-acciones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.boton-principal,
+.boton-secundario {
+  flex: 1;
+  min-width: 120px;
+  --border-radius: 10px;
+  --box-shadow: none;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.boton-principal {
+  --background: var(--app-navy);
+  --background-hover: var(--app-navy-tint);
+  --color: #FFFFFF;
+}
+
+.boton-secundario--pdf {
+  --background: #FFFFFF;
+  --background-hover: var(--app-bg);
+  --color: var(--app-navy);
+  --border-width: 1.5px;
+  --border-style: solid;
+  --border-color: var(--app-borde);
+}
+
+.boton-secundario--excel {
+  --background: #10B981;
+  --background-hover: #0ea371;
+  --color: #FFFFFF;
+}
+
+.tarjeta-resultado {
+  margin-top: 1rem;
+}
+
+.titulo-resultado {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--app-navy);
+  margin: 0 0 8px;
+}
+
+.texto-suave {
+  color: var(--app-text-secundario);
+  font-size: 0.88em;
+}
+
+.intro-reportes {
+  margin: 0 0 12px;
+  font-size: 0.92em;
+  line-height: 1.5;
+  color: var(--app-text-secundario);
 }

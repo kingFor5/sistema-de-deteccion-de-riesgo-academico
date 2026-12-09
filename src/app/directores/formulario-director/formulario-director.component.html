@@ -1,55 +1,92 @@
-<ion-header class="ion-no-border">
-  <ion-toolbar color="primary">
-    <ion-title>{{ esEdicion ? 'Editar' : 'Nuevo' }} Director</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="cerrar()">✕</ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
+<div class="mdl" role="dialog" aria-modal="true" [attr.aria-label]="esEdicion ? 'Editar director' : 'Registrar director'">
 
-<ion-content class="ion-padding">
+  <header class="mdl__cabecera">
+    <div class="mdl__avatar" [class.mdl__avatar--vacio]="!iniciales" aria-hidden="true">
+      <span *ngIf="iniciales">{{ iniciales }}</span>
+      <ion-icon *ngIf="!iniciales" name="person-outline"></ion-icon>
+    </div>
+    <div class="mdl__texto">
+      <p class="mdl__marca">Cuentas de directores</p>
+      <h2 class="mdl__titulo">{{ nombreCompleto || (esEdicion ? 'Editar director' : 'Nuevo director') }}</h2>
+      <p class="mdl__sub">{{ esEdicion ? 'Edición de la cuenta' : 'Nueva cuenta de acceso al sistema' }}</p>
+    </div>
+    <button type="button" class="mdl__cerrar" (click)="cerrar()" aria-label="Cerrar">
+      <ion-icon name="close-outline"></ion-icon>
+    </button>
+  </header>
 
-  <ion-text color="danger" *ngIf="errores['general']">
-    <p><strong>Error:</strong> {{ errores['general'] }}</p>
-  </ion-text>
+  <div class="mdl__cuerpo">
 
-  <ion-text color="medium" *ngIf="!esEdicion">
-    <p>Se generará una contraseña temporal y se enviará automáticamente al correo del director.</p>
-  </ion-text>
+    <div class="mdl__error" *ngIf="errores['general']" role="alert">
+      <ion-icon name="alert-circle-outline"></ion-icon>
+      <span>{{ errores['general'] }}</span>
+    </div>
 
-  <ion-item [class.item-error]="tieneError('nombre')">
-    <ion-label position="floating">Nombre</ion-label>
-    <ion-input type="text" [(ngModel)]="form.nombre"></ion-input>
-  </ion-item>
-  <ion-text color="danger" *ngIf="tieneError('nombre')">
-    <p style="font-size: 0.9rem;">{{ obtenerError('nombre') }}</p>
-  </ion-text>
+    <section class="mdl__seccion">
+      <h3 class="mdl__seccion-titulo">Datos personales</h3>
+      <div class="mdl__rejilla">
+        <div class="mdl__campo">
+          <ion-input
+            class="entrada-mdl" fill="solid"
+            label="Nombres *" labelPlacement="stacked"
+            placeholder="Ej: Luis Alberto" autocomplete="off"
+            [class.invalido]="tieneError('nombre')"
+            [value]="form.nombre"
+            (ionInput)="alEscribirNombre('nombre', $event)"
+            (ionBlur)="validarCampo('nombre')"></ion-input>
+          <p class="mdl__mensaje-error" *ngIf="tieneError('nombre')">{{ obtenerError('nombre') }}</p>
+        </div>
+        <div class="mdl__campo">
+          <ion-input
+            class="entrada-mdl" fill="solid"
+            label="Apellidos *" labelPlacement="stacked"
+            placeholder="Ej: Mora Vega" autocomplete="off"
+            [class.invalido]="tieneError('apellido')"
+            [value]="form.apellido"
+            (ionInput)="alEscribirNombre('apellido', $event)"
+            (ionBlur)="validarCampo('apellido')"></ion-input>
+          <p class="mdl__mensaje-error" *ngIf="tieneError('apellido')">{{ obtenerError('apellido') }}</p>
+        </div>
+      </div>
+    </section>
 
-  <ion-item [class.item-error]="tieneError('apellido')">
-    <ion-label position="floating">Apellido</ion-label>
-    <ion-input type="text" [(ngModel)]="form.apellido"></ion-input>
-  </ion-item>
-  <ion-text color="danger" *ngIf="tieneError('apellido')">
-    <p style="font-size: 0.9rem;">{{ obtenerError('apellido') }}</p>
-  </ion-text>
+    <section class="mdl__seccion">
+      <h3 class="mdl__seccion-titulo">Acceso al sistema</h3>
+      <div class="mdl__campo">
+        <ion-input
+          class="entrada-mdl" fill="solid"
+          type="email" label="Correo electrónico *" labelPlacement="stacked"
+          placeholder="director@institucion.edu.ec" autocomplete="off" inputmode="email"
+          [class.invalido]="tieneError('correo')"
+          [(ngModel)]="form.correo"
+          (ionBlur)="validarCampo('correo')"></ion-input>
+        <p class="mdl__mensaje-error" *ngIf="tieneError('correo')">{{ obtenerError('correo') }}</p>
+      </div>
 
-  <ion-item [class.item-error]="tieneError('correo')">
-    <ion-label position="floating">Correo</ion-label>
-    <ion-input type="email" [(ngModel)]="form.correo"></ion-input>
-  </ion-item>
-  <ion-text color="danger" *ngIf="tieneError('correo')">
-    <p style="font-size: 0.9rem;">{{ obtenerError('correo') }}</p>
-  </ion-text>
+      <div class="mdl__aviso">
+        <ion-icon name="information-circle-outline"></ion-icon>
+        <span *ngIf="!esEdicion">Se generará una contraseña temporal y se enviará automáticamente a este correo.</span>
+        <span *ngIf="esEdicion">Con este correo el director ingresa al sistema y recibe sus avisos.</span>
+      </div>
 
-  <div style="margin-top: 30px; margin-bottom: 20px;">
-    <ion-button expand="block" color="primary" [disabled]="cargando" (click)="guardar()">
-      <ion-spinner *ngIf="cargando" name="dots"></ion-spinner>
-      <span *ngIf="!cargando">{{ esEdicion ? 'Actualizar' : 'Crear' }}</span>
-    </ion-button>
+      <div class="mdl__fila">
+        <span>Rol asignado</span>
+        <span class="ui-etiqueta ui-etiqueta--oro">Director</span>
+      </div>
+    </section>
 
-    <ion-button expand="block" fill="outline" [disabled]="cargando" (click)="cerrar()">
-      Cancelar
-    </ion-button>
+    <p class="mdl__nota">Los campos marcados con <span class="req">*</span> son obligatorios.</p>
   </div>
 
-</ion-content>
+  <footer class="mdl__pie">
+    <button type="button" class="ui-btn ui-btn--suave" [disabled]="cargando" (click)="cerrar()">Cancelar</button>
+    <button type="button" class="ui-btn ui-btn--marino" [disabled]="cargando" (click)="guardar()">
+      <ion-spinner *ngIf="cargando" name="dots"></ion-spinner>
+      <ng-container *ngIf="!cargando">
+        <ion-icon name="checkmark-outline"></ion-icon>
+        {{ esEdicion ? 'Guardar cambios' : 'Registrar director' }}
+      </ng-container>
+    </button>
+  </footer>
+
+</div>

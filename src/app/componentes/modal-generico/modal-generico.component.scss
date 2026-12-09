@@ -1,22 +1,23 @@
+
 :host {
   ::ng-deep {
     ion-modal {
       --width: 80%;
       --max-width: 450px;
       --height: auto !important;
-      --border-radius: 16px;
-      --background: white !important;
-      background: white !important;
+      --border-radius: var(--app-card-radius);
+      --background: var(--app-surface) !important;
+      background: var(--app-surface) !important;
     }
 
     ion-header {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
-      --background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+      background: var(--app-navy) !important;
+      --background: var(--app-navy) !important;
     }
 
     ion-toolbar {
       --background: transparent !important;
-      --color: white !important;
+      --color: #FFFFFF !important;
       background: transparent !important;
       --padding-start: 20px;
       --padding-end: 20px;
@@ -26,49 +27,49 @@
     ion-title {
       font-weight: 800;
       font-size: 1.3rem;
-      color: white !important;
+      color: #FFFFFF !important;
       padding: 0;
     }
 
     ion-content {
-      --background: white !important;
-      --color: #1a1a1a !important;
+      --background: var(--app-surface) !important;
+      --color: var(--app-text-principal) !important;
       --padding-start: 20px !important;
       --padding-end: 20px !important;
       --padding-top: 20px !important;
       --padding-bottom: 20px !important;
-      background: white !important;
-      color: #1a1a1a !important;
+      background: var(--app-surface) !important;
+      color: var(--app-text-principal) !important;
     }
 
     ion-item {
-      --background: #f5f5f5 !important;
-      --color: #1a1a1a !important;
-      background: #f5f5f5 !important;
+      --background: var(--app-bg) !important;
+      --color: var(--app-text-principal) !important;
+      background: var(--app-bg) !important;
       margin-bottom: 16px !important;
       border-radius: 8px !important;
       --padding-start: 14px !important;
       --padding-end: 14px !important;
       --min-height: 50px;
-      border: 2px solid #e0e0e0 !important;
+      border: 2px solid var(--app-borde) !important;
     }
 
     ion-input {
-      --color: #1a1a1a !important;
-      --placeholder-color: #999 !important;
-      color: #1a1a1a !important;
+      --color: var(--app-text-principal) !important;
+      --placeholder-color: var(--app-text-secundario) !important;
+      color: var(--app-text-principal) !important;
       font-weight: 500;
       font-size: 0.95rem;
     }
 
     ion-label {
-      color: #333 !important;
+      color: var(--app-text-principal) !important;
       font-weight: 700;
       font-size: 0.9rem;
     }
 
     ion-button {
-      --color: white !important;
+      --color: #FFFFFF !important;
       height: 48px !important;
       font-weight: 700 !important;
       font-size: 0.95rem !important;
@@ -91,6 +92,6 @@
 }
 
 .ion-padding {
-  background: white !important;
-  color: #1a1a1a !important;
+  background: var(--app-surface) !important;
+  color: var(--app-text-principal) !important;
 }

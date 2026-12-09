@@ -1,69 +1,135 @@
 <ion-header>
   <ion-toolbar color="primary">
     <ion-buttons slot="start">
-      <ion-button (click)="volver()">
-        <ion-icon name="arrowBackOutline"></ion-icon>
-      </ion-button>
+      <ion-menu-button></ion-menu-button>
     </ion-buttons>
     <ion-title>Docentes</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="abrirFormulario()">
-        <ion-icon name="addOutline" slot="start"></ion-icon>
-        Nuevo
-      </ion-button>
-    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
+  <div class="ui-pagina">
 
-  <ion-searchbar
-    [(ngModel)]="busqueda"
-    placeholder="Buscar por nombre, apellido o correo"
-    (ionInput)="filtrar()">
-  </ion-searchbar>
+    <section class="ui-hero">
+      <span class="ui-hero__eyebrow"><ion-icon name="ribbon-outline"></ion-icon> Gestión académica</span>
+      <h1 class="ui-hero__titulo">Docentes y asignaturas</h1>
+      <p class="ui-hero__sub">Registra a los docentes, completa su ficha profesional y asígnales las materias que dictan.</p>
 
-  <ion-item>
-    <ion-label>Estado</ion-label>
-    <ion-select [(ngModel)]="filtroEstado" (ionChange)="filtrar()">
-      <ion-select-option value="">Todos</ion-select-option>
-      <ion-select-option value="activo">Activo</ion-select-option>
-      <ion-select-option value="inactivo">Inactivo</ion-select-option>
-    </ion-select>
-  </ion-item>
+      <div class="ui-hero__acciones">
+        <button type="button" class="ui-btn ui-btn--oro" (click)="abrirFormulario()">
+          <ion-icon name="add-outline"></ion-icon> Nuevo docente
+        </button>
+      </div>
 
-  <ion-spinner *ngIf="cargando"></ion-spinner>
+      <div class="ui-hero__fila">
+        <div class="ui-stat"><div class="ui-stat__num">{{ todos.length }}</div><div class="ui-stat__etq">Docentes</div></div>
+        <div class="ui-stat ui-stat--ok"><div class="ui-stat__num">{{ totalActivos }}</div><div class="ui-stat__etq">Activos</div></div>
+        <div class="ui-stat ui-stat--oro"><div class="ui-stat__num">{{ totalMaterias }}</div><div class="ui-stat__etq">Materias asignadas</div></div>
+        <div class="ui-stat" [class.ui-stat--aviso]="totalFichaIncompleta > 0" [class.ui-stat--ok]="totalFichaIncompleta === 0"><div class="ui-stat__num">{{ totalFichaIncompleta }}</div><div class="ui-stat__etq">Fichas incompletas</div></div>
+      </div>
+    </section>
 
-  <ion-text color="danger" *ngIf="error">
-    <p>{{ error }}</p>
-  </ion-text>
+    <section class="ui-tarjeta ui-filtros">
+      <div class="ui-filtros__fila">
+        <label class="ui-buscador">
+          <ion-icon name="search-outline"></ion-icon>
+          <input type="search" class="ui-input" placeholder="Buscar por nombre, cédula, correo o título" aria-label="Buscar docente"
+                 [(ngModel)]="busqueda" (ngModelChange)="filtrar()" />
+        </label>
+        <button type="button" class="ui-btn ui-btn--suave ui-btn--chico" *ngIf="hayFiltros" (click)="limpiarFiltros()">Limpiar filtros</button>
+      </div>
 
-  <p *ngIf="!cargando && docentes.length === 0">
-    No hay docentes registrados.
-  </p>
+      <div class="ui-filtros__fila">
+        <div class="ui-grupo" role="group" aria-label="Filtrar por estado">
+          <span class="ui-grupo__etq">Estado</span>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroEstado === ''" (click)="filtroEstado = ''; filtrar()">Todos</button>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroEstado === 'activo'" (click)="filtroEstado = 'activo'; filtrar()">Activos <span class="ui-opcion__n">{{ totalActivos }}</span></button>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroEstado === 'inactivo'" (click)="filtroEstado = 'inactivo'; filtrar()">Inactivos <span class="ui-opcion__n">{{ totalInactivos }}</span></button>
+        </div>
 
-  <ion-item *ngFor="let docente of docentes" lines="full">
-    <ion-label>
-      <h2>{{ docente.nombre }} {{ docente.apellido }}</h2>
-      <p>{{ docente.correo }}</p>
-      <p *ngIf="docente.especialidad">{{ docente.especialidad }} <span *ngIf="docente.titulo">- {{ docente.titulo }}</span></p>
-      <ion-badge color="medium">{{ docente.total_materias || 0 }} materia(s)</ion-badge>
-      <ion-badge [color]="docente.estado === 'activo' ? 'success' : 'danger'" style="margin-left: 6px;">
-        {{ docente.estado }}
-      </ion-badge>
-    </ion-label>
+        <div class="ui-grupo" role="group" aria-label="Filtrar pendientes">
+          <span class="ui-grupo__etq">Pendientes</span>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroPendiente === ''" (click)="filtroPendiente = ''; filtrar()">Ninguno</button>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroPendiente === 'ficha'" (click)="filtroPendiente = 'ficha'; filtrar()">Ficha incompleta <span class="ui-opcion__n">{{ totalFichaIncompleta }}</span></button>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroPendiente === 'materias'" (click)="filtroPendiente = 'materias'; filtrar()">Sin materias <span class="ui-opcion__n">{{ totalSinMaterias }}</span></button>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroPendiente === 'verificar'" (click)="filtroPendiente = 'verificar'; filtrar()">Título sin verificar <span class="ui-opcion__n">{{ totalSinVerificar }}</span></button>
+        </div>
+      </div>
+    </section>
 
-    <ion-buttons slot="end">
-      <ion-button (click)="abrirMaterias(docente)" title="Materias">
-        <ion-icon name="bookOutline"></ion-icon>
-      </ion-button>
-      <ion-button (click)="abrirFormulario(docente)" title="Editar">
-        <ion-icon name="createOutline"></ion-icon>
-      </ion-button>
-      <ion-button (click)="cambiarEstado(docente)" [color]="docente.estado === 'activo' ? 'danger' : 'success'">
-        {{ docente.estado === 'activo' ? 'Desactivar' : 'Activar' }}
-      </ion-button>
-    </ion-buttons>
-  </ion-item>
+    <p class="ui-error" *ngIf="error" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ error }}</p>
 
+    <div class="guia" *ngIf="viaPanel && todos.length > 0" [class.guia--ok]="pendientesRestantes === 0" role="status">
+      <ion-icon [name]="pendientesRestantes === 0 ? 'checkmark-circle-outline' : 'information-circle-outline'"></ion-icon>
+      <span *ngIf="pendientesRestantes > 0">
+        <ng-container *ngIf="viaPanel === 'ficha'">Quedan <strong>{{ pendientesRestantes }}</strong> docente(s) con la ficha incompleta. Pulsa <strong>Editar</strong> en cada uno para completarla.</ng-container>
+        <ng-container *ngIf="viaPanel === 'materias'">Quedan <strong>{{ pendientesRestantes }}</strong> docente(s) sin materias. Pulsa <strong>Materias</strong> en cada uno para asignarlas.</ng-container>
+      </span>
+      <span *ngIf="pendientesRestantes === 0"><strong>¡Listo!</strong> Ya no quedan docentes pendientes en este punto.</span>
+      <button type="button" class="ui-btn ui-btn--suave ui-btn--chico" (click)="volverAlPanel()"><ion-icon name="arrow-back-outline"></ion-icon> Volver al panel</button>
+    </div>
+
+    <div class="ui-esqueleto cuadricula-esqueleto" *ngIf="cargando && todos.length === 0"><i></i><i></i><i></i></div>
+
+    <ng-container *ngIf="todos.length > 0">
+      <p class="ui-resumen-lista">Mostrando <strong>{{ docentes.length }}</strong> de {{ todos.length }} docentes</p>
+
+      <div class="ui-rejilla" *ngIf="docentes.length > 0">
+        <article class="ui-persona" *ngFor="let docente of docentes; trackBy: porId" [class.is-inactivo]="docente.estado !== 'activo'">
+
+          <header class="ui-persona__cab">
+            <span class="ui-avatar">{{ iniciales(docente) }}</span>
+            <div class="ui-persona__nombre">
+              <h3>{{ docente.apellido }} {{ docente.nombre }}</h3>
+              <p><ion-icon name="mail-outline"></ion-icon>{{ docente.correo }}</p>
+            </div>
+          </header>
+
+          <div class="ui-persona__datos">
+            <span class="ui-dato" *ngIf="docente.cedula"><ion-icon name="id-card-outline"></ion-icon>{{ docente.tipo_documento === 'Pasaporte' ? 'Pasaporte' : 'C.I.' }} {{ docente.cedula }}</span>
+            <span class="ui-dato ui-dato--aviso" *ngIf="!docente.cedula"><ion-icon name="warning-outline"></ion-icon>Ficha incompleta</span>
+            <span class="ui-dato" *ngIf="docente.titulo"><ion-icon name="ribbon-outline"></ion-icon>{{ docente.titulo }}<ng-container *ngIf="docente.especialidad"> · {{ docente.especialidad }}</ng-container></span>
+            <span class="ui-dato ui-dato--verificado" *ngIf="docente.titulo_verificado" [attr.title]="'Verificado por ' + (docente.titulo_verificado_por || 'un administrador') + ' · ' + docente.titulo_verificado_en"><ion-icon name="shield-checkmark-outline"></ion-icon>Título verificado</span>
+            <span class="ui-dato ui-dato--aviso" *ngIf="!docente.titulo_verificado && docente.titulo"><ion-icon name="shield-outline"></ion-icon>Título sin verificar</span>
+            <span class="ui-dato" [class.ui-dato--marino]="docente.total_materias" [class.ui-dato--aviso]="!docente.total_materias">
+              <ion-icon name="book-outline"></ion-icon>{{ docente.total_materias ? (docente.total_materias + (docente.total_materias === 1 ? ' materia' : ' materias')) : 'Sin materias' }}
+            </span>
+          </div>
+
+          <footer class="ui-persona__pie">
+            <div class="estado-y-acceso">
+              <span class="ui-etiqueta" [ngClass]="docente.estado === 'activo' ? 'ui-etiqueta--bajo' : 'ui-etiqueta--neutro'">{{ docente.estado }}</span>
+              <span class="ui-acceso">{{ docente.id_docente ? acceso[docente.id_docente] : '' }}</span>
+            </div>
+
+            <div class="ui-persona__acciones">
+              <button type="button" class="ui-icon-btn" (click)="abrirMaterias(docente)" title="Materias" [attr.aria-label]="'Materias de ' + docente.nombre + ' ' + docente.apellido">
+                <ion-icon name="book-outline"></ion-icon> Materias
+              </button>
+              <button type="button" class="ui-icon-btn" (click)="abrirFormulario(docente)" title="Editar" [attr.aria-label]="'Editar a ' + docente.nombre + ' ' + docente.apellido">
+                <ion-icon name="create-outline"></ion-icon>
+              </button>
+              <button type="button" class="ui-icon-btn" [ngClass]="docente.estado === 'activo' ? 'ui-icon-btn--peligro' : 'ui-icon-btn--ok'" (click)="cambiarEstado(docente)"
+                      [title]="docente.estado === 'activo' ? 'Desactivar' : 'Activar'" [attr.aria-label]="(docente.estado === 'activo' ? 'Desactivar a ' : 'Activar a ') + docente.nombre + ' ' + docente.apellido">
+                <ion-icon name="power-outline"></ion-icon>
+              </button>
+            </div>
+          </footer>
+        </article>
+      </div>
+    </ng-container>
+
+    <div class="ui-vacio ui-tarjeta" *ngIf="!cargando && todos.length > 0 && docentes.length === 0 && !(viaPanel && pendientesRestantes === 0)">
+      <div class="ui-vacio__icono"><ion-icon name="search-outline"></ion-icon></div>
+      <h3>Ningún docente coincide</h3>
+      <p>Prueba con otro nombre o limpia los filtros para ver a todos.</p>
+    </div>
+
+    <div class="ui-vacio ui-tarjeta" *ngIf="!cargando && todos.length === 0 && !error">
+      <div class="ui-vacio__icono"><ion-icon name="people-outline"></ion-icon></div>
+      <h3>Aún no hay docentes registrados</h3>
+      <p>Usa «Nuevo docente» para registrar al primero; recibirá su contraseña temporal por correo.</p>
+    </div>
+
+  </div>
 </ion-content>

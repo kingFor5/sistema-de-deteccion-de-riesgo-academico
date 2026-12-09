@@ -1,64 +1,101 @@
 <ion-header>
   <ion-toolbar color="primary">
     <ion-buttons slot="start">
-      <ion-button (click)="volver()">
-        <ion-icon name="arrowBackOutline"></ion-icon>
-      </ion-button>
+      <ion-menu-button></ion-menu-button>
     </ion-buttons>
     <ion-title>Directores</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="abrirFormulario()">
-        <ion-icon name="addOutline" slot="start"></ion-icon>
-        Nuevo
-      </ion-button>
-    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
+  <div class="ui-pagina">
 
-  <ion-searchbar
-    [(ngModel)]="busqueda"
-    placeholder="Buscar por nombre, apellido o correo"
-    (ionInput)="filtrar()">
-  </ion-searchbar>
+    <section class="ui-hero">
+      <span class="ui-hero__eyebrow"><ion-icon name="shield-checkmark-outline"></ion-icon> Sistema</span>
+      <h1 class="ui-hero__titulo">Cuentas de dirección</h1>
+      <p class="ui-hero__sub">Las autoridades con esta cuenta generan la predicción de riesgo, gestionan los casos y preparan el informe de la junta.</p>
 
-  <ion-item>
-    <ion-label>Estado</ion-label>
-    <ion-select [(ngModel)]="filtroEstado" (ionChange)="filtrar()">
-      <ion-select-option value="">Todos</ion-select-option>
-      <ion-select-option value="activo">Activo</ion-select-option>
-      <ion-select-option value="inactivo">Inactivo</ion-select-option>
-    </ion-select>
-  </ion-item>
+      <div class="ui-hero__acciones">
+        <button type="button" class="ui-btn ui-btn--oro" (click)="abrirFormulario()">
+          <ion-icon name="add-outline"></ion-icon> Nueva cuenta
+        </button>
+      </div>
 
-  <ion-spinner *ngIf="cargando"></ion-spinner>
+      <div class="ui-hero__fila">
+        <div class="ui-stat"><div class="ui-stat__num">{{ todos.length }}</div><div class="ui-stat__etq">Cuentas</div></div>
+        <div class="ui-stat ui-stat--ok"><div class="ui-stat__num">{{ totalActivos }}</div><div class="ui-stat__etq">Activas</div></div>
+        <div class="ui-stat" [class.ui-stat--aviso]="totalInactivos > 0"><div class="ui-stat__num">{{ totalInactivos }}</div><div class="ui-stat__etq">Inactivas</div></div>
+      </div>
+    </section>
 
-  <ion-text color="danger" *ngIf="error">
-    <p>{{ error }}</p>
-  </ion-text>
+    <section class="ui-tarjeta ui-filtros">
+      <div class="ui-filtros__fila">
+        <label class="ui-buscador">
+          <ion-icon name="search-outline"></ion-icon>
+          <input type="search" class="ui-input" placeholder="Buscar por nombre, apellido o correo" aria-label="Buscar director"
+                 [(ngModel)]="busqueda" (ngModelChange)="filtrar()" />
+        </label>
 
-  <p *ngIf="!cargando && directores.length === 0">
-    No hay directores registrados.
-  </p>
+        <div class="ui-grupo" role="group" aria-label="Filtrar por estado">
+          <span class="ui-grupo__etq">Estado</span>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroEstado === ''" (click)="filtroEstado = ''; filtrar()">Todas</button>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroEstado === 'activo'" (click)="filtroEstado = 'activo'; filtrar()">Activas <span class="ui-opcion__n">{{ totalActivos }}</span></button>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroEstado === 'inactivo'" (click)="filtroEstado = 'inactivo'; filtrar()">Inactivas <span class="ui-opcion__n">{{ totalInactivos }}</span></button>
+        </div>
 
-  <ion-item *ngFor="let director of directores" lines="full">
-    <ion-label>
-      <h2>{{ director.nombre }} {{ director.apellido }}</h2>
-      <p>{{ director.correo }}</p>
-      <ion-badge [color]="director.estado === 'activo' ? 'success' : 'danger'">
-        {{ director.estado }}
-      </ion-badge>
-    </ion-label>
+        <button type="button" class="ui-btn ui-btn--suave ui-btn--chico" *ngIf="hayFiltros" (click)="limpiarFiltros()">Limpiar filtros</button>
+      </div>
+    </section>
 
-    <ion-buttons slot="end">
-      <ion-button (click)="abrirFormulario(director)" title="Editar">
-        <ion-icon name="createOutline"></ion-icon>
-      </ion-button>
-      <ion-button (click)="cambiarEstado(director)" [color]="director.estado === 'activo' ? 'danger' : 'success'">
-        {{ director.estado === 'activo' ? 'Desactivar' : 'Activar' }}
-      </ion-button>
-    </ion-buttons>
-  </ion-item>
+    <p class="ui-error" *ngIf="error" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ error }}</p>
 
+    <div class="ui-esqueleto cuadricula-esqueleto" *ngIf="cargando && todos.length === 0"><i></i><i></i></div>
+
+    <ng-container *ngIf="todos.length > 0">
+      <p class="ui-resumen-lista">Mostrando <strong>{{ directores.length }}</strong> de {{ todos.length }} cuentas</p>
+
+      <div class="ui-rejilla" *ngIf="directores.length > 0">
+        <article class="ui-persona" *ngFor="let director of directores; trackBy: porId" [class.is-inactivo]="director.estado !== 'activo'">
+
+          <header class="ui-persona__cab">
+            <span class="ui-avatar">{{ iniciales(director) }}</span>
+            <div class="ui-persona__nombre">
+              <h3>{{ director.nombre }} {{ director.apellido }}</h3>
+              <p><ion-icon name="mail-outline"></ion-icon>{{ director.correo }}</p>
+            </div>
+          </header>
+
+          <footer class="ui-persona__pie">
+            <div class="estado-y-acceso">
+              <span class="ui-etiqueta" [ngClass]="director.estado === 'activo' ? 'ui-etiqueta--bajo' : 'ui-etiqueta--neutro'">{{ director.estado }}</span>
+              <span class="ui-acceso">{{ director.id_usuario ? acceso[director.id_usuario] : '' }}</span>
+            </div>
+
+            <div class="ui-persona__acciones">
+              <button type="button" class="ui-icon-btn" (click)="abrirFormulario(director)" title="Editar" [attr.aria-label]="'Editar a ' + director.nombre + ' ' + director.apellido">
+                <ion-icon name="create-outline"></ion-icon> Editar
+              </button>
+              <button type="button" class="ui-icon-btn" [ngClass]="director.estado === 'activo' ? 'ui-icon-btn--peligro' : 'ui-icon-btn--ok'" (click)="cambiarEstado(director)"
+                      [title]="director.estado === 'activo' ? 'Desactivar' : 'Activar'" [attr.aria-label]="(director.estado === 'activo' ? 'Desactivar a ' : 'Activar a ') + director.nombre + ' ' + director.apellido">
+                <ion-icon name="power-outline"></ion-icon>
+              </button>
+            </div>
+          </footer>
+        </article>
+      </div>
+    </ng-container>
+
+    <div class="ui-vacio ui-tarjeta" *ngIf="!cargando && todos.length > 0 && directores.length === 0">
+      <div class="ui-vacio__icono"><ion-icon name="search-outline"></ion-icon></div>
+      <h3>Ninguna cuenta coincide</h3>
+      <p>Prueba con otro nombre o limpia los filtros para ver todas.</p>
+    </div>
+
+    <div class="ui-vacio ui-tarjeta" *ngIf="!cargando && todos.length === 0 && !error">
+      <div class="ui-vacio__icono"><ion-icon name="people-outline"></ion-icon></div>
+      <h3>Aún no hay cuentas de dirección</h3>
+      <p>Usa «Nueva cuenta» para crear la primera; recibirá su contraseña temporal por correo.</p>
+    </div>
+
+  </div>
 </ion-content>

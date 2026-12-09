@@ -1,109 +1,138 @@
 <ion-header>
   <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
     <ion-title>Alertas tempranas</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/panel-intervenciones">
+        Mis intervenciones
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
 
-  <!-- 🚨 Banner cuando hay ALTO riesgo NUEVO -->
-  <ion-card color="danger" *ngIf="nuevasAlto > 0">
-    <ion-card-content>
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <div>
-          <strong>Atención temprana</strong>
-          <p style="margin: 4px 0 0 0;">
-            Hay {{ nuevasAlto }} estudiante(s) con <strong>riesgo ALTO</strong> en estado <strong>nueva</strong>.
-          </p>
-        </div>
-        <ion-button
-          size="small"
-          fill="outline"
-          color="light"
-          (click)="verAltasNuevas()">
-          Ver solo altos
-        </ion-button>
+  <div class="banner-volumen" *ngIf="banner">
+    <div class="banner-volumen__principal">
+      <span class="banner-volumen__numero">{{ banner.volumenRiesgoAlto }}</span>
+      <span class="banner-volumen__etiqueta">Estudiantes en riesgo ALTO (activos)</span>
+    </div>
+    <div class="banner-volumen__tendencia" [ngClass]="'tendencia--' + banner.tendenciaSemanal.tendencia">
+      <span *ngIf="banner.tendenciaSemanal.tendencia === 'subida'"><ion-icon name="trending-up-outline"></ion-icon> +{{ banner.tendenciaSemanal.variacionPorcentual }}% esta semana</span>
+      <span *ngIf="banner.tendenciaSemanal.tendencia === 'bajada'"><ion-icon name="trending-down-outline"></ion-icon> {{ banner.tendenciaSemanal.variacionPorcentual }}% esta semana</span>
+      <span *ngIf="banner.tendenciaSemanal.tendencia === 'estable'"><ion-icon name="remove-outline"></ion-icon> Estable esta semana</span>
+      <span class="texto-suave">({{ banner.tendenciaSemanal.nuevasEstaSemana }} nuevas vs {{ banner.tendenciaSemanal.nuevasSemanaAnterior }} semana pasada)</span>
+    </div>
+  </div>
+
+  <ion-segment [value]="vistaActual" (ionChange)="cambiarVista($any($event.detail.value))" class="segmento-vistas">
+    <ion-segment-button value="alertas">
+      <ion-label>Alertas</ion-label>
+    </ion-segment-button>
+    <ion-segment-button value="porCurso">
+      <ion-label>Por curso</ion-label>
+    </ion-segment-button>
+    <ion-segment-button value="historialCorreos" *ngIf="esDirector">
+      <ion-label>Historial de correos</ion-label>
+    </ion-segment-button>
+  </ion-segment>
+
+  <ng-container *ngIf="vistaActual === 'alertas'">
+
+  <div class="banner-critico" *ngIf="nuevasAlto > 0">
+    <div class="banner-critico__texto">
+      <strong>Atención temprana</strong>
+      <p>Hay {{ nuevasAlto }} estudiante(s) con riesgo ALTO en estado nueva.</p>
+    </div>
+    <button class="boton-fantasma boton-fantasma--claro" (click)="verAltasNuevas()">
+      Ver solo altos
+    </button>
+  </div>
+
+  <div class="franja-resumen" *ngIf="alertas.length > 0">
+    <div class="dato-resumen">
+      <span class="dato-resumen__valor dato-resumen__valor--alto">{{ totalCriticas }}</span>
+      <span class="dato-resumen__etiqueta">Críticas</span>
+    </div>
+    <div class="dato-resumen">
+      <span class="dato-resumen__valor dato-resumen__valor--alto">{{ totalAltas }}</span>
+      <span class="dato-resumen__etiqueta">Altas</span>
+    </div>
+    <div class="dato-resumen">
+      <span class="dato-resumen__valor dato-resumen__valor--medio">{{ totalMedias }}</span>
+      <span class="dato-resumen__etiqueta">Medias</span>
+    </div>
+    <div class="dato-resumen">
+      <span class="dato-resumen__valor dato-resumen__valor--bajo">{{ totalBajas }}</span>
+      <span class="dato-resumen__etiqueta">Bajas</span>
+    </div>
+    <div class="franja-resumen__separador"></div>
+    <div class="dato-resumen">
+      <span class="dato-resumen__valor dato-resumen__valor--medio">{{ proximasVencer }}</span>
+      <span class="dato-resumen__etiqueta">Próximas (≤7 días)</span>
+    </div>
+    <div class="dato-resumen">
+      <span class="dato-resumen__valor dato-resumen__valor--alto">{{ vencidas }}</span>
+      <span class="dato-resumen__etiqueta">Vencidas</span>
+    </div>
+  </div>
+
+  <div class="cabecera-bandeja">
+    <h2>Bandeja de alertas</h2>
+
+    <div class="filtros-bandeja">
+      <div class="chips-filtro">
+        <button class="chip-filtro" [class.activo]="filtroNivel === ''" (click)="filtroNivel = ''; cargarAlertas()">Todos</button>
+        <button class="chip-filtro" [class.activo]="filtroNivel === 'bajo'" (click)="filtroNivel = 'bajo'; cargarAlertas()">Bajo</button>
+        <button class="chip-filtro" [class.activo]="filtroNivel === 'medio'" (click)="filtroNivel = 'medio'; cargarAlertas()">Medio</button>
+        <button class="chip-filtro" [class.activo]="filtroNivel === 'alto'" (click)="filtroNivel = 'alto'; cargarAlertas()">Alto</button>
+        <button class="chip-filtro" [class.activo]="filtroNivel === 'casos'" (click)="filtroNivel = 'casos'; cargarAlertas()" title="Riesgo alto y medio: los casos por atender">Alto y medio</button>
       </div>
-    </ion-card-content>
-  </ion-card>
 
-  <!-- Resumen de prioridades -->
-  <ion-card *ngIf="alertas.length > 0">
-    <ion-card-header>
-      <ion-card-title>Resumen de alertas tempranas</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-grid>
-        <ion-row>
-          <ion-col size="4">
-            <ion-chip color="danger">
-              <ion-label>Críticas: {{ totalCriticas }}</ion-label>
-            </ion-chip>
-          </ion-col>
-          <ion-col size="4">
-            <ion-chip color="warning">
-              <ion-label>Altas: {{ totalAltas }}</ion-label>
-            </ion-chip>
-          </ion-col>
-          <ion-col size="4">
-            <ion-chip color="medium">
-              <ion-label>Medias: {{ totalMedias }}</ion-label>
-            </ion-chip>
-          </ion-col>
-        </ion-row>
-      </ion-grid>
-    </ion-card-content>
-  </ion-card>
+      <div class="chips-filtro">
+        <button class="chip-filtro" [class.activo]="filtroEstado === ''" (click)="filtroEstado = ''; cargarAlertas()">Todos</button>
+        <button class="chip-filtro" [class.activo]="filtroEstado === 'nueva'" (click)="filtroEstado = 'nueva'; cargarAlertas()">Nueva</button>
+        <button class="chip-filtro" [class.activo]="filtroEstado === 'en seguimiento'" (click)="filtroEstado = 'en seguimiento'; cargarAlertas()">En seguimiento</button>
+        <button class="chip-filtro" [class.activo]="filtroEstado === 'resuelta'" (click)="filtroEstado = 'resuelta'; cargarAlertas()">Resuelta</button>
+      </div>
 
-  <!-- Plazos de intervención -->
-  <ion-card *ngIf="alertas.length > 0">
-    <ion-card-header>
-      <ion-card-title>Plazos de intervención</ion-card-title>
-      <ion-card-subtitle>Alertas tempranas por fecha objetivo</ion-card-subtitle>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-grid>
-        <ion-row>
-          <ion-col size="6">
-            <ion-chip color="warning">
-              <ion-label>Próximas (&lt;= 7 días): {{ proximasVencer }}</ion-label>
-            </ion-chip>
-          </ion-col>
-          <ion-col size="6">
-            <ion-chip color="danger">
-              <ion-label>Vencidas: {{ vencidas }}</ion-label>
-            </ion-chip>
-          </ion-col>
-        </ion-row>
-      </ion-grid>
-      <p class="texto-suave">
-        Estas métricas muestran qué tan temprano se está actuando sobre los casos y cuántos ya superaron la fecha objetivo.
-      </p>
-    </ion-card-content>
-  </ion-card>
+      <div class="chips-filtro">
+        <button class="chip-filtro" [class.activo]="filtroNotificacion === ''" (click)="filtroNotificacion = ''; cargarAlertas()">Todos</button>
+        <button class="chip-filtro" [class.activo]="filtroNotificacion === 'notificado'" (click)="filtroNotificacion = 'notificado'; cargarAlertas()">Notificado</button>
+        <button class="chip-filtro" [class.activo]="filtroNotificacion === 'pendiente'" (click)="filtroNotificacion = 'pendiente'; cargarAlertas()">Pendiente de intervención</button>
+      </div>
+    </div>
+  </div>
 
-  <h2>Bandeja de alertas</h2>
+  <div class="filtro-activo" *ngIf="filtroCurso || filtroParalelo">
+    <span>Filtro activo: <strong>{{ filtroCurso }} {{ filtroParalelo }}</strong></span>
+    <div>
+      <button class="boton-accion" *ngIf="vinoDePorCurso" (click)="volverAPorCurso()"><ion-icon name="arrow-back-outline"></ion-icon> Volver a Por curso</button>
+      <button class="boton-accion" (click)="quitarFiltroCursoParalelo()"><ion-icon name="close-outline"></ion-icon> Quitar filtro</button>
+    </div>
+  </div>
 
-  <!-- Filtros -->
-  <ion-item>
-    <ion-label>Nivel</ion-label>
-    <ion-select [(ngModel)]="filtroNivel" (ionChange)="cargarAlertas()">
-      <ion-select-option value="">Todos</ion-select-option>
-      <ion-select-option value="bajo">Bajo</ion-select-option>
-      <ion-select-option value="medio">Medio</ion-select-option>
-      <ion-select-option value="alto">Alto</ion-select-option>
-    </ion-select>
-  </ion-item>
+  <div class="herramientas-bandeja" *ngIf="alertas.length > 0 || textoBusqueda">
+    <label class="buscador">
+      <ion-icon name="search-outline"></ion-icon>
+      <input type="search" placeholder="Buscar estudiante, curso o paralelo…" aria-label="Buscar estudiante"
+        [value]="textoBusqueda" (input)="cambiarBusqueda($any($event.target).value)">
+    </label>
 
-  <ion-item>
-    <ion-label>Estado</ion-label>
-    <ion-select [(ngModel)]="filtroEstado" (ionChange)="cargarAlertas()">
-      <ion-select-option value="">Todos</ion-select-option>
-      <ion-select-option value="nueva">Nueva</ion-select-option>
-      <ion-select-option value="en seguimiento">En seguimiento</ion-select-option>
-      <ion-select-option value="resuelta">Resuelta</ion-select-option>
-    </ion-select>
-  </ion-item>
+    <label class="orden-lista">
+      <span class="orden-lista__etiqueta">Ordenar por</span>
+      <select class="orden-lista__control" (change)="cambiarOrden($any($event.target).value)">
+        <option value="prioridad" [selected]="orden === 'prioridad'">Mayor prioridad</option>
+        <option value="reciente" [selected]="orden === 'reciente'">Más reciente</option>
+        <option value="plazo" [selected]="orden === 'plazo'">Plazo más cercano</option>
+        <option value="nombre" [selected]="orden === 'nombre'">Apellido (A–Z)</option>
+      </select>
+    </label>
+
+    <span class="conteo-lista">Mostrando {{ alertasVisibles.length }} de {{ totalCoincidencias }}</span>
+  </div>
 
   <ion-text color="danger" *ngIf="errorMsg">
     <p>{{ errorMsg }}</p>
@@ -111,95 +140,197 @@
 
   <ion-spinner *ngIf="cargando"></ion-spinner>
 
-  <ion-list *ngIf="!cargando && alertas.length > 0">
-    <ion-item *ngFor="let a of alertas">
-      <ion-label>
-        <p>
-          <ion-badge [color]="prioridadColor(a)">
-            {{ prioridadLabel(a) }}
-          </ion-badge>
-        </p>
+  <div *ngIf="!cargando && alertasVisibles.length > 0" class="lista-expedientes">
+    <article
+      class="expediente"
+      *ngFor="let a of alertasVisibles; trackBy: trackAlerta"
+      [ngClass]="'expediente--' + a.nivel_riesgo">
 
-        <h2>
-          {{ a.nombres }} {{ a.apellidos }}
-          ({{ a.nombre_curso }} - {{ a.nombre_paralelo }})
-        </h2>
+      <header class="expediente__cabecera">
+        <div class="expediente__identidad">
+          <h3>{{ a.apellidos }} {{ a.nombres }}</h3>
+          <p>{{ a.nombre_curso }} · Paralelo {{ a.nombre_paralelo }}</p>
+          <p class="expediente__datos-linea" *ngIf="a.promedio_general !== undefined || a.porcentaje_asistencia !== undefined || a.materias_bajas">
+            <span *ngIf="a.promedio_general !== undefined">Promedio <strong>{{ a.promedio_general | number:'1.0-2' }}</strong></span>
+            <span *ngIf="a.porcentaje_asistencia !== undefined">Asistencia <strong>{{ a.porcentaje_asistencia | number:'1.0-1' }} %</strong></span>
+            <span *ngIf="a.materias_bajas">Materias críticas <strong>{{ a.materias_bajas }}</strong></span>
+          </p>
+        </div>
 
-        <p>
-          Nivel: <strong>{{ a.nivel_riesgo | uppercase }}</strong> |
-          Confianza: {{ a.probabilidad | number : '1.0-2' }} |
-          Estado: {{ a.estado }}
-        </p>
-
-        <p>Fecha generada: {{ a.fecha_generada | date : 'short' }}</p>
-
-        <p *ngIf="a.materias_bajas || a.promedio_general || a.porcentaje_asistencia">
-          Motivos (datos):
-          <span *ngIf="a.porcentaje_asistencia">
-            Asistencia: {{ a.porcentaje_asistencia }}%;
+        <div class="expediente__estado">
+          <span class="chip-riesgo" [ngClass]="'chip-riesgo--' + a.nivel_riesgo">{{ prioridadLabel(a) }}</span>
+          <span class="chip-notificacion" [class.chip-notificacion--notificado]="a.notificado">
+            <ion-icon *ngIf="a.notificado" name="checkmark-circle-outline"></ion-icon>
+            {{ a.notificado ? 'Notificado' : 'Pendiente de intervención' }}
           </span>
-          <span *ngIf="a.materias_bajas">
-            &nbsp;| Materias críticas: {{ a.materias_bajas }}
+        </div>
+      </header>
+
+      <div class="expediente__senales" *ngIf="a.desactualizada || a.fase_actual === 'director'">
+        <span class="senal senal--advertencia" *ngIf="a.desactualizada">
+          <ion-icon name="time-outline"></ion-icon> Sin re-evaluar hace 15+ días
+        </span>
+        <span class="senal senal--critica" *ngIf="a.fase_actual === 'director'">
+          <ion-icon name="arrow-up-circle-outline"></ion-icon> Escalado a Dirección
+        </span>
+      </div>
+
+      <p class="expediente__motivo" [title]="generarExplicacion(a)">{{ generarExplicacion(a) }}</p>
+      <p class="expediente__protocolo" [title]="protocoloEtiqueta(a)"><span>Protocolo:</span> {{ protocoloTexto(a) }}</p>
+
+      <footer class="expediente__pie">
+        <div class="expediente__meta">
+          <span *ngIf="a.nombre_docente_responsable && a.fase_actual !== 'director'">
+            Responsable: {{ a.nombre_docente_responsable }} {{ a.apellido_docente_responsable }}<ng-container *ngIf="a.responsable_es_tutor"> (tutor del paralelo)</ng-container>
           </span>
-          <span *ngIf="a.promedio_general">
-            &nbsp;| Promedio general: {{ a.promedio_general | number:'1.0-2' }}
+          <span *ngIf="!a.nombre_docente_responsable && a.fase_actual !== 'director' && a.estado !== 'resuelta'" title="Asigna un tutor al paralelo en Cursos y paralelos para que cada caso tenga responsable">
+            Sin responsable: el paralelo no tiene tutor asignado
           </span>
-        </p>
+          <span *ngIf="a.fase_actual === 'director' && a.nombre_escalado">
+            Reasignado a: {{ a.nombre_escalado }} {{ a.apellido_escalado }}
+            (el docente original no gestionó el caso a tiempo)
+          </span>
+          <span *ngIf="infoPlazo(a) as plazo" [class.expediente__plazo--vencido]="plazo.vencido">
+            {{ plazo.texto }}
+          </span>
+          <span>Generada: {{ a.fecha_generada | date:'d MMM y, HH:mm' }}</span>
+        </div>
 
-        <!-- Explicación tipo IA -->
-        <p>
-          <strong>¿Por qué está en riesgo?</strong><br>
-          {{ generarExplicacion(a) }}
-        </p>
+        <div class="expediente__acciones">
+          <button
+            class="boton-accion boton-accion--primaria"
+            *ngIf="a.estado === 'nueva'"
+            (click)="abrirSeguimiento(a)">
+            Seguir caso
+          </button>
+          <button class="boton-accion boton-accion--secundaria" (click)="verFicha(a)">Ver ficha</button>
+          <button class="boton-accion boton-accion--menu" (click)="abrirMasAcciones(a)" aria-label="Más acciones" title="Más acciones">
+            <ion-icon name="ellipsis-horizontal-outline"></ion-icon>
+          </button>
+        </div>
+      </footer>
 
-        <p>
-          <strong>Recomendación:</strong><br>
-          {{ recomendacion(a) }}
-        </p>
+    </article>
+  </div>
 
-        <p *ngIf="a.nombre_docente_responsable">
-          Responsable:
-          {{ a.nombre_docente_responsable }} {{ a.apellido_docente_responsable }}
-        </p>
+  <div class="ion-text-center ion-margin-top" *ngIf="restantes > 0">
+    <button class="boton-fantasma" (click)="mostrarMas()">
+      Mostrar {{ restantes > tamanoPagina ? tamanoPagina : restantes }} más ({{ restantes }} restantes)
+    </button>
+  </div>
 
-        <p *ngIf="a.fecha_objetivo">
-          Fecha objetivo: {{ a.fecha_objetivo | date:'shortDate' }}
-        </p>
-      </ion-label>
+  <div class="estado-vacio" *ngIf="!cargando && alertas.length > 0 && totalCoincidencias === 0">
+    <p>Ninguna alerta coincide con «{{ textoBusqueda }}».</p>
+  </div>
 
-      <ion-badge [color]="colorNivel(a.nivel_riesgo)">
-        {{ a.nivel_riesgo | uppercase }}
-      </ion-badge>
-
-      <ion-button
-        size="small"
-        fill="clear"
-        (click)="cambiarEstado(a, 'en seguimiento')"
-        *ngIf="a.estado === 'nueva'">
-        Seguir
-      </ion-button>
-
-      <ion-button
-        size="small"
-        fill="outline"
-        color="primary"
-        (click)="abrirAsignar(a)">
-        Asignar
-      </ion-button>
-
-      <!-- Seguimiento del caso: línea de tiempo, registrar acciones y cerrar
-           con resultado. Aquí es donde una alerta pasa a "resuelta". -->
-      <ion-button
-        size="small"
-        fill="outline"
-        color="tertiary"
-        (click)="abrirSeguimiento(a)">
-        Seguimiento
-      </ion-button>
-    </ion-item>
-  </ion-list>
-
-  <ion-text *ngIf="!cargando && alertas.length === 0">
+  <div class="estado-vacio" *ngIf="!cargando && alertas.length === 0">
     <p>No hay alertas registradas con los filtros seleccionados.</p>
-  </ion-text>
+  </div>
+
+  </ng-container>
+
+  <ng-container *ngIf="vistaActual === 'porCurso'">
+    <ion-spinner *ngIf="cargandoTarjetas && tarjetasCurso.length === 0"></ion-spinner>
+
+    <ng-container *ngIf="tarjetasCurso.length > 0">
+
+      <div class="resumen-curso">
+        <div class="resumen-curso__semaforo">
+          <span class="chip-semaforo chip-semaforo--rojo">{{ resumenSemaforo.rojo }} críticos</span>
+          <span class="chip-semaforo chip-semaforo--amarillo">{{ resumenSemaforo.amarillo }} en atención</span>
+          <span class="chip-semaforo chip-semaforo--verde">{{ resumenSemaforo.verde }} estables</span>
+        </div>
+
+        <div class="chips-filtro">
+          <button class="chip-filtro" [class.activo]="ordenTarjetas === 'gravedad'" (click)="cambiarOrdenTarjetas('gravedad')">Más críticos primero</button>
+          <button class="chip-filtro" [class.activo]="ordenTarjetas === 'curso'" (click)="cambiarOrdenTarjetas('curso')">Por curso</button>
+        </div>
+      </div>
+
+      <div class="cuadricula-tarjetas-curso">
+        <article
+          class="tarjeta-curso-riesgo tarjeta-curso-riesgo--clicable"
+          *ngFor="let t of tarjetasOrdenadas; trackBy: trackTarjeta"
+          [ngClass]="claseSemaforoCurso(t)"
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="'Ver las alertas de ' + t.nombre_curso + ' paralelo ' + t.nombre_paralelo"
+          (click)="verAlertasDelCurso(t)"
+          (keydown.enter)="verAlertasDelCurso(t)">
+
+          <div class="tarjeta-curso-riesgo__cabecera">
+            <span class="semaforo-punto"></span>
+            <h3>{{ t.nombre_curso }} · Paralelo {{ t.nombre_paralelo }}</h3>
+            <span class="tarjeta-curso-riesgo__estado">{{ etiquetaSemaforo(t) }}</span>
+          </div>
+
+          <p class="tarjeta-curso-riesgo__resumen">
+            <strong>{{ t.porcentaje_alto }}%</strong> en riesgo alto
+            <span class="texto-suave" *ngIf="t.porcentaje_medio > 0"> · {{ t.porcentaje_medio }}% en riesgo medio</span>
+          </p>
+
+          <div class="barra-riesgo" role="img"
+            [attr.aria-label]="t.en_riesgo_alto + ' en riesgo alto, ' + t.en_riesgo_medio + ' medio y ' + t.en_riesgo_bajo + ' bajo, de ' + t.total_estudiantes + ' estudiantes'">
+            <span class="barra-riesgo__tramo barra-riesgo__tramo--alto" [style.width.%]="anchoTramo(t.en_riesgo_alto, t)"></span>
+            <span class="barra-riesgo__tramo barra-riesgo__tramo--medio" [style.width.%]="anchoTramo(t.en_riesgo_medio, t)"></span>
+            <span class="barra-riesgo__tramo barra-riesgo__tramo--bajo" [style.width.%]="anchoTramo(t.en_riesgo_bajo, t)"></span>
+            <span class="barra-riesgo__tramo barra-riesgo__tramo--resto" [style.width.%]="anchoResto(t)"></span>
+          </div>
+
+          <p class="texto-suave">
+            {{ t.en_riesgo_alto }} alto · {{ t.en_riesgo_medio }} medio · {{ t.en_riesgo_bajo }} bajo
+            de {{ t.total_estudiantes }} estudiantes
+          </p>
+
+          <p class="tarjeta-curso-riesgo__pie">Ver alertas →</p>
+        </article>
+      </div>
+
+      <p class="texto-suave nota-barra">
+        La parte gris de la barra son estudiantes sin evaluar o con su caso ya resuelto: las cifras
+        de riesgo alto y medio no incluyen casos resueltos, pero sí aparecen en la lista de alertas.
+      </p>
+    </ng-container>
+
+    <div class="estado-vacio" *ngIf="!cargandoTarjetas && tarjetasCurso.length === 0">
+      <p>No hay datos de riesgo registrados todavía.</p>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="vistaActual === 'historialCorreos'">
+
+    <div class="chips-filtro">
+      <button class="chip-filtro" [class.activo]="filtroEstadoEnvio === ''" (click)="filtroEstadoEnvio = ''; cargarHistorialCorreos()">Todos</button>
+      <button class="chip-filtro" [class.activo]="filtroEstadoEnvio === 'enviado'" (click)="filtroEstadoEnvio = 'enviado'; cargarHistorialCorreos()">Enviados</button>
+      <button class="chip-filtro" [class.activo]="filtroEstadoEnvio === 'fallido'" (click)="filtroEstadoEnvio = 'fallido'; cargarHistorialCorreos()">Fallidos</button>
+    </div>
+    <div class="chips-filtro">
+      <button class="chip-filtro" [class.activo]="filtroTipoDestinatario === ''" (click)="filtroTipoDestinatario = ''; cargarHistorialCorreos()">Todos</button>
+      <button class="chip-filtro" [class.activo]="filtroTipoDestinatario === 'tutor'" (click)="filtroTipoDestinatario = 'tutor'; cargarHistorialCorreos()">Tutor</button>
+      <button class="chip-filtro" [class.activo]="filtroTipoDestinatario === 'dece'" (click)="filtroTipoDestinatario = 'dece'; cargarHistorialCorreos()">DECE</button>
+      <button class="chip-filtro" [class.activo]="filtroTipoDestinatario === 'docente'" (click)="filtroTipoDestinatario = 'docente'; cargarHistorialCorreos()">Docente</button>
+    </div>
+
+    <ion-spinner *ngIf="cargandoCorreos"></ion-spinner>
+
+    <div class="lista-correos" *ngIf="!cargandoCorreos">
+      <div class="fila-correo" *ngFor="let c of correosEnviados">
+        <ion-badge [color]="c.estado_envio === 'enviado' ? 'success' : 'danger'">
+          {{ c.estado_envio === 'enviado' ? 'Enviado' : 'Fallido' }}
+        </ion-badge>
+        <div class="fila-correo__cuerpo">
+          <p><strong>{{ c.apellidos }} {{ c.nombres }}</strong> — {{ c.nombre_curso }} {{ c.nombre_paralelo }}</p>
+          <p class="texto-suave">Para: {{ c.destinatario }} ({{ c.tipo_destinatario === 'tutor' ? 'Tutor' : (c.tipo_destinatario === 'docente' ? 'Docente' : 'DECE') }})</p>
+          <p class="texto-suave" *ngIf="c.detalle_error"><ion-icon name="warning-outline"></ion-icon> {{ c.detalle_error }}</p>
+          <p class="texto-suave">{{ c.fecha_envio | date:'d MMM y, HH:mm' }}</p>
+          <button class="boton-accion boton-accion--ficha" (click)="generarActaRemision(c)"><ion-icon name="document-outline"></ion-icon> Generar acta</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="estado-vacio" *ngIf="!cargandoCorreos && correosEnviados.length === 0">
+      <p>No se han enviado correos de alerta todavía.</p>
+    </div>
+  </ng-container>
+
 </ion-content>

@@ -1,60 +1,94 @@
-<ion-header class="ion-no-border">
-  <ion-toolbar color="primary">
-    <ion-title>Materias de {{ docente.nombre }} {{ docente.apellido }}</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="cerrar()">✕</ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
+<div class="vt">
 
-<ion-content class="ion-padding">
+  <header class="vt__banda">
+    <div class="vt__cab">
+      <span class="vt__avatar">{{ iniciales }}</span>
+      <div>
+        <span class="vt__eyebrow">Asignación de materias</span>
+        <h2 class="vt__titulo">{{ docente.nombre }} {{ docente.apellido }}</h2>
+        <p class="vt__sub">{{ docente.correo }}</p>
+      </div>
+    </div>
 
-  <ion-text color="danger" *ngIf="error">
-    <p>{{ error }}</p>
-  </ion-text>
+    <div class="vt__stats">
+      <div class="vt__stat"><strong>{{ materias.length }}</strong><span>Materias</span></div>
+      <div class="vt__stat" [class.vt__stat--ok]="totalParalelos > 0"><strong>{{ totalParalelos }}</strong><span>Paralelos asignados</span></div>
+      <div class="vt__stat" *ngIf="materiasSinCursos > 0" [class.vt__stat--aviso]="true"><strong>{{ materiasSinCursos }}</strong><span>Sin cursos</span></div>
+    </div>
 
-  <ion-spinner *ngIf="cargando"></ion-spinner>
+    <button type="button" class="vt__cerrar" (click)="cerrar()" aria-label="Cerrar"><ion-icon name="close-outline"></ion-icon></button>
+  </header>
 
-  <ion-list *ngIf="!cargando">
-    <ion-item *ngFor="let materia of materias">
-      <ion-label>
-        <h3>{{ materia.nombre_asignatura }}</h3>
-        <p *ngIf="materia.descripcion">{{ materia.descripcion }}</p>
-      </ion-label>
-      <ion-button
-        slot="end"
-        fill="clear"
-        color="danger"
-        (click)="eliminarMateria(materia)">
-        <ion-icon name="trashOutline"></ion-icon>
-      </ion-button>
-    </ion-item>
+  <div class="vt__cuerpo">
 
-    <p *ngIf="materias.length === 0" class="ion-text-center" style="color: var(--ion-color-medium);">
-      Este docente no tiene materias asignadas todavía.
-    </p>
-  </ion-list>
+    <p class="ui-error" *ngIf="error" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ error }}</p>
 
-  <h3 class="ion-padding-top">Asignar nueva materia</h3>
+    <h3 class="vt__seccion">Materias asignadas <small *ngIf="materias.length > 0">{{ materias.length }}</small></h3>
 
-  <ion-item>
-    <ion-label position="floating">Nombre de la materia</ion-label>
-    <ion-input [(ngModel)]="nuevaMateria" placeholder="Ej: Matemáticas"></ion-input>
-  </ion-item>
+    <div class="ui-esqueleto" *ngIf="cargando && materias.length === 0"><i></i><i></i></div>
 
-  <ion-item>
-    <ion-label position="floating">Descripción (opcional)</ion-label>
-    <ion-input [(ngModel)]="nuevaDescripcion" placeholder="Ej: 3ro Bachillerato"></ion-input>
-  </ion-item>
+    <div class="lista-materias" *ngIf="materias.length > 0">
+      <article class="materia" *ngFor="let materia of materias" [class.materia--sin-cursos]="!materia.total_paralelos">
+        <span class="materia__icono"><ion-icon name="book-outline"></ion-icon></span>
 
-  <ion-button
-    expand="block"
-    class="ion-margin-top"
-    [disabled]="!nuevaMateria.trim() || guardando"
-    (click)="agregarMateria()">
-    <ion-icon name="addOutline" slot="start"></ion-icon>
-    <ion-spinner *ngIf="guardando" name="dots"></ion-spinner>
-    <span *ngIf="!guardando">Asignar materia</span>
-  </ion-button>
+        <div class="materia__cuerpo">
+          <h4>{{ materia.nombre_asignatura }}</h4>
+          <p *ngIf="materia.descripcion">{{ materia.descripcion }}</p>
+          <span class="materia__estado" [class.materia__estado--aviso]="!materia.total_paralelos">
+            <ion-icon [name]="materia.total_paralelos ? 'checkmark-circle-outline' : 'warning-outline'"></ion-icon>
+            {{ materia.total_paralelos ? ('Se dicta en ' + materia.total_paralelos + (materia.total_paralelos === 1 ? ' paralelo' : ' paralelos')) : 'Aún sin cursos: elige dónde se dicta' }}
+          </span>
+        </div>
 
-</ion-content>
+        <div class="materia__acciones">
+          <button type="button" class="ui-btn ui-btn--marino ui-btn--chico" (click)="abrirCursos(materia)" title="Elegir los cursos y paralelos">
+            <ion-icon name="school-outline"></ion-icon> {{ materia.total_paralelos ? 'Cursos' : 'Asignar cursos' }}
+          </button>
+          <button type="button" class="ui-icon-btn ui-icon-btn--peligro" (click)="eliminarMateria(materia)" title="Quitar materia" [attr.aria-label]="'Quitar ' + materia.nombre_asignatura">
+            <ion-icon name="trash-outline"></ion-icon>
+          </button>
+        </div>
+      </article>
+    </div>
+
+    <div class="ui-vacio vacio-materias" *ngIf="!cargando && materias.length === 0">
+      <div class="ui-vacio__icono"><ion-icon name="book-outline"></ion-icon></div>
+      <h3>Aún no dicta ninguna materia</h3>
+      <p>Agrega la primera abajo. Sin materias asignadas, este docente no puede registrar calificaciones ni asistencia.</p>
+    </div>
+
+    <h3 class="vt__seccion seccion-nueva">Agregar una materia</h3>
+
+    <div class="formulario-materia">
+      <label class="ui-campo" *ngIf="opciones.length > 0">
+        <span class="ui-campo__etq">Materia del catálogo</span>
+        <select class="ui-input ui-select" [(ngModel)]="idMateriaElegida" aria-label="Materia del catálogo">
+          <option [ngValue]="null" disabled>Elige una materia…</option>
+          <option *ngFor="let m of opciones" [ngValue]="m.id">{{ m.nombre }}</option>
+        </select>
+      </label>
+
+      <div class="ui-spinner-linea" *ngIf="cargandoCatalogo"><ion-spinner name="dots"></ion-spinner> Cargando materias…</div>
+
+      <div class="sin-opciones" *ngIf="!cargandoCatalogo && opciones.length === 0 && !error">
+        <ion-icon name="library-outline"></ion-icon>
+        <div>
+          <strong>{{ catalogo.length === 0 ? 'El catálogo de materias está vacío' : 'Este docente ya tiene todas las materias del catálogo' }}</strong>
+          <span>Las materias se administran en Catálogos &rsaquo; Materias. Solo se pueden asignar las que estén ahí y activas.</span>
+        </div>
+        <button type="button" class="ui-btn ui-btn--suave ui-btn--chico" (click)="irACatalogos()">Ir a Catálogos</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="vt__pie">
+    <span class="vt__pie-nota">Un docente puede dictar en varios cursos y paralelos; los eliges al agregar.</span>
+    <div class="botones-pie">
+      <button type="button" class="ui-btn ui-btn--suave" (click)="cerrar()">Listo</button>
+      <button type="button" class="ui-btn ui-btn--oro" [disabled]="idMateriaElegida === null || guardando" (click)="agregarMateria()">
+        <ion-spinner *ngIf="guardando" name="dots"></ion-spinner>
+        <ng-container *ngIf="!guardando"><ion-icon name="add-outline"></ion-icon> Agregar materia</ng-container>
+      </button>
+    </div>
+  </footer>
+</div>

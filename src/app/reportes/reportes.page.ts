@@ -11,15 +11,13 @@ import {
   IonIcon,
   IonItem,
   IonLabel,
-  IonSelect,
-  IonSelectOption,
   IonInput,
   IonSpinner,
   IonText,
   IonBadge,
   IonSegment,
-  IonSegmentButton
-} from '@ionic/angular/standalone';
+  IonSegmentButton,
+  IonMenuButton, IonCard, IonCardContent } from '@ionic/angular/standalone';
 import {
   ReportesService,
   ReporteRendimiento,
@@ -31,10 +29,11 @@ import {
 } from '../servicios/reportes';
 import { EstudiantesService, Curso, Paralelo } from '../servicios/estudiantes';
 import { AsistenciaService, MateriaDisponible } from '../servicios/asistencia';
-import { GeneralService } from '../servicios/general';
+import { ActivatedRoute } from '@angular/router';
 import { addIcons } from 'ionicons';
+
+import { InformeJuntaComponent } from '../componentes/informe-junta/informe-junta.component';
 import {
-  arrowBackOutline,
   documentTextOutline,
   downloadOutline,
   statsChartOutline,
@@ -46,8 +45,7 @@ import {
   templateUrl: './reportes.page.html',
   styleUrls: ['./reportes.page.scss'],
   standalone: true,
-  imports: [
-    CommonModule,
+  imports: [IonCardContent, IonCard,  IonMenuButton,CommonModule,
     FormsModule,
     IonContent,
     IonHeader,
@@ -58,14 +56,13 @@ import {
     IonIcon,
     IonItem,
     IonLabel,
-    IonSelect,
-    IonSelectOption,
     IonInput,
     IonSpinner,
     IonText,
     IonBadge,
     IonSegment,
-    IonSegmentButton
+    IonSegmentButton,
+    InformeJuntaComponent
   ]
 })
 export class ReportesPage implements OnInit {
@@ -83,7 +80,6 @@ export class ReportesPage implements OnInit {
   fechaInicio: string = '';
   fechaFin: string = '';
 
-  // resultados de la vista ejecutiva
   rendimiento: ReporteRendimiento | null = null;
   asistencia: ReporteAsistencia | null = null;
   distribucionRiesgo: DistribucionRiesgo | null = null;
@@ -97,19 +93,22 @@ export class ReportesPage implements OnInit {
   exportandoExcel = false;
   error = '';
 
-  private baseArchivos: string;
+  readonly tituloPagina = 'Reportes para junta';
+  readonly descripcionPagina = 'Reportes de toda la institución: rendimiento, asistencia y riesgo de cualquier curso o paralelo.';
+  readonly tituloHistorial = 'Historial de reportes generados';
 
   constructor(
     private reportesService: ReportesService,
     private estudiantesService: EstudiantesService,
     private asistenciaService: AsistenciaService,
-    private general: GeneralService
+    private route: ActivatedRoute
   ) {
-    addIcons({ arrowBackOutline, documentTextOutline, downloadOutline, statsChartOutline, timeOutline });
-    this.baseArchivos = this.general.URLSERV.replace(/api\/?$/, '');
+    addIcons({ documentTextOutline, downloadOutline, statsChartOutline, timeOutline });
   }
 
   ngOnInit() {
+    const tipo = this.route.snapshot.queryParamMap.get('tipo');
+    if (tipo === 'rendimiento' || tipo === 'asistencia' || tipo === 'riesgo') this.tipo = tipo;
     this.cargarCatalogos();
     this.cargarHistorial();
   }
@@ -127,11 +126,27 @@ export class ReportesPage implements OnInit {
         this.cargandoCatalogos = false;
       }
     });
+  }
 
-    this.asistenciaService.obtenerMateriasDisponibles().subscribe({
-      next: (resp) => this.materias = resp,
+  private cargarMaterias() {
+    this.materias = [];
+    if (!this.idCurso || !this.idParalelo) {
+      this.idAsignatura = null;
+      return;
+    }
+    this.asistenciaService.obtenerMateriasDisponibles(this.idCurso, this.idParalelo).subscribe({
+      next: (resp) => {
+        this.materias = resp;
+        if (!resp.some(m => m.id_asignatura === this.idAsignatura)) this.idAsignatura = null;
+      },
       error: (err) => console.error('Error al cargar materias:', err)
     });
+  }
+
+  seleccionarParalelo(idParalelo: number) {
+    this.idParalelo = idParalelo;
+    this.limpiarResultados();
+    this.cargarMaterias();
   }
 
   cargarHistorial() {
@@ -145,6 +160,7 @@ export class ReportesPage implements OnInit {
     this.idParalelo = null;
     this.paralelos = [];
     this.limpiarResultados();
+    this.cargarMaterias();
 
     if (!this.idCurso) return;
 
@@ -163,7 +179,7 @@ export class ReportesPage implements OnInit {
   }
 
   puedeGenerar(): boolean {
-    if (this.tipo === 'riesgo') return true; // curso/paralelo son opcionales ahí
+    if (this.tipo === 'riesgo') return true;
     return !!(this.idCurso && this.idParalelo);
   }
 
@@ -207,24 +223,6 @@ export class ReportesPage implements OnInit {
         },
         error: (err) => this.manejarError(err)
       });
-    } else {
-      // general: pedimos las 3 vistas para mostrarlas juntas
-      this.reportesService.verRendimiento(filtros).subscribe({
-        next: (r) => {
-          this.rendimiento = r;
-          this.reportesService.verAsistencia(filtros).subscribe({
-            next: (a) => {
-              this.asistencia = a;
-              this.reportesService.verRiesgoDistribucion(filtros).subscribe({
-                next: (d) => { this.distribucionRiesgo = d; this.cargandoVista = false; },
-                error: (err) => this.manejarError(err)
-              });
-            },
-            error: (err) => this.manejarError(err)
-          });
-        },
-        error: (err) => this.manejarError(err)
-      });
     }
   }
 
@@ -253,16 +251,41 @@ export class ReportesPage implements OnInit {
         this.exportandoExcel = false;
         this.cargarHistorial();
       },
-      error: (err) => {
+      error: async (err) => {
         console.error('Error al exportar:', err);
         this.exportandoPdf = false;
         this.exportandoExcel = false;
+        this.error = await this.mensajeDeError(err, 'No se pudo exportar el reporte.');
       }
     });
   }
 
-  urlArchivo(rutaRelativa: string): string {
-    return `${this.baseArchivos}${rutaRelativa.replace(/^\//, '')}`;
+  descargarDelHistorial(h: { id_reporte: number; ruta_archivo: string }) {
+    this.error = '';
+
+    this.reportesService.descargarArchivoHistorial(h.id_reporte).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (h.ruta_archivo || '').split('/').pop() || `reporte_${h.id_reporte}`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+      },
+      error: async (err) => {
+        console.error('Error al descargar el reporte:', err);
+        this.error = await this.mensajeDeError(err, 'No se pudo descargar el reporte.');
+      }
+    });
+  }
+
+  private async mensajeDeError(err: any, porDefecto: string): Promise<string> {
+    try {
+      const cuerpo = err?.error instanceof Blob ? JSON.parse(await err.error.text()) : err?.error;
+      return cuerpo?.message || porDefecto;
+    } catch {
+      return porDefecto;
+    }
   }
 
   colorAusentismo(porcentaje: number | null): string {
@@ -270,10 +293,6 @@ export class ReportesPage implements OnInit {
     if (porcentaje >= 25) return 'danger';
     if (porcentaje >= 10) return 'warning';
     return 'success';
-  }
-
-  volver() {
-    window.history.back();
   }
 
 }

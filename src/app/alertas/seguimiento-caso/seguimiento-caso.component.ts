@@ -14,15 +14,21 @@ import {
   IonSelect,
   IonSelectOption,
   IonTextarea,
+  IonInput,
   IonIcon,
   IonText,
   IonSpinner,
   IonBadge,
-  ModalController
+  ModalController,
+  ToastController,
+  AlertController
 } from '@ionic/angular/standalone';
 import { AlertaRiesgo } from '../../servicios/alertas';
-import { SeguimientoService, RespuestaCaso, AccionAlerta } from '../../servicios/seguimiento';
+import { SeguimientoService, RespuestaCaso, AccionAlerta, TIPOS_ACCION, TipoAccion, RESULTADOS_ESTUDIANTE, ResultadoEstudiante, botonesResultado, esResultadoEstudiante, etiquetaResultado, colorResultado } from '../../servicios/seguimiento';
+import { DocentesService, Docente } from '../../servicios/docentes';
 import { GeneralService } from '../../servicios/general';
+import { AuthService } from '../../servicios/auth';
+import { aplicarSugerencia, textoSugerencia } from './plan-sugerido';
 import { addIcons } from 'ionicons';
 import {
   attachOutline,
@@ -51,6 +57,7 @@ import {
     IonSelect,
     IonSelectOption,
     IonTextarea,
+    IonInput,
     IonIcon,
     IonText,
     IonSpinner,
@@ -64,15 +71,26 @@ export class SeguimientoCasoComponent implements OnInit {
   caso: RespuestaCaso['caso'] = null;
   acciones: AccionAlerta[] = [];
 
-  // Formulario: iniciar caso
   planInicial = '';
 
-  // Formulario: nueva acción
-  tipoAccion: 'llamada' | 'reunion' | 'acuerdo' | 'observacion' | 'otro' = 'observacion';
+  tiposAccion = TIPOS_ACCION;
+  resultadosEstudiante = RESULTADOS_ESTUDIANTE;
+  resultadoAccion: ResultadoEstudiante | null = null;
+  etiquetaResultado = etiquetaResultado;
+  colorResultado = colorResultado;
+
+  tipoAccion: TipoAccion = 'otro';
   observacionesAccion = '';
   archivoSeleccionado: File | null = null;
 
-  // Formulario: cerrar caso
+  mostrarFormularioPlan = false;
+  docentesDisponibles: Docente[] = [];
+  planResponsable: number | null = null;
+  planTipoAccion: TipoAccion = 'tutoria_academica';
+  planFechaLimite = '';
+  planObservaciones = '';
+  sugerenciaPlan = '';
+
   mostrarFormularioCierre = false;
   resultadoCierre = '';
   observacionesCierre = '';
@@ -85,17 +103,23 @@ export class SeguimientoCasoComponent implements OnInit {
 
   constructor(
     private seguimientoService: SeguimientoService,
+    private docentesService: DocentesService,
     private general: GeneralService,
-    private modalCtrl: ModalController
+    private modalCtrl: ModalController,
+    private authService: AuthService,
+    private toastCtrl: ToastController,
+    private alertCtrl: AlertController
   ) {
     addIcons({ attachOutline, addCircleOutline, lockClosedOutline, documentAttachOutline });
-    // El backend guarda "adjunto" como ruta relativa (/uploads/...);
-    // aquí armamos la URL completa quitando el sufijo "api/" del backend.
     this.baseArchivos = this.general.URLSERV.replace(/api\/?$/, '');
   }
 
   ngOnInit() {
     this.cargarCaso();
+    this.docentesService.obtenerDocentes({ estado: 'activo' }).subscribe({
+      next: (docentes) => (this.docentesDisponibles = docentes),
+      error: (err) => console.error('No se pudo cargar la lista de docentes:', err)
+    });
   }
 
   cargarCaso() {
@@ -116,8 +140,21 @@ export class SeguimientoCasoComponent implements OnInit {
     });
   }
 
+  private async avisar(message: string, color: 'success' | 'warning' | 'danger' | 'medium' = 'success') {
+    const toast = await this.toastCtrl.create({ message, duration: 2200, color });
+    await toast.present();
+  }
+
+  esSugerenciaSistema(accion: AccionAlerta): boolean {
+    return !!accion.trimestre_origen;
+  }
+
   urlAdjunto(rutaRelativa: string): string {
     return `${this.baseArchivos}${rutaRelativa.replace(/^\//, '')}`;
+  }
+
+  etiquetaTipo(valor: TipoAccion): string {
+    return this.tiposAccion.find(t => t.value === valor)?.label || valor;
   }
 
   iniciarCaso() {
@@ -128,6 +165,8 @@ export class SeguimientoCasoComponent implements OnInit {
       next: () => {
         this.guardando = false;
         this.planInicial = '';
+        this.alerta.estado = 'en seguimiento' as any;
+        void this.avisar('Seguimiento del caso iniciado.');
         this.cargarCaso();
       },
       error: (err) => {
@@ -148,6 +187,10 @@ export class SeguimientoCasoComponent implements OnInit {
       this.error = 'Escribe una observación para registrar la acción.';
       return;
     }
+    if (!this.resultadoAccion) {
+      this.error = 'Indica cómo respondió el estudiante: mejoró, se mantuvo o empeoró.';
+      return;
+    }
 
     this.guardando = true;
     this.error = '';
@@ -156,12 +199,15 @@ export class SeguimientoCasoComponent implements OnInit {
       this.alerta.id_alerta,
       this.tipoAccion,
       this.observacionesAccion.trim(),
-      this.archivoSeleccionado
+      this.archivoSeleccionado,
+      this.resultadoAccion
     ).subscribe({
       next: () => {
         this.guardando = false;
         this.observacionesAccion = '';
+        this.resultadoAccion = null;
         this.archivoSeleccionado = null;
+        void this.avisar('Acción registrada en el caso.');
         this.cargarCaso();
       },
       error: (err) => {
@@ -176,11 +222,140 @@ export class SeguimientoCasoComponent implements OnInit {
     this.mostrarFormularioCierre = !this.mostrarFormularioCierre;
   }
 
-  cerrarCaso() {
+  toggleFormularioPlan() {
+    this.mostrarFormularioPlan = !this.mostrarFormularioPlan;
+    if (this.mostrarFormularioPlan) this.llenarConSugerencia();
+  }
+
+  private llenarConSugerencia() {
+    const resultado = aplicarSugerencia(
+      { planResponsable: this.planResponsable, planTipoAccion: this.planTipoAccion, planFechaLimite: this.planFechaLimite, planObservaciones: this.planObservaciones },
+      this.alerta.accion_sugerida,
+      this.tiposAccion.map((t) => t.value),
+      this.docentesDisponibles.map((d) => d.id_usuario).filter((id): id is number => typeof id === 'number'),
+    );
+    if (!resultado.aplicada) return;
+    this.planResponsable = resultado.borrador.planResponsable;
+    this.planTipoAccion = resultado.borrador.planTipoAccion as TipoAccion;
+    this.planFechaLimite = resultado.borrador.planFechaLimite;
+    this.planObservaciones = resultado.borrador.planObservaciones;
+    this.sugerenciaPlan = this.alerta.accion_sugerida
+      ? textoSugerencia(this.alerta.accion_sugerida, this.alerta.protocolo_etiqueta, resultado.responsableAplicado)
+      : '';
+  }
+
+  asignarPlanAccion() {
+    if (!this.planResponsable || !this.planTipoAccion || !this.planFechaLimite) {
+      this.error = 'Responsable, tipo de intervención y fecha límite son obligatorios.';
+      return;
+    }
+
+    this.guardando = true;
+    this.error = '';
+
+    this.seguimientoService.asignarPlanAccion(
+      this.alerta.id_alerta,
+      this.planResponsable,
+      this.planTipoAccion,
+      this.planFechaLimite,
+      this.planObservaciones.trim() || undefined
+    ).subscribe({
+      next: () => {
+        this.guardando = false;
+        this.mostrarFormularioPlan = false;
+        this.planResponsable = null;
+        this.planFechaLimite = '';
+        this.planObservaciones = '';
+        this.sugerenciaPlan = '';
+        void this.avisar('Plan de acción asignado.');
+        this.cargarCaso();
+      },
+      error: (err) => {
+        console.error('Error al asignar el plan de acción:', err);
+        this.error = err.error?.message || 'No se pudo asignar el plan de acción.';
+        this.guardando = false;
+      }
+    });
+  }
+
+  puedeDecidir(accion: AccionAlerta): boolean {
+    return accion.estado_accion === 'sugerida'
+      && (this.authService.obtenerRol() === 'director' || accion.id_responsable === this.authService.obtenerIdUsuario());
+  }
+
+  textoEstado(accion: AccionAlerta): string {
+    const mapa: Record<string, string> = { pendiente: 'Pendiente', vencida: 'Vencida', sugerida: 'Sugerida', descartada: 'Descartada', completada: 'Completada' };
+    return mapa[accion.estado_accion] || '';
+  }
+
+  colorEstado(accion: AccionAlerta): string {
+    const mapa: Record<string, string> = { pendiente: 'warning', vencida: 'danger', sugerida: 'tertiary', descartada: 'medium', completada: 'success' };
+    return mapa[accion.estado_accion] || 'medium';
+  }
+
+  decidirSugerencia(accion: AccionAlerta, decision: 'aceptar' | 'descartar') {
+    this.guardando = true;
+    this.error = '';
+    this.seguimientoService.decidirSugerencia(accion.id_accion, decision).subscribe({
+      next: () => {
+        this.guardando = false;
+        void this.avisar(decision === 'aceptar' ? 'Sugerencia aceptada: quedó como pendiente.' : 'Sugerencia descartada.', decision === 'aceptar' ? 'success' : 'medium');
+        this.cargarCaso();
+      },
+      error: (err) => {
+        console.error('Error al decidir la sugerencia:', err);
+        this.error = err.error?.message || 'No se pudo guardar la decisión sobre la sugerencia.';
+        this.guardando = false;
+      }
+    });
+  }
+
+  async completarAccion(accion: AccionAlerta) {
+    const dialogo = await this.alertCtrl.create({
+      header: 'Completar acción',
+      message: 'Describe lo realizado y elige cómo respondió el estudiante después de la intervención.',
+      inputs: [{ name: 'resultado', type: 'textarea', placeholder: 'Ej.: el estudiante asistió a 3 sesiones de refuerzo' }],
+      buttons: botonesResultado(),
+      cssClass: 'dialogo-resultado',
+    });
+    await dialogo.present();
+    const { role, data } = await dialogo.onDidDismiss();
+    if (!esResultadoEstudiante(role)) return;
+    const resultado = String(data?.values?.resultado || '').trim();
+    if (resultado.length < 3) {
+      this.error = 'Escribe el resultado de la acción para marcarla como completada.';
+      return;
+    }
+
+    this.guardando = true;
+    this.error = '';
+
+    this.seguimientoService.completarAccion(accion.id_accion, resultado, role).subscribe({
+      next: () => {
+        this.guardando = false;
+        void this.avisar('Acción marcada como completada.');
+        this.cargarCaso();
+      },
+      error: (err) => {
+        console.error('Error al completar la acción:', err);
+        this.error = err.error?.message || 'No se pudo marcar la acción como completada.';
+        this.guardando = false;
+      }
+    });
+  }
+
+  async cerrarCaso() {
     if (!this.resultadoCierre.trim()) {
       this.error = 'El resultado es obligatorio para cerrar el caso.';
       return;
     }
+    const confirmacion = await this.alertCtrl.create({
+      header: 'Cerrar caso',
+      message: 'El caso quedará como resuelto y las sugerencias sin revisar se descartarán. ¿Continuar?',
+      buttons: [{ text: 'Cancelar', role: 'cancel' }, { text: 'Cerrar caso', role: 'confirm' }],
+    });
+    await confirmacion.present();
+    if ((await confirmacion.onDidDismiss()).role !== 'confirm') return;
 
     this.guardando = true;
     this.error = '';
@@ -193,6 +368,8 @@ export class SeguimientoCasoComponent implements OnInit {
       next: () => {
         this.guardando = false;
         this.mostrarFormularioCierre = false;
+        this.alerta.estado = 'resuelta' as any;
+        void this.avisar('Caso cerrado.');
         this.cargarCaso();
       },
       error: (err) => {
@@ -204,7 +381,6 @@ export class SeguimientoCasoComponent implements OnInit {
   }
 
   cerrarModal() {
-    // Avisamos al padre que puede haber cambiado el estado de la alerta
     this.modalCtrl.dismiss({ actualizado: true });
   }
 

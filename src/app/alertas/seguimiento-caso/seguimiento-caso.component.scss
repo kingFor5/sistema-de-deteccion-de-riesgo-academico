@@ -1,4 +1,62 @@
+
+ion-toolbar {
+  --background: var(--app-navy);
+  --color: #FFFFFF;
+}
+
+ion-content {
+  --background: var(--app-bg);
+}
+
 ion-item {
-  --border-radius: 8px;
-  margin-bottom: 6px;
+  --border-radius: 10px;
+  --background: var(--app-surface);
+  margin-bottom: 8px;
+}
+
+ion-card {
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-card-shadow);
+}
+
+ion-button {
+  --border-radius: 10px;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.etiqueta-grupo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--app-text-secundario);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0.75rem 0 0.4rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.chip {
+  border: 1.5px solid #E2E8F0;
+  background: #fff;
+  color: var(--app-text-principal);
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover { border-color: var(--app-navy-tint); }
+
+  &.activo {
+    background: var(--app-navy);
+    border-color: var(--app-navy);
+    color: #fff;
+  }
 }

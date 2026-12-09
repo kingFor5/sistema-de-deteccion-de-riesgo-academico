@@ -1,0 +1,93 @@
+<section class="junta">
+
+  <header class="junta__cab">
+    <span class="junta__sello"><ion-icon name="ribbon-outline"></ion-icon></span>
+    <div>
+      <span class="junta__eyebrow">Junta de curso</span>
+      <h2 class="junta__titulo">Informe para la junta</h2>
+      <p class="junta__sub">Genera el documento en Word con el resumen de notas, asistencia y riesgo de los estudiantes, y envíalo por correo a los docentes.</p>
+    </div>
+  </header>
+
+  <div class="junta__cuerpo">
+
+    <div class="junta__grupo">
+      <span class="ui-paso__etq">Trimestre</span>
+      <div class="ui-opciones" role="group" aria-label="Trimestre">
+        <button type="button" class="ui-opcion" [class.is-activo]="parcial === ''" (click)="elegirParcial('')">Todos</button>
+        <button type="button" class="ui-opcion" [class.is-activo]="parcial === '1'" (click)="elegirParcial('1')">Trimestre 1</button>
+        <button type="button" class="ui-opcion" [class.is-activo]="parcial === '2'" (click)="elegirParcial('2')">Trimestre 2</button>
+        <button type="button" class="ui-opcion" [class.is-activo]="parcial === '3'" (click)="elegirParcial('3')">Trimestre 3</button>
+      </div>
+    </div>
+
+    <div class="junta__grupo">
+      <span class="ui-paso__etq">Curso</span>
+      <div class="ui-opciones" role="group" aria-label="Curso">
+        <button type="button" class="ui-opcion" [class.is-activo]="idCurso === null" (click)="elegirCurso(null)">Todos los cursos</button>
+        <button type="button" *ngFor="let c of cursos" class="ui-opcion" [class.is-activo]="idCurso === c.id_curso" (click)="elegirCurso(c.id_curso)">{{ c.nombre_curso }}</button>
+      </div>
+    </div>
+
+    <div class="junta__grupo" *ngIf="idCurso">
+      <span class="ui-paso__etq">Paralelo</span>
+      <div class="ui-opciones" role="group" aria-label="Paralelo">
+        <button type="button" class="ui-opcion" [class.is-activo]="idParalelo === null" (click)="elegirParalelo(null)">Todos</button>
+        <button type="button" *ngFor="let p of paralelos" class="ui-opcion" [class.is-activo]="idParalelo === p.id_paralelo" (click)="elegirParalelo(p.id_paralelo)">{{ p.nombre_paralelo }}</button>
+      </div>
+    </div>
+
+    <div class="junta__fila">
+      <label class="ui-campo">
+        <span class="ui-campo__etq">Fecha de la junta (opcional)</span>
+        <input type="date" class="ui-input" [(ngModel)]="fechaJunta" />
+      </label>
+      <label class="ui-campo junta__mensaje">
+        <span class="ui-campo__etq">Mensaje para los docentes (opcional) <small>{{ mensaje.length }}/{{ MAX_MENSAJE }}</small></span>
+        <textarea class="ui-input" rows="2" [maxlength]="MAX_MENSAJE" [(ngModel)]="mensaje"
+                  placeholder="Ej.: Revisen los casos señalados antes de la reunión."></textarea>
+      </label>
+    </div>
+
+    <div class="destinatarios" [class.sin-docentes]="!cargandoDestinatarios && docentes.length === 0">
+      <button type="button" class="destinatarios__cab" (click)="verLista = !verLista" [attr.aria-expanded]="verLista" [disabled]="docentes.length === 0">
+        <ion-icon name="people-outline"></ion-icon>
+        <span class="destinatarios__texto">
+          <ng-container *ngIf="cargandoDestinatarios">Consultando docentes…</ng-container>
+          <ng-container *ngIf="!cargandoDestinatarios && docentes.length > 0">
+            Se enviará a <strong>{{ docentes.length }} docente{{ docentes.length === 1 ? '' : 's' }}</strong> · {{ nombreAlcance }}
+          </ng-container>
+          <ng-container *ngIf="!cargandoDestinatarios && docentes.length === 0">
+            No hay docentes con correo para este alcance. Puedes descargar el informe, pero no enviarlo.
+          </ng-container>
+        </span>
+        <ion-icon name="chevron-down-outline" class="destinatarios__flecha" [class.abierta]="verLista" *ngIf="docentes.length > 0"></ion-icon>
+      </button>
+
+      <ul class="destinatarios__lista" *ngIf="verLista && docentes.length > 0">
+        <li *ngFor="let d of docentes"><strong>{{ d.apellido }} {{ d.nombre }}</strong><span>{{ d.correo }}</span></li>
+      </ul>
+    </div>
+
+    <p class="ui-error" *ngIf="error" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ error }}</p>
+
+    <div class="junta__ok" *ngIf="resultado" role="status">
+      <ion-icon name="checkmark-circle-outline"></ion-icon>
+      <div>
+        <strong>{{ resultado.texto }}</strong>
+        <span *ngIf="resultado.fallidos.length">No se pudo enviar a: {{ resultado.fallidos.join(', ') }}</span>
+      </div>
+    </div>
+
+    <div class="junta__acciones">
+      <button type="button" class="ui-btn ui-btn--suave" [disabled]="descargando || enviando" (click)="descargar()">
+        <ion-spinner *ngIf="descargando" name="dots"></ion-spinner>
+        <ng-container *ngIf="!descargando"><ion-icon name="download-outline"></ion-icon> Descargar Word</ng-container>
+      </button>
+      <button type="button" class="ui-btn ui-btn--oro" [disabled]="enviando || descargando || docentes.length === 0" (click)="confirmarEnvio()">
+        <ion-spinner *ngIf="enviando" name="dots"></ion-spinner>
+        <ng-container *ngIf="!enviando"><ion-icon name="mail-outline"></ion-icon> Enviar a los docentes</ng-container>
+      </button>
+    </div>
+  </div>
+</section>

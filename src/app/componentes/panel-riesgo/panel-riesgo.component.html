@@ -1,12 +1,8 @@
-<p>
-  panel-riesgo works!
-</p>
 <ion-spinner *ngIf="cargando" class="ion-margin"></ion-spinner>
 <ion-text color="danger" *ngIf="error"><p>{{ error }}</p></ion-text>
 
 <ng-container *ngIf="!cargando">
 
-  <!-- ============ CAPA 1: KPIs (clicables, filtran la tabla) ============ -->
   <div class="kpi-fila">
     <div class="kpi-card kpi-total" (click)="limpiarFiltros()">
       <span class="kpi-numero">{{ totalEstudiantesRiesgo }}</span>
@@ -29,39 +25,38 @@
     </div>
   </div>
 
-  <!-- ============ Filtros superiores ============ -->
-  <div class="filtros-fila">
-    <ion-item lines="none" class="filtro-item">
-      <ion-select label="Curso" [(ngModel)]="filtroCurso" (ionChange)="onCambioCurso()" placeholder="Todos">
-        <ion-select-option value="">Todos los cursos</ion-select-option>
-        <ion-select-option *ngFor="let c of cursos" [value]="c.nombre_curso">{{ c.nombre_curso }}</ion-select-option>
-      </ion-select>
-    </ion-item>
+  <p class="etiqueta-filtro">Curso</p>
+  <div class="chips-filtro">
+    <button class="chip-filtro" [class.activo]="filtroCurso === ''" (click)="filtroCurso = ''; onCambioCurso()">Todos</button>
+    <button *ngFor="let c of cursos" class="chip-filtro" [class.activo]="filtroCurso === c.nombre_curso" (click)="filtroCurso = c.nombre_curso; onCambioCurso()">
+      {{ c.nombre_curso }}
+    </button>
+  </div>
 
-    <ion-item lines="none" class="filtro-item">
-      <ion-select label="Estado" [(ngModel)]="filtroEstado" (ionChange)="onCambioEstado()" placeholder="Todos">
-        <ion-select-option value="">Todos los estados</ion-select-option>
-        <ion-select-option value="nueva">Nueva</ion-select-option>
-        <ion-select-option value="en seguimiento">En seguimiento</ion-select-option>
-        <ion-select-option value="resuelta">Resuelta</ion-select-option>
-      </ion-select>
-    </ion-item>
+  <p class="etiqueta-filtro">Estado</p>
+  <div class="chips-filtro">
+    <button class="chip-filtro" [class.activo]="filtroEstado === ''" (click)="filtroEstado = ''; onCambioEstado()">Todos</button>
+    <button class="chip-filtro" [class.activo]="filtroEstado === 'nueva'" (click)="filtroEstado = 'nueva'; onCambioEstado()">Nueva</button>
+    <button class="chip-filtro" [class.activo]="filtroEstado === 'en seguimiento'" (click)="filtroEstado = 'en seguimiento'; onCambioEstado()">En seguimiento</button>
+    <button class="chip-filtro" [class.activo]="filtroEstado === 'resuelta'" (click)="filtroEstado = 'resuelta'; onCambioEstado()">Resuelta</button>
 
     <ion-button fill="clear" size="small" (click)="limpiarFiltros()" *ngIf="filtroNivel || filtroEstado">
       Limpiar filtros ✕
     </ion-button>
   </div>
 
-  <!-- ============ CAPA 2: gráfico único, interactivo ============ -->
   <div class="grafico-contenedor" *ngIf="totalEstudiantesRiesgo > 0">
     <canvas #donaRiesgo></canvas>
+    <div class="dona-centro">
+      <span class="dona-centro__numero">{{ totalEstudiantesRiesgo }}</span>
+      <span class="dona-centro__etiqueta">Total</span>
+    </div>
   </div>
 
   <p *ngIf="totalEstudiantesRiesgo === 0" class="ion-text-center sin-datos">
     No hay estudiantes en seguimiento por riesgo académico actualmente. 🎉
   </p>
 
-  <!-- ============ CAPA 3: tabla operativa ============ -->
   <ion-list *ngIf="alertasFiltradas.length > 0" class="tabla-operativa">
     <ion-item *ngFor="let a of alertasFiltradas" lines="full">
       <div class="indicador" [class]="'indicador-' + a.nivel_riesgo" slot="start"></div>
@@ -71,9 +66,9 @@
         <p>{{ a.nombre_curso }} - {{ a.nombre_paralelo }} · {{ a.estado }}</p>
       </ion-label>
 
-      <ion-badge slot="end" [color]="colorNivel(a.nivel_riesgo)">
-        {{ (a.probabilidad * 100).toFixed(0) }}%
-      </ion-badge>
+      <span class="chip-riesgo" [ngClass]="'chip-riesgo--' + a.nivel_riesgo" slot="end">
+        {{ a.nivel_riesgo === 'alto' ? 'Alto' : a.nivel_riesgo === 'medio' ? 'Medio' : 'Bajo' }}
+      </span>
 
       <ion-button fill="clear" size="small" slot="end" (click)="verExplicabilidad(a)" title="Ver por qué">
         <ion-icon name="information-circle-outline"></ion-icon>

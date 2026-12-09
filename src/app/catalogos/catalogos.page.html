@@ -1,0 +1,71 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Catálogos</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="contenedor">
+
+    <p class="intro">
+      Administra las listas desplegables del sistema. Una opción <strong>desactivada</strong> deja de
+      ofrecerse en los formularios, pero los docentes que ya la tienen la conservan.
+    </p>
+
+    <ion-segment [value]="tipo" (ionChange)="cambiarTipo($event.detail.value)">
+      <ion-segment-button *ngFor="let p of pestanas" [value]="p.clave">
+        <ion-label>{{ p.etiqueta }}</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+
+    <p class="descripcion">{{ pestana.descripcion }}</p>
+
+    <div class="barra">
+      <ion-input
+        class="buscador" fill="outline" placeholder="Buscar…" aria-label="Buscar"
+        [(ngModel)]="filtro"></ion-input>
+      <ion-button (click)="agregar()">
+        <ion-icon name="add-outline" slot="start"></ion-icon>
+        Agregar
+      </ion-button>
+    </div>
+
+    <div class="alerta-error" *ngIf="error" role="alert">{{ error }}</div>
+    <ion-spinner *ngIf="cargando" name="dots"></ion-spinner>
+
+    <p class="resumen" *ngIf="!cargando && !error">
+      {{ items.length }} opciones · {{ totalActivos }} activas
+    </p>
+
+    <p class="vacio" *ngIf="!cargando && !error && itemsFiltrados.length === 0">
+      {{ filtro ? 'Ninguna opción coincide con la búsqueda.' : 'Todavía no hay opciones. Usa "Agregar" para crear la primera.' }}
+    </p>
+
+    <div class="fila" *ngFor="let i of itemsFiltrados" [class.fila--inactiva]="!i.activo">
+      <div class="fila__texto">
+        <strong>{{ i.nombre }}</strong>
+        <span class="fila__meta">
+          {{ i.en_uso === 0 ? 'Sin uso' : (i.en_uso === 1 ? '1 docente' : i.en_uso + ' docentes') }}
+        </span>
+      </div>
+
+      <ion-badge [color]="i.activo ? 'success' : 'medium'">{{ i.activo ? 'Activo' : 'Inactivo' }}</ion-badge>
+
+      <div class="fila__acciones">
+        <ion-button size="small" fill="clear" (click)="renombrar(i)">Editar</ion-button>
+        <ion-button size="small" fill="clear" [color]="i.activo ? 'warning' : 'success'" (click)="alternarActivo(i)">
+          {{ i.activo ? 'Desactivar' : 'Activar' }}
+        </ion-button>
+        <ion-button size="small" fill="clear" color="danger" [disabled]="i.en_uso > 0"
+          [title]="i.en_uso > 0 ? ('Está en uso: ' + (pestana.fem ? 'desactívala en lugar de eliminarla' : 'desactívalo en lugar de eliminarlo')) : 'Eliminar'"
+          (click)="eliminar(i)">
+          Eliminar
+        </ion-button>
+      </div>
+    </div>
+
+  </div>
+</ion-content>

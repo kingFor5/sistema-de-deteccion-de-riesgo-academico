@@ -15,22 +15,12 @@ export interface EstudianteRoster {
   nombres: string;
   apellidos: string;
   cedula: string;
-  estado: 'asistió' | 'faltó' | 'justificado' | null;
+  estado: 'asistio' | 'falto' | 'justificado' | 'atraso' | null;
 }
 
 export interface RegistroAsistencia {
   id_estudiante: number;
-  estado: 'asistió' | 'faltó' | 'justificado';
-}
-
-export interface IndicadorEstudiante {
-  id_estudiante: number;
-  total_sesiones: number;
-  asistio: number;
-  falto: number;
-  justificado: number;
-  porcentaje_asistencia: number | null;
-  porcentaje_ausentismo: number | null;
+  estado: 'asistio' | 'falto' | 'justificado' | 'atraso';
 }
 
 export interface IndicadorCursoEstudiante {
@@ -41,6 +31,7 @@ export interface IndicadorCursoEstudiante {
   asistio: number;
   falto: number;
   justificado: number;
+  atraso: number;
   porcentaje_asistencia: number | null;
   porcentaje_ausentismo: number | null;
 }
@@ -64,8 +55,11 @@ export class AsistenciaService {
     this.apiUrl = this.general.URLSERV + 'asistencia';
   }
 
-  obtenerMateriasDisponibles(): Observable<MateriaDisponible[]> {
-    return this.http.get<MateriaDisponible[]>(`${this.apiUrl}/materias-disponibles`);
+  obtenerMateriasDisponibles(idCurso?: number | null, idParalelo?: number | null): Observable<MateriaDisponible[]> {
+    const params: Record<string, string> = {};
+    if (idCurso) params['id_curso'] = String(idCurso);
+    if (idParalelo) params['id_paralelo'] = String(idParalelo);
+    return this.http.get<MateriaDisponible[]>(`${this.apiUrl}/materias-disponibles`, { params });
   }
 
   obtenerRoster(idCurso: number, idParalelo: number, idAsignatura: number, fecha: string): Observable<EstudianteRoster[]> {
@@ -78,16 +72,20 @@ export class AsistenciaService {
     return this.http.get<EstudianteRoster[]>(`${this.apiUrl}/roster`, { params });
   }
 
-  registrarAsistencia(idAsignatura: number, fecha: string, registros: RegistroAsistencia[]): Observable<any> {
+  registrarAsistencia(
+    idAsignatura: number,
+    idCurso: number,
+    idParalelo: number,
+    fecha: string,
+    registros: RegistroAsistencia[]
+  ): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/registrar`, {
       id_asignatura: idAsignatura,
+      id_curso: idCurso,
+      id_paralelo: idParalelo,
       fecha,
       registros
     });
-  }
-
-  obtenerIndicadorEstudiante(idEstudiante: number): Observable<IndicadorEstudiante> {
-    return this.http.get<IndicadorEstudiante>(`${this.apiUrl}/estudiante/${idEstudiante}/indicador`);
   }
 
   obtenerIndicadorCurso(
@@ -106,7 +104,7 @@ export class AsistenciaService {
     );
   }
 
-  exportarCSV(
+  exportarExcel(
     idCurso: number,
     idParalelo: number,
     filtros?: { fecha_inicio?: string; fecha_fin?: string; id_asignatura?: number }

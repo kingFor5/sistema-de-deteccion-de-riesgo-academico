@@ -1,0 +1,36 @@
+<ion-menu contentId="main-content" class="menu-lateral" [disabled]="!mostrarMenu">
+
+  <div class="menu-lateral__marca">
+    <div class="menu-lateral__marca-icono">RD</div>
+    <div class="menu-lateral__marca-texto">
+      <div class="menu-lateral__marca-titulo">Riesgo &amp; Deserción</div>
+      <div class="menu-lateral__marca-usuario">{{ nombreUsuario }}</div>
+    </div>
+  </div>
+
+  <ion-content>
+    <ion-list *ngFor="let seccion of secciones" lines="none">
+      <ion-list-header *ngIf="seccion.titulo">
+        <ion-label class="menu-lateral__seccion-titulo">{{ seccion.titulo }}</ion-label>
+      </ion-list-header>
+
+      <ion-item
+        *ngFor="let item of seccion.items"
+        button
+        detail="false"
+        [class.item-activo]="esRutaActiva(item.ruta)"
+        (click)="navegarA(item.ruta)">
+        <ion-icon [name]="item.icono" slot="start"></ion-icon>
+        <ion-label>{{ item.etiqueta }}</ion-label>
+      </ion-item>
+    </ion-list>
+  </ion-content>
+
+  <div class="menu-lateral__pie">
+    <ion-item button detail="false" lines="none" (click)="cerrarSesion()">
+      <ion-icon name="log-out-outline" slot="start" color="danger"></ion-icon>
+      <ion-label color="danger">Cerrar sesión</ion-label>
+    </ion-item>
+  </div>
+
+</ion-menu>

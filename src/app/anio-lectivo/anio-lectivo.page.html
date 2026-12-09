@@ -1,0 +1,182 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Año lectivo</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="ui-pagina">
+
+    <section class="ui-hero">
+      <span class="ui-hero__eyebrow"><ion-icon name="calendar-outline"></ion-icon> Gestión académica</span>
+      <h1 class="ui-hero__titulo">Año lectivo</h1>
+      <p class="ui-hero__sub">Cierra el año, registra el resultado de cada estudiante y abre el siguiente. Las notas y la asistencia del año quedan archivadas.</p>
+
+      <div class="ui-hero__fila" *ngIf="previa">
+        <div class="ui-stat"><div class="ui-stat__num">{{ previa.anio.nombre }}</div><div class="ui-stat__etq">Año vigente</div></div>
+        <div class="ui-stat"><div class="ui-stat__num">{{ previa.resumen.total - previa.resumen.retirado }}</div><div class="ui-stat__etq">Estudiantes activos</div></div>
+        <div class="ui-stat ui-stat--ok"><div class="ui-stat__num">{{ previa.resumen.promovido }}</div><div class="ui-stat__etq">Promoverán</div></div>
+        <div class="ui-stat ui-stat--oro"><div class="ui-stat__num">{{ previa.resumen.graduado }}</div><div class="ui-stat__etq">Se graduarán</div></div>
+        <div class="ui-stat" [class.ui-stat--aviso]="previa.resumen.no_promovido > 0"><div class="ui-stat__num">{{ previa.resumen.no_promovido }}</div><div class="ui-stat__etq">Repetirán</div></div>
+      </div>
+    </section>
+
+    <div class="ui-error" *ngIf="error" role="alert">{{ error }}</div>
+
+    <div *ngIf="cargando && !previa" class="cargando"><ion-spinner name="dots"></ion-spinner> Calculando el resultado previsto…</div>
+
+    <section class="ui-tarjeta exito" *ngIf="resultado">
+      <div class="estado__cab">
+        <ion-icon name="checkmark-circle-outline"></ion-icon>
+        <div>
+          <h2>{{ resultado.message }}</h2>
+          <p>
+            <span *ngFor="let r of resultado.resultados; let ultimo = last">
+              <strong>{{ r.estudiantes }}</strong> {{ etiquetaResultado(r.resultado) | lowercase }}<span *ngIf="!ultimo"> · </span>
+            </span>
+          </p>
+          <p class="suave">Las notas y la asistencia del año anterior quedaron archivadas y el director recibió un aviso.</p>
+        </div>
+      </div>
+    </section>
+
+    <ng-container *ngIf="previa">
+
+      <section class="ui-tarjeta estado" [class.estado--ok]="previa.puede_cerrar" [class.estado--bloqueo]="!previa.puede_cerrar">
+        <div class="estado__cab">
+          <ion-icon [name]="previa.puede_cerrar ? 'checkmark-circle-outline' : 'warning-outline'"></ion-icon>
+          <div>
+            <h2>{{ previa.puede_cerrar ? 'Todo listo para cerrar el año' : 'Todavía no se puede cerrar el año' }}</h2>
+            <p *ngIf="previa.puede_cerrar">Todos los trimestres están cerrados, todos los estudiantes activos tienen calificaciones y el curso siguiente tiene sus paralelos.</p>
+            <p *ngIf="!previa.puede_cerrar && previa.bloqueos.length">Resuelve lo siguiente. No se modifica nada hasta que todo esté en orden.</p>
+            <p *ngIf="!previa.puede_cerrar && !previa.bloqueos.length">No hay estudiantes registrados.</p>
+          </div>
+        </div>
+
+        <ul class="bloqueos" *ngIf="previa.bloqueos.length">
+          <li *ngFor="let b of previa.bloqueos">
+            <strong>{{ b.mensaje }}</strong>
+            <ul class="detalle" *ngIf="b.tipo === 'trimestres_abiertos'">
+              <li *ngFor="let d of b.detalle">
+                {{ d.curso }} {{ d.paralelo }} · <strong>Trimestre {{ d.trimestre }}</strong>
+                <span class="suave">· {{ d.materias?.length === 1 ? d.materias?.[0] : (d.materias?.length + ' materias abiertas') }}</span>
+              </li>
+            </ul>
+            <ul class="detalle" *ngIf="b.tipo === 'sin_notas'">
+              <li *ngFor="let e of b.ejemplos">{{ e.nombre }} <span class="suave">· {{ e.curso }} {{ e.paralelo }}</span></li>
+              <li class="suave" *ngIf="restantes > 0">…y {{ restantes }} más</li>
+            </ul>
+            <ul class="detalle" *ngIf="b.tipo === 'sin_paralelo_siguiente'">
+              <li *ngFor="let d of b.detalle">
+                Falta el paralelo <strong>{{ d.paralelo }}</strong> en {{ d.curso_siguiente || 'el curso siguiente' }}
+                <span class="suave">· {{ d.estudiantes }} {{ d.estudiantes === 1 ? 'estudiante' : 'estudiantes' }} de {{ d.curso }} {{ d.paralelo }} {{ d.estudiantes === 1 ? 'pasaría' : 'pasarían' }} a él</span>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </section>
+
+      <section class="ui-tarjeta">
+        <h2 class="ui-tarjeta__cab">Qué pasará con cada estudiante</h2>
+        <p class="regla">
+          Se <strong>promueve</strong> con un promedio de <strong>{{ previa.regla.promedio_aprobacion }} o más</strong> sobre 10 y en tercero se <strong>gradúa</strong>.
+          Quien no aprueba <strong>repite</strong> el curso y se marca con repitencia previa. Los estudiantes inactivos quedan como <strong>retirados</strong>.
+        </p>
+
+        <div class="tabla-scroll">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th>Curso</th><th class="num">Estudiantes</th><th class="num">Promovidos</th><th class="num">Repiten</th><th class="num">Se gradúan</th><th class="num">Retirados</th>
+                <th class="num" *ngIf="previa.resumen.sin_notas > 0">Sin notas</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let f of previa.por_curso">
+                <td>{{ f.curso }} <span class="paralelo">{{ f.paralelo }}</span></td>
+                <td class="num">{{ f.total }}</td>
+                <td class="num">{{ f.promovido }}</td>
+                <td class="num" [class.aviso]="f.no_promovido > 0">{{ f.no_promovido }}</td>
+                <td class="num">{{ f.graduado }}</td>
+                <td class="num">{{ f.retirado }}</td>
+                <td class="num aviso" *ngIf="previa.resumen.sin_notas > 0">{{ f.sin_notas }}</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Total</td><td class="num">{{ previa.resumen.total }}</td><td class="num">{{ previa.resumen.promovido }}</td><td class="num">{{ previa.resumen.no_promovido }}</td><td class="num">{{ previa.resumen.graduado }}</td><td class="num">{{ previa.resumen.retirado }}</td>
+                <td class="num" *ngIf="previa.resumen.sin_notas > 0">{{ previa.resumen.sin_notas }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section class="ui-tarjeta cierre">
+        <h2 class="ui-tarjeta__cab"><ion-icon name="lock-closed-outline"></ion-icon> Cerrar el año {{ previa.anio.nombre }}</h2>
+        <p class="regla">Se abrirá el año nuevo con estos datos. <strong>Esta acción no se puede deshacer.</strong></p>
+
+        <div class="form-grid">
+          <label class="ui-campo">
+            <span class="ui-campo__etq">Nombre del año nuevo</span>
+            <input class="ui-input" type="text" [(ngModel)]="nombre" maxlength="9" placeholder="2027-2028" autocomplete="off"
+                   [class.invalido]="(nombre && !nombreValido) || erroresServidor['nombre']" />
+            <small class="ayuda-error" *ngIf="nombre && !nombreValido">Usa el formato AAAA-AAAA con años consecutivos.</small>
+            <small class="ayuda-error" *ngIf="erroresServidor['nombre']">{{ erroresServidor['nombre'] }}</small>
+          </label>
+
+          <label class="ui-campo">
+            <span class="ui-campo__etq">Inicio de clases</span>
+            <input class="ui-input" type="date" [(ngModel)]="fechaInicio" [class.invalido]="(fechaInicio && !inicioValido) || erroresServidor['fecha_inicio']" />
+            <small class="ayuda-error" *ngIf="fechaInicio && !inicioValido">Debe ser posterior al inicio del año actual ({{ previa.anio.fecha_inicio }}).</small>
+            <small class="ayuda-error" *ngIf="erroresServidor['fecha_inicio']">{{ erroresServidor['fecha_inicio'] }}</small>
+          </label>
+
+          <label class="ui-campo">
+            <span class="ui-campo__etq">Fin de clases <em>(opcional)</em></span>
+            <input class="ui-input" type="date" [(ngModel)]="fechaFin" [class.invalido]="(fechaFin && !finValido) || erroresServidor['fecha_fin']" />
+            <small class="ayuda-error" *ngIf="fechaFin && !finValido">Debe ser posterior al inicio.</small>
+            <small class="ayuda-error" *ngIf="erroresServidor['fecha_fin']">{{ erroresServidor['fecha_fin'] }}</small>
+          </label>
+        </div>
+
+        <label class="ui-campo confirmar">
+          <span class="ui-campo__etq">Para confirmar, escribe <strong class="frase">{{ previa.frase_confirmacion }}</strong></span>
+          <input class="ui-input" type="text" [(ngModel)]="confirmacion" autocomplete="off" [disabled]="!previa.puede_cerrar"
+                 [attr.placeholder]="previa.puede_cerrar ? previa.frase_confirmacion : 'Primero resuelve lo pendiente'" />
+          <small class="ayuda-error" *ngIf="erroresServidor['confirmacion']">{{ erroresServidor['confirmacion'] }}</small>
+        </label>
+
+        <div class="acciones">
+          <button type="button" class="ui-btn btn-cerrar" [disabled]="!puedeCerrar" (click)="cerrarAnio()">
+            <ion-spinner *ngIf="enviando" name="dots"></ion-spinner>
+            <ion-icon *ngIf="!enviando" name="lock-closed-outline"></ion-icon>
+            Cerrar año lectivo
+          </button>
+          <span class="pista" *ngIf="!previa.puede_cerrar">Resuelve lo pendiente para poder cerrar el año.</span>
+        </div>
+      </section>
+    </ng-container>
+
+    <section class="ui-tarjeta" *ngIf="anios.length > 0">
+      <h2 class="ui-tarjeta__cab">Años lectivos</h2>
+      <div class="historial">
+        <article class="anio" *ngFor="let a of anios" [class.anio--vigente]="a.estado === 'vigente'">
+          <div class="anio__cab">
+            <strong>{{ a.nombre }}</strong>
+            <span class="ui-etiqueta" [class.etiqueta--vigente]="a.estado === 'vigente'">{{ a.estado === 'vigente' ? 'Vigente' : 'Cerrado' }}</span>
+          </div>
+          <p class="anio__fechas">Desde {{ a.fecha_inicio }}<span *ngIf="a.fecha_fin"> hasta {{ a.fecha_fin }}</span></p>
+          <p class="anio__res" *ngIf="a.estado === 'cerrado'">
+            {{ a.resultados.promovido }} promovidos · {{ a.resultados.no_promovido }} repitieron · {{ a.resultados.graduado }} graduados · {{ a.resultados.retirado }} retirados
+          </p>
+          <p class="anio__quien" *ngIf="a.cerrado_por">Cerrado por {{ a.cerrado_por }} · {{ a.fecha_cierre }}</p>
+        </article>
+      </div>
+    </section>
+
+  </div>
+</ion-content>

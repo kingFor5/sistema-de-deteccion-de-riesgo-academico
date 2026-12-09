@@ -1,0 +1,69 @@
+<div class="vt">
+
+  <header class="vt__banda">
+    <div class="vt__cab">
+      <span class="vt__avatar"><ion-icon name="school-outline"></ion-icon></span>
+      <div>
+        <span class="vt__eyebrow">Cursos y paralelos</span>
+        <h2 class="vt__titulo">{{ materia.nombre_asignatura }}</h2>
+        <p class="vt__sub">Marca dónde se dicta esta materia. Los cambios se guardan al instante.</p>
+      </div>
+    </div>
+
+    <div class="vt__stats" *ngIf="!cargando && grupos.length > 0">
+      <div class="vt__stat" [class.vt__stat--ok]="totalSeleccionados > 0" [class.vt__stat--aviso]="totalSeleccionados === 0"><strong>{{ totalSeleccionados }}</strong><span>Seleccionados</span></div>
+      <div class="vt__stat"><strong>{{ totalParalelos }}</strong><span>Paralelos en total</span></div>
+    </div>
+
+    <button type="button" class="vt__cerrar" (click)="cerrar()" aria-label="Cerrar"><ion-icon name="close-outline"></ion-icon></button>
+  </header>
+
+  <div class="vt__cuerpo">
+
+    <p class="ui-error" *ngIf="error" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ error }}</p>
+
+    <div class="ui-esqueleto" *ngIf="cargando"><i></i><i></i><i></i></div>
+
+    <section class="curso" *ngFor="let grupo of grupos">
+      <header class="curso__cab">
+        <h3>{{ grupo.curso.nombre_curso }}</h3>
+        <span class="curso__conteo" [class.curso__conteo--completo]="seleccionadosDe(grupo) === disponiblesDe(grupo).length && disponiblesDe(grupo).length > 0">
+          {{ disponiblesDe(grupo).length === 0 ? 'Sin paralelos libres' : seleccionadosDe(grupo) + ' de ' + disponiblesDe(grupo).length }}
+        </span>
+        <button type="button" class="curso__todos" *ngIf="disponiblesDe(grupo).length > 1" (click)="alternarCurso(grupo)">
+          {{ seleccionadosDe(grupo) === disponiblesDe(grupo).length ? 'Quitar todos' : 'Seleccionar todos' }}
+        </button>
+      </header>
+
+      <div class="paralelos">
+        <button type="button" *ngFor="let paralelo of grupo.paralelos" class="paralelo"
+                [class.paralelo--activo]="paralelo.asignado" [class.paralelo--ocupado]="!!paralelo.ocupadoPor"
+                [disabled]="paralelo.actualizando || !!paralelo.ocupadoPor" [attr.title]="paralelo.ocupadoPor ? 'Ya lo dicta ' + paralelo.ocupadoPor : null"
+                [attr.aria-pressed]="paralelo.asignado"
+                [attr.aria-label]="'Paralelo ' + paralelo.nombre_paralelo + ' de ' + grupo.curso.nombre_curso + (paralelo.asignado ? ', asignado' : ', sin asignar')"
+                (click)="alternar(paralelo)">
+          <span class="paralelo__marca">
+            <ion-spinner *ngIf="paralelo.actualizando" name="dots"></ion-spinner>
+            <ion-icon *ngIf="!paralelo.actualizando && paralelo.asignado" name="checkmark-outline"></ion-icon>
+          </span>
+          <span class="paralelo__texto">
+            Paralelo {{ paralelo.nombre_paralelo }}
+            <small *ngIf="paralelo.ocupadoPor">Lo dicta {{ paralelo.ocupadoPor }}</small>
+          </span>
+        </button>
+        <p class="curso__vacio" *ngIf="grupo.paralelos.length === 0">Este curso aún no tiene paralelos.</p>
+      </div>
+    </section>
+
+    <div class="ui-vacio" *ngIf="!cargando && !error && grupos.length === 0">
+      <div class="ui-vacio__icono"><ion-icon name="school-outline"></ion-icon></div>
+      <h3>No hay cursos registrados</h3>
+      <p>Crea los cursos y paralelos primero para poder asignarles esta materia.</p>
+    </div>
+  </div>
+
+  <footer class="vt__pie">
+    <span class="vt__pie-nota" aria-live="polite">{{ ocupado ? 'Guardando…' : 'Todo guardado' }}</span>
+    <button type="button" class="ui-btn ui-btn--oro" (click)="cerrar()"><ion-icon name="checkmark-outline"></ion-icon> Listo</button>
+  </footer>
+</div>

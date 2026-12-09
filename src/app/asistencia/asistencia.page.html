@@ -1,102 +1,140 @@
 <ion-header>
   <ion-toolbar color="primary">
     <ion-buttons slot="start">
-      <ion-button (click)="volver()">
-        <ion-icon name="arrowBackOutline"></ion-icon>
-      </ion-button>
+      <ion-menu-button></ion-menu-button>
     </ion-buttons>
     <ion-title>Asistencia</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="irReporte()">
-        <ion-icon name="statsChartOutline" slot="start"></ion-icon>
-        Reporte
-      </ion-button>
-    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
+  <div class="ui-pagina">
 
-  <ion-spinner *ngIf="cargandoCatalogos"></ion-spinner>
+    <section class="ui-hero">
+      <span class="ui-hero__eyebrow"><ion-icon name="checkmark-done-outline"></ion-icon> Registro diario</span>
+      <h1 class="ui-hero__titulo">Pasar lista</h1>
+      <p class="ui-hero__sub">{{ subtitulo }}</p>
 
-  <ion-item>
-    <ion-label>Curso</ion-label>
-    <ion-select [(ngModel)]="idCurso" (ionChange)="onCursoChange()" placeholder="Selecciona un curso">
-      <ion-select-option *ngFor="let c of cursos" [value]="c.id_curso">
-        {{ c.nombre_curso }} ({{ c.nivel }} - {{ c.seccion }})
-      </ion-select-option>
-    </ion-select>
-  </ion-item>
+      <div class="ui-hero__fila" *ngIf="roster.length > 0">
+        <div class="ui-stat"><div class="ui-stat__num">{{ roster.length }}</div><div class="ui-stat__etq">Estudiantes</div></div>
+        <div class="ui-stat ui-stat--ok"><div class="ui-stat__num">{{ nPresentes }}</div><div class="ui-stat__etq">Presentes</div></div>
+        <div class="ui-stat ui-stat--peligro"><div class="ui-stat__num">{{ nFaltas }}</div><div class="ui-stat__etq">Faltas</div></div>
+        <div class="ui-stat ui-stat--aviso"><div class="ui-stat__num">{{ nJustificados }}</div><div class="ui-stat__etq">Justificados</div></div>
+        <div class="ui-stat ui-stat--oro"><div class="ui-stat__num">{{ nAtrasos }}</div><div class="ui-stat__etq">Atrasos</div></div>
+      </div>
+    </section>
 
-  <ion-item>
-    <ion-label>Paralelo</ion-label>
-    <ion-select [(ngModel)]="idParalelo" [disabled]="!idCurso" placeholder="Selecciona un paralelo">
-      <ion-select-option *ngFor="let p of paralelos" [value]="p.id_paralelo">
-        {{ p.nombre_paralelo }}
-      </ion-select-option>
-    </ion-select>
-  </ion-item>
+    <section class="ui-tarjeta">
+      <h2 class="ui-tarjeta__cab">Selecciona la clase</h2>
 
-  <ion-item>
-    <ion-label>Materia</ion-label>
-    <ion-select [(ngModel)]="idAsignatura" placeholder="Selecciona una materia">
-      <ion-select-option *ngFor="let m of materias" [value]="m.id_asignatura">
-        {{ m.nombre_asignatura }}
-        <ng-container *ngIf="m.docente_nombre">- {{ m.docente_nombre }} {{ m.docente_apellido }}</ng-container>
-      </ion-select-option>
-    </ion-select>
-  </ion-item>
+      <div class="ui-paso">
+        <span class="ui-paso__num" [class.is-hecho]="!!idCurso">1</span>
+        <span class="ui-paso__etq">Curso</span>
+        <ion-spinner *ngIf="cargandoCatalogos" name="dots"></ion-spinner>
+      </div>
+      <div class="ui-opciones">
+        <button type="button" *ngFor="let c of cursos" class="ui-opcion" [class.is-activo]="idCurso === c.id_curso" (click)="seleccionarCurso(c.id_curso)">
+          {{ c.nombre_curso }}
+        </button>
+      </div>
 
-  <ion-item>
-    <ion-label position="stacked">Fecha</ion-label>
-    <ion-input type="date" [(ngModel)]="fecha"></ion-input>
-  </ion-item>
+      <ng-container *ngIf="idCurso">
+        <div class="ui-paso">
+          <span class="ui-paso__num" [class.is-hecho]="!!idParalelo">2</span>
+          <span class="ui-paso__etq">Paralelo</span>
+        </div>
+        <div class="ui-opciones">
+          <button type="button" *ngFor="let p of paralelos" class="ui-opcion" [class.is-activo]="idParalelo === p.id_paralelo" (click)="seleccionarParalelo(p.id_paralelo)">
+            {{ p.nombre_paralelo }}
+          </button>
+        </div>
+      </ng-container>
 
-  <ion-button
-    expand="block"
-    class="ion-margin-top"
-    [disabled]="!puedeConsultar() || cargandoRoster"
-    (click)="consultarRoster()">
-    <ion-spinner *ngIf="cargandoRoster" name="dots"></ion-spinner>
-    <span *ngIf="!cargandoRoster">Cargar estudiantes</span>
-  </ion-button>
+      <ng-container *ngIf="idParalelo">
+        <div class="ui-paso">
+          <span class="ui-paso__num" [class.is-hecho]="!!idAsignatura">3</span>
+          <span class="ui-paso__etq">Materia</span>
+        </div>
+        <div class="ui-opciones">
+          <button type="button" *ngFor="let m of materias" class="ui-opcion" [class.is-activo]="idAsignatura === m.id_asignatura" (click)="seleccionarMateria(m.id_asignatura)">
+            {{ m.nombre_asignatura }}
+            <small *ngIf="m.docente_nombre">· {{ m.docente_nombre }} {{ m.docente_apellido }}</small>
+          </button>
+        </div>
+      </ng-container>
 
-  <ion-text color="danger" *ngIf="error">
-    <p>{{ error }}</p>
-  </ion-text>
+      <div class="ui-paso">
+        <span class="ui-paso__num" [class.is-hecho]="puedeConsultar()">4</span>
+        <span class="ui-paso__etq">Fecha</span>
+      </div>
+      <div class="fila-fecha">
+        <input type="date" class="ui-input" [(ngModel)]="fecha" [max]="hoy" (ngModelChange)="cambioFecha()" aria-label="Fecha de la clase" />
+        <button type="button" class="ui-btn ui-btn--marino" [disabled]="!puedeConsultar() || cargandoRoster" (click)="consultarRoster()">
+          <ion-spinner *ngIf="cargandoRoster" name="dots"></ion-spinner>
+          <ng-container *ngIf="!cargandoRoster"><ion-icon name="people-outline"></ion-icon> Cargar estudiantes</ng-container>
+        </button>
+      </div>
 
-  <ion-list *ngIf="roster.length > 0" class="ion-margin-top">
-    <p style="color: var(--ion-color-medium);">
-      {{ roster.length }} estudiante(s) — marca el estado de cada uno:
-    </p>
+      <p class="ui-error" *ngIf="error" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ error }}</p>
+    </section>
 
-    <ion-item *ngFor="let est of roster">
-      <ion-label>
-        <h3>{{ est.apellidos }} {{ est.nombres }}</h3>
-        <p>{{ est.cedula }}</p>
-      </ion-label>
+    <section class="ui-tarjeta" *ngIf="roster.length > 0">
+      <div class="cab-lista">
+        <h2 class="ui-tarjeta__cab">Lista de estudiantes</h2>
+        <button type="button" class="ui-btn ui-btn--suave ui-btn--chico" (click)="marcarTodos('asistio')">
+          <ion-icon name="checkmark-done-outline"></ion-icon> Todos presentes
+        </button>
+      </div>
 
-      <ion-radio-group [(ngModel)]="est.estado" class="radios-fila">
-        <ion-radio value="asistió" labelPlacement="end" color="success">Asistió</ion-radio>
-        <ion-radio value="faltó" labelPlacement="end" color="danger">Faltó</ion-radio>
-        <ion-radio value="justificado" labelPlacement="end" color="warning">Justificado</ion-radio>
-      </ion-radio-group>
-    </ion-item>
+      <div class="roster">
+        <div class="fila-estudiante"
+             *ngFor="let est of roster; let i = index"
+             [class.fila--asistio]="est.estado === 'asistio'"
+             [class.fila--falto]="est.estado === 'falto'"
+             [class.fila--justificado]="est.estado === 'justificado'"
+             [class.fila--atraso]="est.estado === 'atraso'">
+          <span class="numero">{{ i + 1 }}</span>
+          <div class="avatar">{{ iniciales(est) }}</div>
 
-    <ion-button
-      expand="block"
-      color="success"
-      class="ion-margin-top"
-      [disabled]="guardando"
-      (click)="guardarAsistencia()">
-      <ion-icon name="saveOutline" slot="start"></ion-icon>
-      <ion-spinner *ngIf="guardando" name="dots"></ion-spinner>
-      <span *ngIf="!guardando">Guardar asistencia</span>
-    </ion-button>
-  </ion-list>
+          <div class="info-estudiante">
+            <h3>{{ est.apellidos }} {{ est.nombres }}</h3>
+            <p>{{ est.cedula }}</p>
+          </div>
 
-  <p *ngIf="!cargandoRoster && roster.length === 0 && puedeConsultar()" class="ion-text-center" style="color: var(--ion-color-medium);">
-    Presiona "Cargar estudiantes" para ver la lista.
-  </p>
+          <div class="estados" role="group" [attr.aria-label]="'Estado de ' + est.apellidos + ' ' + est.nombres">
+            <button type="button" class="estado estado--asistio" [class.activo]="est.estado === 'asistio'" [attr.aria-pressed]="est.estado === 'asistio'" (click)="seleccionarEstadoAsistencia(est, 'asistio')">
+              <ion-icon name="checkmark-circle-outline"></ion-icon><span>Asistió</span>
+            </button>
+            <button type="button" class="estado estado--falto" [class.activo]="est.estado === 'falto'" [attr.aria-pressed]="est.estado === 'falto'" (click)="seleccionarEstadoAsistencia(est, 'falto')">
+              <ion-icon name="close-circle-outline"></ion-icon><span>Faltó</span>
+            </button>
+            <button type="button" class="estado estado--justificado" [class.activo]="est.estado === 'justificado'" [attr.aria-pressed]="est.estado === 'justificado'" (click)="seleccionarEstadoAsistencia(est, 'justificado')">
+              <ion-icon name="document-text-outline"></ion-icon><span>Justificado</span>
+            </button>
+            <button type="button" class="estado estado--atraso" [class.activo]="est.estado === 'atraso'" [attr.aria-pressed]="est.estado === 'atraso'" (click)="seleccionarEstadoAsistencia(est, 'atraso')">
+              <ion-icon name="time-outline"></ion-icon><span>Atrasó</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
 
+    <div class="barra-guardar" *ngIf="roster.length > 0">
+      <div class="barra-guardar__texto">
+        <strong>{{ nPresentes }}</strong> de {{ roster.length }} presentes
+        <span *ngIf="nFaltas > 0"> · <b class="rojo">{{ nFaltas }}</b> {{ nFaltas === 1 ? 'falta' : 'faltas' }}</span>
+      </div>
+      <button type="button" class="ui-btn ui-btn--oro" [disabled]="guardando" (click)="guardarAsistencia()">
+        <ion-spinner *ngIf="guardando" name="dots"></ion-spinner>
+        <ng-container *ngIf="!guardando"><ion-icon name="save-outline"></ion-icon> Guardar asistencia</ng-container>
+      </button>
+    </div>
+
+    <div class="ui-vacio" *ngIf="!cargandoRoster && roster.length === 0 && puedeConsultar()">
+      <div class="ui-vacio__icono"><ion-icon name="people-outline"></ion-icon></div>
+      <h3>Todo listo para pasar lista</h3>
+      <p>Pulsa «Cargar estudiantes» para ver la nómina de esta clase.</p>
+    </div>
+
+  </div>
 </ion-content>

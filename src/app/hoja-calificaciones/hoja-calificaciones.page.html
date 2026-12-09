@@ -1,0 +1,188 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>{{ soloLectura ? 'Supervisión de calificaciones' : 'Calificaciones' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="ui-pagina">
+
+    <section class="ui-hero">
+      <span class="ui-hero__eyebrow"><ion-icon name="document-text-outline"></ion-icon> {{ soloLectura ? 'Modo supervisión' : 'Hoja de calificaciones' }}</span>
+      <h1 class="ui-hero__titulo">{{ soloLectura ? 'Supervisión de notas' : 'Registro de notas' }}</h1>
+      <p class="ui-hero__sub">{{ subtitulo }}</p>
+
+      <div class="ui-hero__fila" *ngIf="hoja && !cargandoHoja">
+        <div class="ui-stat"><div class="ui-stat__num">{{ totalEstudiantes }}</div><div class="ui-stat__etq">Estudiantes</div></div>
+        <div class="ui-stat ui-stat--oro"><div class="ui-stat__num">{{ promedioCurso }}</div><div class="ui-stat__etq">Promedio</div></div>
+        <div class="ui-stat" [class.ui-stat--peligro]="bajoSiete > 0" [class.ui-stat--ok]="bajoSiete === 0"><div class="ui-stat__num">{{ bajoSiete }}</div><div class="ui-stat__etq">Bajo 7</div></div>
+        <div class="ui-stat" [class.ui-stat--aviso]="hoja.periodo.cerrado" [class.ui-stat--ok]="!hoja.periodo.cerrado">
+          <div class="ui-stat__num estado-periodo">{{ hoja.periodo.cerrado ? 'Cerrado' : 'Abierto' }}</div><div class="ui-stat__etq">Trimestre {{ parcialSeleccionado }}</div>
+        </div>
+      </div>
+    </section>
+
+    <p class="aviso aviso--info" *ngIf="soloLectura">
+      <ion-icon name="lock-closed-outline"></ion-icon>
+      <span>Modo supervisión: solo puedes consultar las notas. Las registra y modifica el docente de cada materia.</span>
+    </p>
+
+    <section class="ui-tarjeta">
+      <h2 class="ui-tarjeta__cab">Abrir hoja</h2>
+
+      <div class="selectores">
+        <ion-select class="ui-select" label="Curso" labelPlacement="stacked" fill="solid" placeholder="Elige el curso"
+                    [(ngModel)]="idCursoSeleccionado" (ionChange)="onCambioCurso(); intentarCargarHoja()" interface="popover">
+          <ion-select-option *ngFor="let c of cursos" [value]="c.id_curso">{{ c.nombre_curso }}</ion-select-option>
+        </ion-select>
+
+        <ion-select class="ui-select" label="Paralelo" labelPlacement="stacked" fill="solid" placeholder="Elige el paralelo"
+                    [(ngModel)]="idParaleloSeleccionado" [disabled]="!idCursoSeleccionado" (ionChange)="onCambioParalelo()" interface="popover">
+          <ion-select-option *ngFor="let p of paralelos" [value]="p.id_paralelo">{{ p.nombre_paralelo }}</ion-select-option>
+        </ion-select>
+
+        <ion-select class="ui-select" label="Materia" labelPlacement="stacked" fill="solid" placeholder="Elige la materia"
+                    [(ngModel)]="idAsignaturaSeleccionada" (ionChange)="intentarCargarHoja()" interface="popover">
+          <ion-select-option *ngFor="let m of materias" [value]="m.id_asignatura">{{ m.nombre_asignatura }}</ion-select-option>
+        </ion-select>
+      </div>
+
+      <div class="fila-parcial">
+        <span class="ui-paso__etq">Trimestre</span>
+        <div class="ui-opciones" role="group" aria-label="Trimestre">
+          <button type="button" class="ui-opcion" [class.is-activo]="parcialSeleccionado === '1'" (click)="elegirParcial('1')">Trimestre 1</button>
+          <button type="button" class="ui-opcion" [class.is-activo]="parcialSeleccionado === '2'" (click)="elegirParcial('2')">Trimestre 2</button>
+          <button type="button" class="ui-opcion" [class.is-activo]="parcialSeleccionado === '3'" (click)="elegirParcial('3')">Trimestre 3</button>
+        </div>
+        <ion-spinner *ngIf="cargandoHoja" name="dots"></ion-spinner>
+      </div>
+
+      <p class="ui-error" *ngIf="error" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ error }}</p>
+    </section>
+
+    <ng-container *ngIf="hoja && !cargandoHoja">
+
+      <p class="aviso aviso--cerrado" *ngIf="hoja.periodo.cerrado">
+        <ion-icon name="lock-closed-outline"></ion-icon>
+        <span>Este periodo está cerrado. No se pueden modificar las notas.</span>
+      </p>
+
+      <p class="aviso aviso--nota" *ngIf="hayNotasSinActividades && !hoja.periodo.cerrado">
+        <ion-icon name="information-circle-outline"></ion-icon>
+        <span>Este trimestre tiene notas finales cargadas desde un archivo, sin actividades en la hoja.
+        Si empiezas a registrar actividades aquí, la nota final se recalculará solo con ellas.</span>
+      </p>
+
+      <section class="ui-tarjeta barra-acciones" *ngIf="!soloLectura || (hoja.periodo.cerrado && esAdmin)">
+        <div class="grupo-acciones" *ngIf="!hoja.periodo.cerrado && !soloLectura">
+          <span class="grupo-acciones__etq">Agregar actividad</span>
+          <button type="button" *ngFor="let tipo of ORDEN_TIPOS" class="ui-btn ui-btn--suave ui-btn--chico"
+                  [disabled]="!puedeAgregarColumna(tipo)" (click)="agregarColumna(tipo)">
+            <span class="punto" [ngClass]="'punto-' + tipo"></span>
+            <ion-icon name="add-circle-outline"></ion-icon> {{ ETIQUETAS_TIPO[tipo].nombre }}
+          </button>
+        </div>
+
+        <div class="grupo-acciones grupo-acciones--fin">
+          <button type="button" class="ui-btn ui-btn--suave ui-btn--chico" *ngIf="!hoja.periodo.cerrado && !soloLectura" (click)="abrirCargaMasiva()">
+            <ion-icon name="cloud-upload-outline"></ion-icon> Carga masiva (CSV / Excel)
+          </button>
+          <button type="button" class="ui-btn ui-btn--marino ui-btn--chico" *ngIf="!hoja.periodo.cerrado && !soloLectura" [disabled]="procesandoCierre" (click)="cerrarPeriodo()">
+            <ion-icon name="lock-closed-outline"></ion-icon> Cerrar periodo
+          </button>
+          <button type="button" class="ui-btn ui-btn--oro ui-btn--chico" *ngIf="hoja.periodo.cerrado && esAdmin" [disabled]="procesandoCierre" (click)="reabrirPeriodo()">
+            <ion-icon name="lock-open-outline"></ion-icon> Reabrir periodo
+          </button>
+        </div>
+      </section>
+
+      <section class="ui-tarjeta tarjeta-tabla">
+        <div class="tabla-scroll">
+          <table class="hoja-excel">
+            <thead>
+              <tr class="fila-categorias">
+                <th class="col-fija col-nombre" rowspan="2">Estudiante</th>
+                <th *ngFor="let tipo of ORDEN_TIPOS" [attr.colspan]="columnasDe(tipo).length || 1" [class]="'categoria categoria-' + tipo">
+                  {{ ETIQUETAS_TIPO[tipo].nombre }} <small>{{ etiquetaPeso(tipo) }}</small>
+                </th>
+                <th class="col-fija col-comport" rowspan="2" title="Escala: 5 = A muy satisfactorio, 4 = B satisfactorio, 3 = C poco satisfactorio, 2 = D mejorable, 1 = E insatisfactorio">Comport.<br><small>5 = A · 1 = E</small></th>
+                <th class="col-fija col-final-cab" rowspan="2">Nota final</th>
+              </tr>
+              <tr class="fila-columnas">
+                <ng-container *ngFor="let tipo of ORDEN_TIPOS">
+                  <th *ngFor="let col of columnasDe(tipo)" [class]="'columna columna-' + tipo">
+                    {{ ETIQUETAS_TIPO[tipo].corta }}{{ col.numero_item }}
+                  </th>
+                  <th *ngIf="columnasDe(tipo).length === 0" [class]="'columna columna-' + tipo + ' columna-vacia'">—</th>
+                </ng-container>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let fila of hoja.filas">
+                <td class="col-nombre nombre-estudiante">{{ fila.apellidos }} {{ fila.nombres }}</td>
+
+                <ng-container *ngFor="let tipo of ORDEN_TIPOS">
+                  <td *ngFor="let col of columnasDe(tipo)" [class]="'celda celda-' + tipo">
+                    <input
+                      type="number"
+                      min="0"
+                      max="10"
+                      step="0.01"
+                      [class.nota-baja]="esBaja(fila.valores[col.clave])"
+                      [attr.aria-label]="ETIQUETAS_TIPO[tipo].nombre + ' ' + col.numero_item + ' de ' + fila.apellidos"
+                      [disabled]="hoja.periodo.cerrado || soloLectura"
+                      [(ngModel)]="fila.valores[col.clave]"
+                      (blur)="guardarCelda(fila, col)" />
+                  </td>
+                  <td *ngIf="columnasDe(tipo).length === 0" class="celda celda-vacia">—</td>
+                </ng-container>
+
+                <td class="col-comport">
+                  <input
+                    type="number"
+                    min="1"
+                    max="5"
+                    step="1"
+                    [attr.aria-label]="'Comportamiento de ' + fila.apellidos"
+                    [disabled]="hoja.periodo.cerrado || soloLectura"
+                    [(ngModel)]="fila.comportamiento"
+                    (blur)="guardarComportamiento(fila)" />
+                  <span class="letra-comp" *ngIf="letraComportamiento(fila.comportamiento) as l">{{ l }}</span>
+                </td>
+
+                <td class="col-final">
+                  <span class="final" [ngClass]="claseNota(fila.nota_final)">{{ fila.nota_final ?? '—' }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="leyenda">
+          <span><i class="chip-rojo"></i> Nota menor a 7</span>
+          <span><i class="chip-verde"></i> Aprobado</span>
+        </div>
+      </section>
+
+      <p class="texto-ayuda">
+        <ion-icon name="information-circle-outline"></ion-icon>
+        <span>La nota del trimestre se calcula así: {{ hoja.pesos.aportes * 100 }}% el promedio de los aportes (tareas,
+        talleres, lecciones y refuerzos), {{ hoja.pesos.examen * 100 }}% el examen y {{ hoja.pesos.proyecto * 100 }}% el
+        proyecto. Los promedios se truncan a 2 decimales, no se redondean. Mientras falte el proyecto o el examen, la
+        nota es provisional y se calcula con lo que ya existe. Una nota de 0 cuenta como nota. Se actualiza al guardar
+        cada celda.</span>
+      </p>
+    </ng-container>
+
+    <div class="ui-vacio" *ngIf="!hoja && !cargandoHoja && !error">
+      <div class="ui-vacio__icono"><ion-icon name="document-text-outline"></ion-icon></div>
+      <h3>Elige una clase para empezar</h3>
+      <p>Selecciona curso, paralelo, materia y trimestre: la hoja de notas se abre aquí.</p>
+    </div>
+
+  </div>
+</ion-content>

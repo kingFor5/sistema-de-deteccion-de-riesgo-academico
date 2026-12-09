@@ -19,4 +19,13 @@ describe('DashboardAdminPage', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should render the admin dashboard icons with Ionic names', () => {
+    const icons = Array.from(fixture.nativeElement.querySelectorAll('ion-icon') as NodeListOf<Element>)
+      .map((icon: Element) => icon.getAttribute('name'));
+
+    expect(icons).toContain('notifications-outline');
+    expect(icons).toContain('document-text-outline');
+    expect(icons).toContain('stats-chart-outline');
+  });
 });

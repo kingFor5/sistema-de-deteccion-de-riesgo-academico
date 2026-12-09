@@ -1,0 +1,98 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-title>{{ alerta.nombres }} {{ alerta.apellidos }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cerrarModal()">✕</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <ion-card color="light">
+    <ion-card-header>
+      <ion-card-title style="font-size: 1em;">Protocolo institucional recomendado</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      {{ etiquetaProtocoloActual }}
+    </ion-card-content>
+  </ion-card>
+
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title style="font-size: 1em;">Simulador de impacto ("¿Qué pasaría si...?")</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-text color="medium">
+        <p>Elige el trimestre y completa solo los valores que quieras probar. Los demás se mantienen como están registrados.
+        Estas son las cifras del trimestre que puedes probar; el comportamiento, la asistencia y los demás datos del estudiante se mantienen como están registrados.</p>
+      </ion-text>
+
+      <div style="display: flex; gap: 8px; margin: 8px 0 4px;">
+        <ion-button size="small" [fill]="trimestre === '1' ? 'solid' : 'outline'" (click)="seleccionarTrimestre('1')">Trimestre 1</ion-button>
+        <ion-button size="small" [fill]="trimestre === '2' ? 'solid' : 'outline'" (click)="seleccionarTrimestre('2')">Trimestre 2</ion-button>
+      </div>
+
+      <ion-item>
+        <ion-input label="Promedio del trimestre (0-10)" labelPlacement="floating" type="number" min="0" max="10" step="0.1" [(ngModel)]="promedioSimulado"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-input label="Materias con nota menor a 7" labelPlacement="floating" type="number" min="0" step="1" [(ngModel)]="materiasBajo7Simuladas"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-input label="Nota más baja del trimestre (0-10)" labelPlacement="floating" type="number" min="0" max="10" step="0.1" [(ngModel)]="notaMinSimulada"></ion-input>
+      </ion-item>
+
+      <ion-text color="danger" *ngIf="error">
+        <p>{{ error }}</p>
+      </ion-text>
+
+      <ion-button expand="block" class="ion-margin-top" [disabled]="cargando" (click)="simular()">
+        <ion-spinner *ngIf="cargando" name="dots"></ion-spinner>
+        <span *ngIf="!cargando">Simular impacto</span>
+      </ion-button>
+
+      <div *ngIf="resultado" class="ion-margin-top">
+        <div style="display: flex; gap: 12px; align-items: center;">
+
+          <div style="flex: 1; text-align: center;">
+            <p class="texto-suave">Escenario actual</p>
+            <ion-badge [color]="colorNivel(resultado.escenario_actual.nivel_riesgo)">
+              {{ resultado.escenario_actual.nivel_riesgo | uppercase }}
+            </ion-badge>
+            <p class="texto-suave">Podría reprobar alguna materia: <strong>{{ textoSiNo(resultado.escenario_actual.riesgo_academico_anio) }}</strong></p>
+            <p class="texto-suave" *ngIf="resultado.escenario_actual.riesgo_trimestre_siguiente !== null && resultado.escenario_actual.riesgo_trimestre_siguiente !== undefined">
+              Próximo trimestre: <strong>{{ textoSiNo(resultado.escenario_actual.riesgo_trimestre_siguiente) }}</strong>
+            </p>
+          </div>
+
+          <div style="font-size: 1.5em;">→</div>
+
+          <div style="flex: 1; text-align: center;">
+            <p class="texto-suave">Escenario simulado</p>
+            <ion-badge [color]="colorNivel(resultado.escenario_simulado.nivel_riesgo)">
+              {{ resultado.escenario_simulado.nivel_riesgo | uppercase }}
+            </ion-badge>
+            <p class="texto-suave">Podría reprobar alguna materia: <strong>{{ textoSiNo(resultado.escenario_simulado.riesgo_academico_anio) }}</strong></p>
+            <p class="texto-suave" *ngIf="resultado.escenario_simulado.riesgo_trimestre_siguiente !== null && resultado.escenario_simulado.riesgo_trimestre_siguiente !== undefined">
+              Próximo trimestre: <strong>{{ textoSiNo(resultado.escenario_simulado.riesgo_trimestre_siguiente) }}</strong>
+            </p>
+          </div>
+
+        </div>
+
+        <ion-text [color]="resultado.mejora ? 'success' : 'danger'">
+          <p class="ion-text-center" style="font-weight: bold;">
+            {{ resultado.mejora ? '✓ Con estos valores baja la prioridad de atención' : '⚠ Con estos valores la prioridad de atención no baja' }}
+          </p>
+        </ion-text>
+
+        <ion-text color="medium" *ngIf="notaNivel">
+          <p class="ion-text-center" style="font-size: 0.85em;">{{ notaNivel }}</p>
+        </ion-text>
+      </div>
+
+    </ion-card-content>
+  </ion-card>
+
+</ion-content>

@@ -1,0 +1,108 @@
+:host { display: block; height: 100%; }
+
+.curso {
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid #ECE7DB;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(11, 19, 43, 0.04);
+}
+
+.curso__cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+
+  h3 { margin: 0; font-size: 1.02rem; font-weight: 800; color: #0B132B; }
+}
+
+.curso__conteo {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #EEF1F5;
+  color: #64748B;
+  font-size: 0.74rem;
+  font-weight: 800;
+
+  &--completo { background: #E6F4EA; color: #137333; }
+}
+
+.curso__todos {
+  appearance: none;
+  margin-left: auto;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #8A6A28;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover { background: #F1E6CE; }
+  &:focus-visible { outline: 3px solid rgba(201, 163, 92, 0.5); outline-offset: 2px; }
+}
+
+.paralelos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+
+.paralelo {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1.5px solid #E6E0D2;
+  background: #FBF9F5;
+  color: #1E293B;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.1s ease, box-shadow 0.12s ease;
+
+  &:hover:not(:disabled) { border-color: #C9A35C; }
+  &:active:not(:disabled) { transform: scale(0.97); }
+  &:focus-visible { outline: 3px solid rgba(201, 163, 92, 0.5); outline-offset: 2px; }
+  &:disabled { cursor: wait; opacity: 0.85; }
+
+  &--activo {
+    background: #0B132B;
+    border-color: #0B132B;
+    color: #fff;
+    box-shadow: 0 0 0 3px rgba(201, 163, 92, 0.35);
+  }
+}
+
+.paralelo__marca {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1.5px solid #CBD5E1;
+  background: #fff;
+  color: #0B132B;
+  font-size: 1rem;
+
+  ion-spinner { width: 18px; height: 18px; }
+  .paralelo--activo & { background: #C9A35C; border-color: #C9A35C; }
+}
+
+.paralelo--ocupado {
+  background: repeating-linear-gradient(135deg, #F4F1EA 0 8px, #EFEBE1 8px 16px);
+  border-style: dashed;
+  color: #64748B;
+  cursor: not-allowed;
+
+  .paralelo__marca { background: #E8E3D6; border-color: #D5CEBC; }
+  .paralelo__texto small { display: block; margin-top: 1px; font-size: 0.7rem; font-weight: 600; color: #8A6A28; line-height: 1.2; }
+}
+
+.curso__vacio { grid-column: 1 / -1; margin: 0; font-size: 0.86rem; color: #94A3B8; font-style: italic; }

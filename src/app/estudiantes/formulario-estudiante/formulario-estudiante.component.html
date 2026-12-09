@@ -1,167 +1,586 @@
-<ion-header class="ion-no-border">
-  <ion-toolbar color="primary">
-    <ion-title>{{ esEdicion ? 'Editar' : 'Crear' }} Estudiante</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="cerrar()">✕</ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
+<div class="asistente">
 
-<ion-content class="ion-padding">
+  <header class="banda">
+    <button type="button" class="cerrar" (click)="cerrar()" aria-label="Cerrar">
+      <ion-icon name="close-outline"></ion-icon>
+    </button>
 
-  <!-- Mensaje de error general -->
-  <ion-text color="danger" *ngIf="errores['general']">
-    <p><strong>Error:</strong> {{ errores['general'] }}</p>
-  </ion-text>
+    <div class="banda__fila">
+      <div class="avatar" [class.avatar--vacio]="!iniciales" aria-hidden="true">
+        <span *ngIf="iniciales">{{ iniciales }}</span>
+        <ion-icon *ngIf="!iniciales" name="person-outline"></ion-icon>
+      </div>
 
-  <!-- Datos Personales -->
-  <h2 style="margin-top: 20px; margin-bottom: 16px;">Datos Personales</h2>
+      <div class="banda__texto">
+        <p class="banda__etiqueta">{{ esEdicion ? 'Editar matrícula' : 'Nueva matrícula' }}</p>
+        <h1>{{ nombreCompleto || 'Nuevo estudiante' }}</h1>
+        <p class="banda__detalle" [class.banda__detalle--vacio]="!resumenAcademico">
+          {{ resumenAcademico || 'Aún sin curso ni paralelo asignado' }}
+        </p>
+      </div>
 
-  <ion-item [class.item-error]="tieneError('nombres')">
-    <ion-label position="floating">Nombres</ion-label>
-    <ion-input 
-      type="text"
-      [(ngModel)]="form.nombres"
-      placeholder="Ej: Juan">
-    </ion-input>
-  </ion-item>
-  <ion-text color="danger" *ngIf="tieneError('nombres')">
-    <p style="font-size: 0.9rem;">{{ obtenerError('nombres') }}</p>
-  </ion-text>
+      <div class="banda__paso" aria-hidden="true">
+        <strong>{{ pasoActual + 1 }}</strong>
+        <span>de {{ pasos.length }}</span>
+      </div>
+    </div>
 
-  <ion-item [class.item-error]="tieneError('apellidos')">
-    <ion-label position="floating">Apellidos</ion-label>
-    <ion-input 
-      type="text"
-      [(ngModel)]="form.apellidos"
-      placeholder="Ej: Pérez García">
-    </ion-input>
-  </ion-item>
-  <ion-text color="danger" *ngIf="tieneError('apellidos')">
-    <p style="font-size: 0.9rem;">{{ obtenerError('apellidos') }}</p>
-  </ion-text>
+    <div class="banda__barra" role="progressbar" [attr.aria-valuenow]="porcentajePaso" aria-valuemin="0" aria-valuemax="100">
+      <span [style.width.%]="porcentajePaso"></span>
+    </div>
+  </header>
 
-  <ion-item [class.item-error]="tieneError('cedula')">
-    <ion-label position="floating">Cédula</ion-label>
-    <ion-input 
-      type="text"
-      [(ngModel)]="form.cedula"
-      placeholder="Ej: 1234567890"
-      [readonly]="esEdicion">
-    </ion-input>
-  </ion-item>
-  <ion-text color="danger" *ngIf="tieneError('cedula')">
-    <p style="font-size: 0.9rem;">{{ obtenerError('cedula') }}</p>
-  </ion-text>
+  <nav class="carril" aria-label="Pasos de la matrícula">
+    <button
+      *ngFor="let paso of pasos; let i = index"
+      type="button"
+      class="paso-btn"
+      [id]="'paso-btn-' + i"
+      [class.paso-btn--activo]="i === pasoActual"
+      [class.paso-btn--hecho]="i < pasoActual"
+      [attr.aria-current]="i === pasoActual ? 'step' : null"
+      [attr.aria-label]="paso.titulo"
+      (click)="irAlPaso(i)">
+      <span class="paso-btn__marca">
+        <ion-icon [name]="i < pasoActual ? 'checkmark-outline' : paso.icono"></ion-icon>
+      </span>
+      <span class="paso-btn__texto">{{ paso.corto }}</span>
+    </button>
+  </nav>
 
-  <ion-item [class.item-error]="tieneError('correo')">
-    <ion-label position="floating">Correo Electrónico</ion-label>
-    <ion-input 
-      type="email"
-      [(ngModel)]="form.correo"
-      placeholder="usuario@ejemplo.com">
-    </ion-input>
-  </ion-item>
-  <ion-text color="danger" *ngIf="tieneError('correo')">
-    <p style="font-size: 0.9rem;">{{ obtenerError('correo') }}</p>
-  </ion-text>
+  <ion-content class="cuerpo">
+    <div class="area">
 
-  <ion-item [class.item-error]="tieneError('telefono')">
-    <ion-label position="floating">Teléfono</ion-label>
-    <ion-input 
-      type="tel"
-      [(ngModel)]="form.telefono"
-      placeholder="Ej: 0987654321">
-    </ion-input>
-  </ion-item>
-  <ion-text color="danger" *ngIf="tieneError('telefono')">
-    <p style="font-size: 0.9rem;">{{ obtenerError('telefono') }}</p>
-  </ion-text>
+      <ion-text color="danger" *ngIf="errores['general']">
+        <p class="error-general">{{ errores['general'] }}</p>
+      </ion-text>
 
-  <ion-item>
-    <ion-label position="floating">Fecha de Nacimiento</ion-label>
-    <ion-input 
-      type="date"
-      [(ngModel)]="form.fecha_nacimiento">
-    </ion-input>
-  </ion-item>
+      <section class="tarjeta-paso">
 
-  <ion-item>
-    <ion-label position="floating">Dirección</ion-label>
-    <ion-input 
-      type="text"
-      [(ngModel)]="form.direccion"
-      placeholder="Dirección del estudiante">
-    </ion-input>
-  </ion-item>
+        <header class="encabezado-paso">
+          <span class="icono"><ion-icon [name]="pasos[pasoActual].icono"></ion-icon></span>
+          <div class="encabezado-paso__texto">
+            <p class="paso-numero">Paso {{ pasoActual + 1 }} de {{ pasos.length }}</p>
+            <h2>{{ pasos[pasoActual].titulo }}</h2>
+            <p class="paso-subtitulo">{{ pasos[pasoActual].subtitulo }}</p>
+          </div>
+          <span class="etiqueta-opcional" *ngIf="pasoActual > 1">Opcional</span>
+        </header>
 
-  <!-- Datos Académicos -->
-  <h2 style="margin-top: 20px; margin-bottom: 16px;">Datos Académicos</h2>
+  <div *ngIf="pasoActual === 0" class="contenido-paso">
+    <div class="fila-2">
+      <ion-item [class.item-error]="tieneError('nombres')">
+        <ion-label position="stacked">Nombres *</ion-label>
+        <ion-input type="text" [value]="form.nombres" (ionInput)="form.nombres = filtrarEn($event, filtroNombre); limpiarError('nombres')" (ionBlur)="validarCampo('nombres')" autocomplete="off" placeholder="Ej: Juan Carlos"></ion-input>
+      </ion-item>
+      <ion-item [class.item-error]="tieneError('apellidos')">
+        <ion-label position="stacked">Apellidos *</ion-label>
+        <ion-input type="text" [value]="form.apellidos" (ionInput)="form.apellidos = filtrarEn($event, filtroNombre); limpiarError('apellidos')" (ionBlur)="validarCampo('apellidos')" autocomplete="off" placeholder="Ej: Pérez García"></ion-input>
+      </ion-item>
+    </div>
+    <ion-text color="danger" *ngIf="tieneError('nombres')"><p class="error-campo">{{ obtenerError('nombres') }}</p></ion-text>
+    <ion-text color="danger" *ngIf="tieneError('apellidos')"><p class="error-campo">{{ obtenerError('apellidos') }}</p></ion-text>
 
-  <ion-item [class.item-error]="tieneError('id_curso')">
-    <ion-label>Curso</ion-label>
-    <ion-select [(ngModel)]="form.id_curso" (ionChange)="onCursoChange()">
-      <ion-select-option value="0" disabled>Seleccione un curso</ion-select-option>
-      <ion-select-option *ngFor="let curso of cursos" [value]="curso.id_curso">
-        {{ curso.nombre_curso }} - {{ curso.nivel }}
-      </ion-select-option>
-    </ion-select>
-  </ion-item>
-  <ion-text color="danger" *ngIf="tieneError('id_curso')">
-    <p style="font-size: 0.9rem;">{{ obtenerError('id_curso') }}</p>
-  </ion-text>
+    <p class="etiqueta-grupo">Tipo de documento</p>
+    <div class="chips">
+      <button class="chip" [class.activo]="form.tipo_documento === 'Cédula'" (click)="cambiarTipoDocumento('Cédula')">Cédula</button>
+      <button class="chip" [class.activo]="form.tipo_documento === 'Pasaporte'" (click)="cambiarTipoDocumento('Pasaporte')">Pasaporte</button>
+    </div>
 
-  <ion-item [class.item-error]="tieneError('id_paralelo')">
-    <ion-label>Paralelo</ion-label>
-    <ion-select [(ngModel)]="form.id_paralelo" [disabled]="!form.id_curso">
-      <ion-select-option value="0" disabled>Seleccione un paralelo</ion-select-option>
-      <ion-select-option *ngFor="let paralelo of paralelos" [value]="paralelo.id_paralelo">
-        {{ paralelo.nombre_paralelo }}
-      </ion-select-option>
-    </ion-select>
-  </ion-item>
-  <ion-text color="danger" *ngIf="tieneError('id_paralelo')">
-    <p style="font-size: 0.9rem;">{{ obtenerError('id_paralelo') }}</p>
-  </ion-text>
+    <ion-item [class.item-error]="tieneError('cedula')">
+      <ion-label position="stacked">N° de documento *</ion-label>
+      <ion-input type="text" [value]="form.cedula" (ionInput)="form.cedula = filtrarEn($event, filtroCedula); limpiarError('cedula')" (ionBlur)="validarCampo('cedula')" autocomplete="off" [placeholder]="form.tipo_documento === 'Pasaporte' ? 'Ej: AB123456' : '10 dígitos, ej: 0912345678'" [readonly]="esEdicion"></ion-input>
+    </ion-item>
+    <ion-text color="danger" *ngIf="tieneError('cedula')"><p class="error-campo">{{ obtenerError('cedula') }}</p></ion-text>
 
-  <ion-item>
-    <ion-label>Código Externo (Opcional)</ion-label>
-    <ion-input 
-      type="text"
-      [(ngModel)]="form.codigo_externo"
-      placeholder="Ej: EST001">
-    </ion-input>
-  </ion-item>
+    <div class="fila-2">
+      <ion-item [class.item-error]="tieneError('fecha_nacimiento')">
+        <ion-label position="stacked">Fecha de nacimiento *</ion-label>
+        <ion-input type="date" [(ngModel)]="form.fecha_nacimiento" [min]="minNacimiento" [max]="maxNacimiento" (ionBlur)="validarCampo('fecha_nacimiento')"></ion-input>
+      </ion-item>
+      <div class="edad-calculada" *ngIf="edadCalculada !== null">
+        <span class="numero">{{ edadCalculada }}</span>
+        <span class="etiqueta">años (calculado)</span>
+      </div>
+    </div>
+    <ion-text color="danger" *ngIf="tieneError('fecha_nacimiento')"><p class="error-campo">{{ obtenerError('fecha_nacimiento') }}</p></ion-text>
 
-  <!-- Otros Datos -->
-  <h2 style="margin-top: 20px; margin-bottom: 16px;">Estado</h2>
+    <p class="etiqueta-grupo">Sexo *</p>
+    <div class="chips">
+      <button class="chip" [class.activo]="form.genero === 'Femenino'" (click)="seleccionarGenero('Femenino')">Femenino</button>
+      <button class="chip" [class.activo]="form.genero === 'Masculino'" (click)="seleccionarGenero('Masculino')">Masculino</button>
+    </div>
+    <ion-text color="danger" *ngIf="tieneError('genero')"><p class="error-campo">{{ obtenerError('genero') }}</p></ion-text>
 
-  <ion-item *ngIf="esEdicion">
-    <ion-label>Estado</ion-label>
-    <ion-select [(ngModel)]="form.estado">
-      <ion-select-option value="activo">Activo</ion-select-option>
-      <ion-select-option value="inactivo">Inactivo</ion-select-option>
-    </ion-select>
-  </ion-item>
+    <ion-item [class.item-error]="tieneError('nacionalidad')">
+      <ion-label position="stacked">Nacionalidad</ion-label>
+      <ion-input type="text" [value]="form.nacionalidad" (ionInput)="form.nacionalidad = filtrarEn($event, filtroNombre); limpiarError('nacionalidad')" (ionBlur)="validarCampo('nacionalidad')" autocomplete="off"></ion-input>
+    </ion-item>
+    <ion-text color="danger" *ngIf="tieneError('nacionalidad')"><p class="error-campo">{{ obtenerError('nacionalidad') }}</p></ion-text>
 
-  <!-- Botones -->
-  <div style="margin-top: 30px; margin-bottom: 20px;">
-    <ion-button 
-      expand="block" 
-      color="primary"
-      [disabled]="cargando"
-      (click)="guardar()">
-      <ion-spinner *ngIf="cargando" name="dots"></ion-spinner>
-      <span *ngIf="!cargando">{{ esEdicion ? 'Actualizar' : 'Crear' }}</span>
-    </ion-button>
+    <ion-item>
+      <ion-label position="stacked">Dirección del domicilio</ion-label>
+      <ion-input type="text" [(ngModel)]="form.direccion" placeholder="Barrio, calle y avenida"></ion-input>
+    </ion-item>
 
-    <ion-button 
-      expand="block" 
-      fill="outline"
-      [disabled]="cargando"
-      (click)="cerrar()">
-      Cancelar
-    </ion-button>
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">Lugar de nacimiento</ion-label>
+        <ion-input type="text" [(ngModel)]="form.lugar_nacimiento"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Provincia</ion-label>
+        <ion-input type="text" [(ngModel)]="form.provincia_nacimiento"></ion-input>
+      </ion-item>
+    </div>
+
+    <div class="fila-2">
+      <ion-item [class.item-error]="tieneError('correo')">
+        <ion-label position="stacked">Correo</ion-label>
+        <ion-input type="email" [(ngModel)]="form.correo" (ionBlur)="validarCampo('correo')" placeholder="usuario@ejemplo.com"></ion-input>
+      </ion-item>
+      <ion-item [class.item-error]="tieneError('telefono')">
+        <ion-label position="stacked">Teléfono</ion-label>
+        <ion-input type="tel" [value]="form.telefono" (ionInput)="form.telefono = filtrarEn($event, filtroTelefono); limpiarError('telefono')" (ionBlur)="validarCampo('telefono')" autocomplete="off" placeholder="Ej: 0987654321"></ion-input>
+      </ion-item>
+    </div>
+    <ion-text color="danger" *ngIf="tieneError('correo')"><p class="error-campo">{{ obtenerError('correo') }}</p></ion-text>
+    <ion-text color="danger" *ngIf="tieneError('telefono')"><p class="error-campo">{{ obtenerError('telefono') }}</p></ion-text>
+
+    <ion-item [class.item-error]="tieneError('telefono_convencional')">
+      <ion-label position="stacked">Teléfono convencional</ion-label>
+      <ion-input type="tel" [value]="form.telefono_convencional" (ionInput)="form.telefono_convencional = filtrarEn($event, filtroTelefono); limpiarError('telefono_convencional')" (ionBlur)="validarCampo('telefono_convencional')" autocomplete="off" placeholder="Ej: 042789012"></ion-input>
+    </ion-item>
+    <ion-text color="danger" *ngIf="tieneError('telefono_convencional')"><p class="error-campo">{{ obtenerError('telefono_convencional') }}</p></ion-text>
   </div>
 
-</ion-content>
+  <div *ngIf="pasoActual === 1" class="contenido-paso">
+    <p class="etiqueta-grupo">Curso *</p>
+    <div class="chips">
+      <button *ngFor="let c of cursos" class="chip" [class.activo]="form.id_curso === c.id_curso" (click)="onCursoChange(c.id_curso)">
+        {{ c.nombre_curso }}
+      </button>
+    </div>
+    <ion-text color="danger" *ngIf="tieneError('id_curso')"><p class="error-campo">{{ obtenerError('id_curso') }}</p></ion-text>
+
+    <ng-container *ngIf="form.id_curso">
+      <p class="etiqueta-grupo">Paralelo *</p>
+      <div class="chips">
+        <button *ngFor="let p of paralelos" class="chip" [class.activo]="form.id_paralelo === p.id_paralelo" (click)="onParaleloChange(p.id_paralelo)">
+          {{ p.nombre_paralelo }}
+        </button>
+      </div>
+    </ng-container>
+    <ion-text color="danger" *ngIf="tieneError('id_paralelo')"><p class="error-campo">{{ obtenerError('id_paralelo') }}</p></ion-text>
+
+    <div class="aviso-guardado-rapido" *ngIf="puedeGuardarYa">
+      ✓ Ya tienes lo esencial. Puedes usar <strong>"Guardar ahora"</strong> abajo
+      y completar el resto de la ficha más tarde, o seguir con "Siguiente"
+      si prefieres llenarla completa de una vez.
+    </div>
+
+    <p class="nota-ayuda" *ngIf="esEdicion">
+      Repitencia según las matrículas registradas: <strong>{{ form.repitencia_previa === 1 ? 'Sí' : 'No' }}</strong>
+      (se calcula sola; no se escribe a mano).
+    </p>
+
+    <ion-item>
+      <ion-label position="stacked">Código externo (opcional)</ion-label>
+      <ion-input type="text" [(ngModel)]="form.codigo_externo" placeholder="Ej: EST-1A-001"></ion-input>
+    </ion-item>
+
+    <ng-container *ngIf="esEdicion">
+      <p class="etiqueta-grupo">Estado</p>
+      <div class="chips">
+        <button class="chip" [class.activo]="form.estado === 'activo'" (click)="form.estado = 'activo'">Activo</button>
+        <button class="chip" [class.activo]="form.estado === 'inactivo'" (click)="form.estado = 'inactivo'">Inactivo</button>
+      </div>
+    </ng-container>
+  </div>
+
+  <div *ngIf="pasoActual === 2" class="contenido-paso">
+    <ion-item>
+      <ion-label position="stacked">Nombres y apellidos</ion-label>
+      <ion-input type="text" [value]="padre.nombre_completo" (ionInput)="padre.nombre_completo = filtrarEn($event, filtroNombre); limpiarError('padre_nombre')" (ionBlur)="validarCampo('padre_nombre')" autocomplete="off" placeholder="Nombre completo"></ion-input>
+    </ion-item>
+    <ion-text color="danger" *ngIf="tieneError('padre_nombre')"><p class="error-campo">{{ obtenerError('padre_nombre') }}</p></ion-text>
+
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">N° de identidad</ion-label>
+        <ion-input type="text" [value]="padre.documento_identidad" (ionInput)="padre.documento_identidad = filtrarEn($event, filtroDocRepresentante); limpiarError('padre_documento')" (ionBlur)="validarCampo('padre_documento')" autocomplete="off"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Teléfono celular</ion-label>
+        <ion-input type="tel" [value]="padre.telefono" (ionInput)="padre.telefono = filtrarEn($event, filtroTelefono); limpiarError('padre_telefono')" (ionBlur)="validarCampo('padre_telefono')" autocomplete="off" placeholder="09XXXXXXXX"></ion-input>
+      </ion-item>
+    </div>
+    <ion-text color="danger" *ngIf="tieneError('padre_documento')"><p class="error-campo">{{ obtenerError('padre_documento') }}</p></ion-text>
+    <ion-text color="danger" *ngIf="tieneError('padre_telefono')"><p class="error-campo">{{ obtenerError('padre_telefono') }}</p></ion-text>
+
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">Teléfono convencional</ion-label>
+        <ion-input type="tel" [value]="padre.telefono_convencional" (ionInput)="padre.telefono_convencional = filtrarEn($event, filtroTelefono); limpiarError('padre_convencional')" (ionBlur)="validarCampo('padre_convencional')" autocomplete="off"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Correo</ion-label>
+        <ion-input type="email" [(ngModel)]="padre.correo" (ionBlur)="validarCampo('padre_correo')" placeholder="usuario@ejemplo.com"></ion-input>
+      </ion-item>
+    </div>
+    <ion-text color="danger" *ngIf="tieneError('padre_convencional')"><p class="error-campo">{{ obtenerError('padre_convencional') }}</p></ion-text>
+    <ion-text color="danger" *ngIf="tieneError('padre_correo')"><p class="error-campo">{{ obtenerError('padre_correo') }}</p></ion-text>
+
+    <p class="etiqueta-grupo">¿Vive?</p>
+    <div class="chips">
+      <button class="chip" [class.activo]="padre.vive === 1" (click)="alternar(padre, 'vive', 1)">Sí</button>
+      <button class="chip" [class.activo]="padre.vive === 0" (click)="alternar(padre, 'vive', 0)">No</button>
+    </div>
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">Edad</ion-label>
+        <ion-input type="number" min="0" max="120" [(ngModel)]="padre.edad" (ionBlur)="validarCampo('padre_edad')"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Estado civil</ion-label>
+        <ion-input type="text" [(ngModel)]="padre.estado_civil"></ion-input>
+      </ion-item>
+    </div>
+    <ion-text color="danger" *ngIf="tieneError('padre_edad')"><p class="error-campo">{{ obtenerError('padre_edad') }}</p></ion-text>
+
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">Escolaridad</ion-label>
+        <ion-input type="text" [(ngModel)]="padre.escolaridad" placeholder="Ej: Bachillerato"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Profesión</ion-label>
+        <ion-input type="text" [(ngModel)]="padre.ocupacion"></ion-input>
+      </ion-item>
+    </div>
+
+    <ion-item>
+      <ion-label position="stacked">Dirección del domicilio</ion-label>
+      <ion-input type="text" [(ngModel)]="padre.direccion"></ion-input>
+    </ion-item>
+
+    <p class="etiqueta-grupo">¿Trabaja?</p>
+    <div class="chips">
+      <button class="chip" [class.activo]="padre.trabaja === 1" (click)="alternar(padre, 'trabaja', 1)">Sí</button>
+      <button class="chip" [class.activo]="padre.trabaja === 0" (click)="alternar(padre, 'trabaja', 0)">No</button>
+    </div>
+
+    <ion-item>
+      <ion-label position="stacked">Dirección del trabajo</ion-label>
+      <ion-input type="text" [(ngModel)]="padre.direccion_trabajo"></ion-input>
+    </ion-item>
+    <ion-item>
+      <ion-label position="stacked">Teléfono del trabajo</ion-label>
+      <ion-input type="tel" [value]="padre.telefono_trabajo" (ionInput)="padre.telefono_trabajo = filtrarEn($event, filtroTelefono); limpiarError('padre_trabajo')" (ionBlur)="validarCampo('padre_trabajo')" autocomplete="off"></ion-input>
+    </ion-item>
+    <ion-text color="danger" *ngIf="tieneError('padre_trabajo')"><p class="error-campo">{{ obtenerError('padre_trabajo') }}</p></ion-text>
+    <p class="nota-ayuda">Todo es opcional: déjalo en blanco lo que no se sepa.</p>
+  </div>
+
+  <div *ngIf="pasoActual === 3" class="contenido-paso">
+    <ion-item>
+      <ion-label position="stacked">Nombres y apellidos</ion-label>
+      <ion-input type="text" [value]="madre.nombre_completo" (ionInput)="madre.nombre_completo = filtrarEn($event, filtroNombre); limpiarError('madre_nombre')" (ionBlur)="validarCampo('madre_nombre')" autocomplete="off" placeholder="Nombre completo"></ion-input>
+    </ion-item>
+    <ion-text color="danger" *ngIf="tieneError('madre_nombre')"><p class="error-campo">{{ obtenerError('madre_nombre') }}</p></ion-text>
+
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">N° de identidad</ion-label>
+        <ion-input type="text" [value]="madre.documento_identidad" (ionInput)="madre.documento_identidad = filtrarEn($event, filtroDocRepresentante); limpiarError('madre_documento')" (ionBlur)="validarCampo('madre_documento')" autocomplete="off"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Teléfono celular</ion-label>
+        <ion-input type="tel" [value]="madre.telefono" (ionInput)="madre.telefono = filtrarEn($event, filtroTelefono); limpiarError('madre_telefono')" (ionBlur)="validarCampo('madre_telefono')" autocomplete="off" placeholder="09XXXXXXXX"></ion-input>
+      </ion-item>
+    </div>
+    <ion-text color="danger" *ngIf="tieneError('madre_documento')"><p class="error-campo">{{ obtenerError('madre_documento') }}</p></ion-text>
+    <ion-text color="danger" *ngIf="tieneError('madre_telefono')"><p class="error-campo">{{ obtenerError('madre_telefono') }}</p></ion-text>
+
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">Teléfono convencional</ion-label>
+        <ion-input type="tel" [value]="madre.telefono_convencional" (ionInput)="madre.telefono_convencional = filtrarEn($event, filtroTelefono); limpiarError('madre_convencional')" (ionBlur)="validarCampo('madre_convencional')" autocomplete="off"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Correo</ion-label>
+        <ion-input type="email" [(ngModel)]="madre.correo" (ionBlur)="validarCampo('madre_correo')" placeholder="usuario@ejemplo.com"></ion-input>
+      </ion-item>
+    </div>
+    <ion-text color="danger" *ngIf="tieneError('madre_convencional')"><p class="error-campo">{{ obtenerError('madre_convencional') }}</p></ion-text>
+    <ion-text color="danger" *ngIf="tieneError('madre_correo')"><p class="error-campo">{{ obtenerError('madre_correo') }}</p></ion-text>
+
+    <p class="etiqueta-grupo">¿Vive?</p>
+    <div class="chips">
+      <button class="chip" [class.activo]="madre.vive === 1" (click)="alternar(madre, 'vive', 1)">Sí</button>
+      <button class="chip" [class.activo]="madre.vive === 0" (click)="alternar(madre, 'vive', 0)">No</button>
+    </div>
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">Edad</ion-label>
+        <ion-input type="number" min="0" max="120" [(ngModel)]="madre.edad" (ionBlur)="validarCampo('madre_edad')"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Estado civil</ion-label>
+        <ion-input type="text" [(ngModel)]="madre.estado_civil"></ion-input>
+      </ion-item>
+    </div>
+    <ion-text color="danger" *ngIf="tieneError('madre_edad')"><p class="error-campo">{{ obtenerError('madre_edad') }}</p></ion-text>
+
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">Escolaridad</ion-label>
+        <ion-input type="text" [(ngModel)]="madre.escolaridad" placeholder="Ej: Bachillerato"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Profesión</ion-label>
+        <ion-input type="text" [(ngModel)]="madre.ocupacion"></ion-input>
+      </ion-item>
+    </div>
+
+    <ion-item>
+      <ion-label position="stacked">Dirección del domicilio</ion-label>
+      <ion-input type="text" [(ngModel)]="madre.direccion"></ion-input>
+    </ion-item>
+
+    <p class="etiqueta-grupo">¿Trabaja?</p>
+    <div class="chips">
+      <button class="chip" [class.activo]="madre.trabaja === 1" (click)="alternar(madre, 'trabaja', 1)">Sí</button>
+      <button class="chip" [class.activo]="madre.trabaja === 0" (click)="alternar(madre, 'trabaja', 0)">No</button>
+    </div>
+
+    <ion-item>
+      <ion-label position="stacked">Dirección del trabajo</ion-label>
+      <ion-input type="text" [(ngModel)]="madre.direccion_trabajo"></ion-input>
+    </ion-item>
+    <ion-item>
+      <ion-label position="stacked">Teléfono del trabajo</ion-label>
+      <ion-input type="tel" [value]="madre.telefono_trabajo" (ionInput)="madre.telefono_trabajo = filtrarEn($event, filtroTelefono); limpiarError('madre_trabajo')" (ionBlur)="validarCampo('madre_trabajo')" autocomplete="off"></ion-input>
+    </ion-item>
+    <ion-text color="danger" *ngIf="tieneError('madre_trabajo')"><p class="error-campo">{{ obtenerError('madre_trabajo') }}</p></ion-text>
+    <p class="nota-ayuda">Todo es opcional: déjalo en blanco lo que no se sepa.</p>
+  </div>
+
+  <div *ngIf="pasoActual === 4" class="contenido-paso">
+    <p class="etiqueta-grupo">¿El representante es el padre o la madre?</p>
+    <div class="chips">
+      <button class="chip" (click)="copiarARepresentante('padre')">Copiar datos del padre</button>
+      <button class="chip" (click)="copiarARepresentante('madre')">Copiar datos de la madre</button>
+    </div>
+    <p class="nota-ayuda">Copia los datos para no escribirlos otra vez; luego puedes corregir lo que haga falta.</p>
+
+    <ion-item>
+      <ion-label position="stacked">Nombres y apellidos</ion-label>
+      <ion-input type="text" [value]="representante.nombre_completo" (ionInput)="representante.nombre_completo = filtrarEn($event, filtroNombre); limpiarError('representante_nombre')" (ionBlur)="validarCampo('representante_nombre')" autocomplete="off" placeholder="Nombre completo"></ion-input>
+    </ion-item>
+    <ion-text color="danger" *ngIf="tieneError('representante_nombre')"><p class="error-campo">{{ obtenerError('representante_nombre') }}</p></ion-text>
+
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">N° de identidad</ion-label>
+        <ion-input type="text" [value]="representante.documento_identidad" (ionInput)="representante.documento_identidad = filtrarEn($event, filtroDocRepresentante); limpiarError('representante_documento')" (ionBlur)="validarCampo('representante_documento')" autocomplete="off"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Teléfono celular</ion-label>
+        <ion-input type="tel" [value]="representante.telefono" (ionInput)="representante.telefono = filtrarEn($event, filtroTelefono); limpiarError('representante_telefono')" (ionBlur)="validarCampo('representante_telefono')" autocomplete="off" placeholder="09XXXXXXXX"></ion-input>
+      </ion-item>
+    </div>
+    <ion-text color="danger" *ngIf="tieneError('representante_documento')"><p class="error-campo">{{ obtenerError('representante_documento') }}</p></ion-text>
+    <ion-text color="danger" *ngIf="tieneError('representante_telefono')"><p class="error-campo">{{ obtenerError('representante_telefono') }}</p></ion-text>
+
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">Teléfono convencional</ion-label>
+        <ion-input type="tel" [value]="representante.telefono_convencional" (ionInput)="representante.telefono_convencional = filtrarEn($event, filtroTelefono); limpiarError('representante_convencional')" (ionBlur)="validarCampo('representante_convencional')" autocomplete="off"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Correo</ion-label>
+        <ion-input type="email" [(ngModel)]="representante.correo" (ionBlur)="validarCampo('representante_correo')" placeholder="usuario@ejemplo.com"></ion-input>
+      </ion-item>
+    </div>
+    <ion-text color="danger" *ngIf="tieneError('representante_convencional')"><p class="error-campo">{{ obtenerError('representante_convencional') }}</p></ion-text>
+    <ion-text color="danger" *ngIf="tieneError('representante_correo')"><p class="error-campo">{{ obtenerError('representante_correo') }}</p></ion-text>
+
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">Fecha de nacimiento</ion-label>
+        <ion-input type="date" [(ngModel)]="representante.fecha_nacimiento" [max]="maxNacimiento"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Nacionalidad</ion-label>
+        <ion-input type="text" [value]="representante.nacionalidad" (ionInput)="representante.nacionalidad = filtrarEn($event, filtroNombre)" autocomplete="off"></ion-input>
+      </ion-item>
+    </div>
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">Estado civil</ion-label>
+        <ion-input type="text" [(ngModel)]="representante.estado_civil"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Parentesco con el estudiante</ion-label>
+        <ion-input type="text" [(ngModel)]="representante.parentesco" placeholder="Ej: Madre, abuela, tío"></ion-input>
+      </ion-item>
+    </div>
+
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">Escolaridad</ion-label>
+        <ion-input type="text" [(ngModel)]="representante.escolaridad" placeholder="Ej: Bachillerato"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Profesión</ion-label>
+        <ion-input type="text" [(ngModel)]="representante.ocupacion"></ion-input>
+      </ion-item>
+    </div>
+
+    <ion-item>
+      <ion-label position="stacked">Dirección del domicilio</ion-label>
+      <ion-input type="text" [(ngModel)]="representante.direccion"></ion-input>
+    </ion-item>
+
+    <p class="etiqueta-grupo">¿Trabaja?</p>
+    <div class="chips">
+      <button class="chip" [class.activo]="representante.trabaja === 1" (click)="alternar(representante, 'trabaja', 1)">Sí</button>
+      <button class="chip" [class.activo]="representante.trabaja === 0" (click)="alternar(representante, 'trabaja', 0)">No</button>
+    </div>
+
+    <ion-item>
+      <ion-label position="stacked">Dirección del trabajo</ion-label>
+      <ion-input type="text" [(ngModel)]="representante.direccion_trabajo"></ion-input>
+    </ion-item>
+    <ion-item>
+      <ion-label position="stacked">Teléfono del trabajo</ion-label>
+      <ion-input type="tel" [value]="representante.telefono_trabajo" (ionInput)="representante.telefono_trabajo = filtrarEn($event, filtroTelefono); limpiarError('representante_trabajo')" (ionBlur)="validarCampo('representante_trabajo')" autocomplete="off"></ion-input>
+    </ion-item>
+    <ion-text color="danger" *ngIf="tieneError('representante_trabajo')"><p class="error-campo">{{ obtenerError('representante_trabajo') }}</p></ion-text>
+    <p class="nota-ayuda">Todo es opcional: déjalo en blanco lo que no se sepa.</p>
+  </div>
+
+  <div *ngIf="pasoActual === 5" class="contenido-paso">
+    <p class="etiqueta-grupo">¿Tiene carnet de discapacidad?</p>
+    <div class="chips">
+      <button class="chip" [class.activo]="form.carnet_discapacidad === 1" (click)="alternar(form, 'carnet_discapacidad', 1)">Sí</button>
+      <button class="chip" [class.activo]="form.carnet_discapacidad === 0" (click)="alternar(form, 'carnet_discapacidad', 0)">No</button>
+    </div>
+
+    <div class="fila-2">
+      <ion-item>
+        <ion-label position="stacked">Tipo de discapacidad</ion-label>
+        <ion-input type="text" [(ngModel)]="form.tipo_discapacidad"></ion-input>
+      </ion-item>
+      <ion-item [class.item-error]="tieneError('porcentaje_discapacidad')">
+        <ion-label position="stacked">Porcentaje</ion-label>
+        <ion-input type="number" min="0" max="100" [(ngModel)]="form.porcentaje_discapacidad" (ionBlur)="validarCampo('porcentaje_discapacidad')"></ion-input>
+      </ion-item>
+    </div>
+    <ion-text color="danger" *ngIf="tieneError('porcentaje_discapacidad')"><p class="error-campo">{{ obtenerError('porcentaje_discapacidad') }}</p></ion-text>
+
+    <ion-item>
+      <ion-label position="stacked">Problemas de salud (especifique)</ion-label>
+      <ion-input type="text" [(ngModel)]="form.problemas_salud" placeholder="Enfermedades, alergias, medicación…"></ion-input>
+    </ion-item>
+    <ion-item>
+      <ion-label position="stacked">En caso de emergencia llamar a</ion-label>
+      <ion-input type="text" [(ngModel)]="form.emergencia_llamar_a" placeholder="Nombre y teléfono"></ion-input>
+    </ion-item>
+    <p class="nota-ayuda">Todo es opcional. Estos datos son sensibles: solo los ve el personal autorizado.</p>
+  </div>
+
+  <div *ngIf="pasoActual === 6" class="contenido-paso">
+    <ion-item>
+      <ion-label position="stacked">Nombre del padre, madre o representante que autoriza</ion-label>
+      <ion-input type="text" [value]="form.autorizacion_responsable_nombre" (ionInput)="form.autorizacion_responsable_nombre = filtrarEn($event, filtroNombre); limpiarError('autorizacion_responsable_nombre')" (ionBlur)="validarCampo('autorizacion_responsable_nombre')" autocomplete="off"></ion-input>
+    </ion-item>
+    <ion-text color="danger" *ngIf="tieneError('autorizacion_responsable_nombre')"><p class="error-campo">{{ obtenerError('autorizacion_responsable_nombre') }}</p></ion-text>
+    <ion-item>
+      <ion-label position="stacked">Fecha</ion-label>
+      <ion-input type="date" [(ngModel)]="form.autorizacion_fecha"></ion-input>
+    </ion-item>
+
+    <p class="etiqueta-grupo">Firma</p>
+
+    <div class="chips">
+      <button class="chip" [class.activo]="modoFirma === 'dibujar'" (click)="cambiarModoFirma('dibujar')">✍️ Dibujar firma</button>
+      <button class="chip" [class.activo]="modoFirma === 'escribir'" (click)="cambiarModoFirma('escribir')">⌨️ Escribir mi nombre</button>
+    </div>
+
+    <ng-container *ngIf="modoFirma === 'dibujar'">
+      <p class="nota-ayuda">Dibuje su firma dentro del recuadro, con el mouse o el dedo.</p>
+      <div class="lienzo-contenedor">
+        <canvas
+          #lienzoFirma
+          width="600" height="200"
+          (mousedown)="iniciarDibujo($event)"
+          (mousemove)="dibujar($event)"
+          (mouseup)="terminarDibujo()"
+          (mouseleave)="terminarDibujo()"
+          (touchstart)="iniciarDibujo($event)"
+          (touchmove)="dibujar($event)"
+          (touchend)="terminarDibujo()">
+        </canvas>
+      </div>
+      <button class="enlace-limpiar" (click)="limpiarFirma()">
+        <ion-icon name="refresh-outline"></ion-icon> Limpiar firma
+      </button>
+    </ng-container>
+
+    <ng-container *ngIf="modoFirma === 'escribir'">
+      <p class="nota-ayuda">Escriba el nombre completo del padre, madre o representante — se mostrará como firma.</p>
+      <ion-item>
+        <ion-input type="text" [(ngModel)]="nombreFirmaEscrita" placeholder="Ej: María Pérez González"></ion-input>
+      </ion-item>
+      <div class="vista-previa-firma" *ngIf="nombreFirmaEscrita?.trim()">
+        {{ nombreFirmaEscrita }}
+      </div>
+    </ng-container>
+
+    <p class="texto-consentimiento">
+      Al firmar, el representante autoriza a la institución a registrar y tratar
+      los datos del estudiante con fines académicos y de seguimiento del
+      rendimiento escolar, conforme a la normativa de protección de datos vigente.
+    </p>
+  </div>
+
+      </section>
+    </div>
+  </ion-content>
+
+  <footer class="pie-wizard">
+    <ion-button fill="clear" color="medium" class="btn-atras" (click)="pasoActual === 0 ? cerrar() : anterior()" [disabled]="cargando">
+      <ion-icon name="chevron-back-outline" slot="start"></ion-icon>
+      {{ pasoActual === 0 ? 'Cancelar' : 'Atrás' }}
+    </ion-button>
+
+    <p class="pie-estado" [class.pie-estado--listo]="puedeGuardarYa">
+      <span class="punto"></span>{{ estadoPie }}
+    </p>
+
+    <div class="pie-acciones">
+      <ion-button
+        *ngIf="!esUltimoPaso && puedeGuardarYa"
+        fill="outline"
+        class="btn-rapido"
+        (click)="guardar()"
+        [disabled]="bloqueado">
+        <ion-spinner *ngIf="cargando" name="dots"></ion-spinner>
+        <span *ngIf="!cargando">Guardar ahora</span>
+      </ion-button>
+
+      <ion-button *ngIf="!esUltimoPaso" class="btn-siguiente" (click)="siguiente()" [disabled]="bloqueado">
+        Siguiente
+        <ion-icon name="chevron-forward-outline" slot="end"></ion-icon>
+      </ion-button>
+
+      <ion-button *ngIf="esUltimoPaso" class="btn-siguiente" (click)="guardar()" [disabled]="bloqueado">
+        <ion-spinner *ngIf="cargando" name="dots"></ion-spinner>
+        <span *ngIf="!cargando">{{ esEdicion ? 'Actualizar matrícula' : 'Completar matrícula' }}</span>
+      </ion-button>
+    </div>
+  </footer>
+
+</div>

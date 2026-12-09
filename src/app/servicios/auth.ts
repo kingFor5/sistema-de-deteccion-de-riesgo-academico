@@ -1,37 +1,36 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { GeneralService } from './general';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+
+export interface RegistroAcceso {
+  id_acceso: number;
+  correo_intentado: string;
+  exitoso: number;
+  motivo: string | null;
+  ip_origen: string | null;
+  fecha_hora: string;
+  nombre: string | null;
+  apellido: string | null;
+  rol: string | null;
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
 
-  private api = 'http://localhost:3001/api/auth';
+  private api = inject(GeneralService).URLSERV + 'auth';
 
   constructor(private http: HttpClient) {}
 
-  login(correo: string, contrasena: string): Observable<any> {
+  login(correo: string, contrasena: string, recaptchaToken: string): Observable<any> {
     return this.http.post(`${this.api}/login`, {
       correo,
-      contrasena
+      contrasena,
+      recaptchaToken
     });
   }
-
-  /*guardarUsuario(usuario: any) {
-    localStorage.setItem(
-      'usuario',
-      JSON.stringify(usuario)
-    );
-
-    if (usuario.token) {
-      this.guardarToken(usuario.token);
-    }
-
-    if (usuario.rol) {
-      this.guardarRol(usuario.rol);
-    }
-  }*/
 
   guardarSesion(resp:any){
 
@@ -70,8 +69,6 @@ export class AuthService {
     return usuario?.id_usuario ?? null;
   }
 
-  // Solo aplica si el usuario logueado tiene rol 'docente' (el backend
-  // ya incluye id_docente en la respuesta del login vía LEFT JOIN docentes)
   obtenerIdDocente(): number | null {
     const usuario = this.obtenerUsuario();
     return usuario?.id_docente ?? null;
@@ -82,35 +79,18 @@ export class AuthService {
     localStorage.removeItem('token');
     localStorage.removeItem('rol');
     localStorage.removeItem('requiereCambioPassword');
-    this.limpiarIntentos();
   }
 
   estaLogueado(): boolean {
     return localStorage.getItem('usuario') !== null;
   }
 
-  guardarToken(token: string) {
-    localStorage.setItem('token', token);
-  }
-
   obtenerToken(): string | null {
     return localStorage.getItem('token');
   }
 
-  guardarRol(rol: string) {
-    localStorage.setItem('rol', rol);
-  }
-
   obtenerRol(): string | null {
     return localStorage.getItem('rol');
-  }
-
-  esAdmin(): boolean {
-    return this.obtenerRol() === 'administrador';
-  }
-
-  esDocente(): boolean {
-    return this.obtenerRol() === 'docente';
   }
 
   recuperarContrasena(correo: string): Observable<any> {
@@ -119,15 +99,14 @@ export class AuthService {
     });
   }
 
-  restablecerContrasena(token: string, nuevaContrasena: string): Observable<any> {
-    return this.http.post(`${this.api}/restablecer-contrasena`, {
+  restablecerContrasena(token: string, passwordNueva: string): Observable<any> {
+    return this.http.post(`${this.api}/restablecer-password`, {
       token,
-      nuevaContrasena
+      passwordNueva
     });
   }
 
   cambiarPassword(passwordActual: string, passwordNueva: string): Observable<any> {
-    // El interceptor global (auth.interceptor.ts) agrega el token automáticamente
     return this.http.post(`${this.api}/cambiar-password`, {
       passwordActual,
       passwordNueva
@@ -142,65 +121,11 @@ export class AuthService {
     localStorage.setItem('requiereCambioPassword', '0');
   }
 
-  // === Métodos de seguridad: reintentos y bloqueo temporal ===
+  obtenerRegistroAccesos(filtros?: { exitoso?: '0' | '1'; correo?: string }): Observable<{ registros: RegistroAcceso[] }> {
+    let params = new HttpParams();
+    if (filtros?.exitoso) params = params.set('exitoso', filtros.exitoso);
+    if (filtros?.correo) params = params.set('correo', filtros.correo);
 
-  private MAX_INTENTOS = 5;
-  private TIEMPO_BLOQUEO_MIN = 15; // minutos
-
-  registrarIntentoFallido() {
-    const intentos = parseInt(localStorage.getItem('loginAttempts') || '0');
-    const nuevoIntento = intentos + 1;
-
-    localStorage.setItem('loginAttempts', nuevoIntento.toString());
-
-    if (nuevoIntento >= this.MAX_INTENTOS) {
-      const ahora = new Date().getTime();
-      const bloqueadoHasta = ahora + (this.TIEMPO_BLOQUEO_MIN * 60 * 1000);
-      localStorage.setItem('loginBlockedUntil', bloqueadoHasta.toString());
-    }
+    return this.http.get<{ registros: RegistroAcceso[] }>(`${this.api}/registro-accesos`, { params });
   }
-
-  validarBloqueo(): boolean {
-    const bloqueadoHasta = localStorage.getItem('loginBlockedUntil');
-
-    if (!bloqueadoHasta) {
-      return true; // No está bloqueado
-    }
-
-    const ahora = new Date().getTime();
-    const bloqueadoHastaNum = parseInt(bloqueadoHasta);
-
-    if (ahora > bloqueadoHastaNum) {
-      // El bloqueo expiró, limpiar
-      this.limpiarIntentos();
-      return true; // No está bloqueado
-    }
-
-    return false; // Aún está bloqueado
-  }
-
-  obtenerIntentosRestantes(): number {
-    const intentos = parseInt(localStorage.getItem('loginAttempts') || '0');
-    return Math.max(0, this.MAX_INTENTOS - intentos);
-  }
-
-  obtenerTiempoBloqueo(): number {
-    const bloqueadoHasta = localStorage.getItem('loginBlockedUntil');
-
-    if (!bloqueadoHasta) {
-      return 0;
-    }
-
-    const ahora = new Date().getTime();
-    const bloqueadoHastaNum = parseInt(bloqueadoHasta);
-    const diferencia = Math.max(0, bloqueadoHastaNum - ahora);
-
-    return Math.ceil(diferencia / (60 * 1000)); // convertir a minutos
-  }
-
-  limpiarIntentos() {
-    localStorage.removeItem('loginAttempts');
-    localStorage.removeItem('loginBlockedUntil');
-  }
-
 }

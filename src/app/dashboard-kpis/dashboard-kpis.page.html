@@ -1,0 +1,160 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Dashboard ejecutivo</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <div class="ion-text-center" *ngIf="cargando && !datos">
+    <ion-spinner></ion-spinner>
+  </div>
+
+  <ion-text color="danger" *ngIf="errorMsg">
+    <p>{{ errorMsg }}</p>
+  </ion-text>
+
+  <ng-container *ngIf="datos">
+
+    <p class="intro-ejecutivo">
+      Cómo responde la institución a las alertas de riesgo: si los casos se atienden, qué tan rápido
+      y si la intervención da resultado. El panorama del riesgo está en el panel del director.
+    </p>
+
+    <div class="resumen-fila" [class.recargando]="cargando">
+      <div class="resumen-dato">
+        <span class="resumen-dato__etiqueta">Eficacia de la intervención</span>
+        <span class="resumen-dato__valor">{{ porcentaje(datos.gestion.eficacia_pct) }}</span>
+        <span class="resumen-dato__nota">{{ notaEficacia() }}</span>
+      </div>
+
+      <div class="resumen-dato">
+        <span class="resumen-dato__etiqueta">Casos atendidos</span>
+        <span class="resumen-dato__valor">{{ porcentaje(datos.gestion.cobertura_pct) }}</span>
+        <span class="resumen-dato__nota">{{ notaCobertura() }}</span>
+      </div>
+
+      <div class="resumen-dato">
+        <span class="resumen-dato__etiqueta">Con plazo vencido</span>
+        <span class="resumen-dato__valor" [class.resumen-dato__valor--alto]="datos.gestion.con_plazo_vencido > 0">{{ datos.gestion.con_plazo_vencido }}</span>
+        <span class="resumen-dato__nota">Casos sin resolver con la fecha objetivo pasada</span>
+      </div>
+
+      <div class="resumen-dato">
+        <span class="resumen-dato__etiqueta">Escalados a dirección</span>
+        <span class="resumen-dato__valor" [class.resumen-dato__valor--medio]="datos.gestion.escalados > 0">{{ datos.gestion.escalados }}</span>
+        <span class="resumen-dato__nota">Riesgo alto sin atender tras más de {{ datos.umbral_escalamiento_horas }} horas</span>
+      </div>
+    </div>
+
+    <div class="fila-ejecutiva" [class.recargando]="cargando">
+
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title class="tarjeta-grafico__titulo">Tiempo de respuesta por docente</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <p class="tarjeta-grafico__nota sin-margen-superior">
+            Horas desde que se genera una alerta hasta que el docente registra su primera acción.
+            Promedio general: <strong>{{ horas(datos.tiempo_respuesta.global_horas) }}</strong>.
+          </p>
+
+          <app-grafico *ngIf="cfgTiempo; else sinTiempo" [config]="cfgTiempo" [alto]="altoTiempo"
+            descripcion="Horas hasta la primera acción de cada docente, con el límite de escalamiento"></app-grafico>
+          <ng-template #sinTiempo>
+            <p class="grafico-vacio">Todavía no hay acciones registradas por docentes responsables.</p>
+          </ng-template>
+
+          <p class="tarjeta-grafico__nota" *ngIf="cfgTiempo">
+            La línea punteada marca las {{ datos.umbral_escalamiento_horas }} horas, cuando un caso se escala a dirección.
+            Verde: dentro de la mitad del plazo · amarillo: dentro del plazo · rojo: lo supera.
+            <ng-container *ngIf="datos.tiempo_respuesta.docentes_total > datos.tiempo_respuesta.por_docente.length">
+              Se muestran los {{ datos.tiempo_respuesta.por_docente.length }} con mayor tiempo, de {{ datos.tiempo_respuesta.docentes_total }} docentes.
+            </ng-container>
+          </p>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title class="tarjeta-grafico__titulo">Cómo avanzan los casos</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <app-grafico *ngIf="cfgAvance; else sinAvance" [config]="cfgAvance" [alto]="240"
+            descripcion="Casos, casos con acción registrada, resueltos y resueltos con mejora"></app-grafico>
+          <ng-template #sinAvance>
+            <p class="grafico-vacio">Todavía no hay casos para mostrar.</p>
+          </ng-template>
+
+          <p class="tarjeta-grafico__nota" *ngIf="cfgAvance">
+            «Con mejora» son los casos resueltos en los que el nivel de riesgo del estudiante bajó entre su
+            primera y su última predicción.
+          </p>
+        </ion-card-content>
+      </ion-card>
+
+    </div>
+
+    <div class="fila-ejecutiva fila-ejecutiva--completa" [class.recargando]="cargando">
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title class="tarjeta-grafico__titulo">Efectividad por tipo de intervención</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <p class="tarjeta-grafico__nota sin-margen-superior">
+            Al completar cada intervención, el docente o el director indica cómo respondió el estudiante después.
+          </p>
+          <div class="tabla-efectividad" *ngIf="datos.efectividad_por_tipo?.length; else sinEfectividad">
+            <div class="tabla-efectividad__fila tabla-efectividad__fila--cabecera">
+              <span>Tipo de intervención</span><span>Mejoró</span><span>Se mantuvo</span><span>Empeoró</span><span>Total</span><span></span>
+            </div>
+            <div class="tabla-efectividad__fila" *ngFor="let f of datos.efectividad_por_tipo">
+              <span class="tabla-efectividad__tipo">{{ etiquetaTipo(f.tipo_accion) }}</span>
+              <span class="tabla-efectividad__num tabla-efectividad__num--mejoro">{{ f.mejoro }}</span>
+              <span class="tabla-efectividad__num">{{ f.se_mantuvo }}</span>
+              <span class="tabla-efectividad__num tabla-efectividad__num--empeoro">{{ f.empeoro }}</span>
+              <span class="tabla-efectividad__num">{{ f.total }}</span>
+              <span class="barra-efectividad" [title]="(f.mejoro_pct ?? 0) + ' % mejoró'">
+                <span class="barra-efectividad__tramo barra-efectividad__tramo--mejoro" [style.width.%]="anchoTramo(f, f.mejoro)"></span>
+                <span class="barra-efectividad__tramo barra-efectividad__tramo--igual" [style.width.%]="anchoTramo(f, f.se_mantuvo)"></span>
+                <span class="barra-efectividad__tramo barra-efectividad__tramo--empeoro" [style.width.%]="anchoTramo(f, f.empeoro)"></span>
+              </span>
+            </div>
+          </div>
+          <ng-template #sinEfectividad>
+            <p class="grafico-vacio">Todavía no hay intervenciones completadas con su resultado registrado.</p>
+          </ng-template>
+        </ion-card-content>
+      </ion-card>
+    </div>
+
+    <div class="fila-ejecutiva fila-ejecutiva--completa" [class.recargando]="cargando">
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title class="tarjeta-grafico__titulo">Intervenciones por responsable</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <app-grafico *ngIf="cfgIntervenciones; else sinIntervenciones" [config]="cfgIntervenciones" [alto]="altoIntervenciones"
+            descripcion="Intervenciones completadas, pendientes y vencidas de cada responsable"></app-grafico>
+          <ng-template #sinIntervenciones>
+            <p class="grafico-vacio">Todavía no hay intervenciones registradas.</p>
+          </ng-template>
+
+          <p class="tarjeta-grafico__nota" *ngIf="cfgIntervenciones">
+            Se muestran los 10 responsables con más intervenciones vencidas.
+          </p>
+        </ion-card-content>
+      </ion-card>
+    </div>
+
+    <p class="tarjeta-grafico__nota">
+      Los casos son las alertas de estudiantes activos con riesgo alto o medio, más las que ya se gestionaron.
+      Las alertas de riesgo bajo que nadie ha tomado no se cuentan.
+    </p>
+
+  </ng-container>
+
+</ion-content>

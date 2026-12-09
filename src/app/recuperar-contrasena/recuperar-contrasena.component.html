@@ -1,61 +1,77 @@
-<ion-header class="ion-no-border">
-  <ion-toolbar color="primary">
+<div class="recuperar">
 
-    <ion-title>
-      Recuperar Contraseña
-    </ion-title>
+  <header class="banda">
+    <button type="button" class="cerrar" (click)="cerrar()" aria-label="Cerrar">
+      <ion-icon name="close-outline"></ion-icon>
+    </button>
 
-    <ion-buttons slot="end">
-      <ion-button (click)="modalCtrl.dismiss()">
-        ✕
+    <div class="insignia" [class.insignia--ok]="enviado" aria-hidden="true">
+      <ion-icon [name]="enviado ? 'mail-open-outline' : 'lock-closed-outline'"></ion-icon>
+    </div>
+
+    <h1>{{ enviado ? 'Revisa tu correo' : '¿Olvidaste tu contraseña?' }}</h1>
+    <p>
+      {{ enviado
+        ? 'Te enviamos las instrucciones para crear una nueva.'
+        : 'No te preocupes: te enviaremos un enlace para crear una nueva.' }}
+    </p>
+  </header>
+
+  <section class="cuerpo" aria-live="polite">
+
+    <ng-container *ngIf="!enviado">
+
+      <div class="alerta-error" *ngIf="error" role="alert">
+        <ion-icon name="alert-circle-outline"></ion-icon>
+        <span>{{ error }}</span>
+      </div>
+
+      <ion-input
+        class="entrada" fill="solid" type="email"
+        label="Correo electrónico" labelPlacement="stacked"
+        placeholder="ejemplo@correo.com" autocomplete="email" inputmode="email"
+        [class.invalido]="!!error"
+        [(ngModel)]="correo"
+        (ionInput)="limpiarError()"
+        (keyup.enter)="recuperarContrasena()"></ion-input>
+
+      <ion-button expand="block" class="btn-principal" [disabled]="!correo || cargando" (click)="recuperarContrasena()">
+        <ion-spinner *ngIf="cargando" name="dots"></ion-spinner>
+        <ng-container *ngIf="!cargando">
+          Enviar enlace
+          <ion-icon name="arrow-forward-outline" slot="end"></ion-icon>
+        </ng-container>
       </ion-button>
-    </ion-buttons>
 
-  </ion-toolbar>
-</ion-header>
+      <button type="button" class="volver" (click)="cerrar()">Volver al inicio de sesión</button>
 
-<ion-content class="ion-padding">
+      <p class="nota">
+        <ion-icon name="shield-checkmark-outline"></ion-icon>
+        Por seguridad, el enlace vence en 1 hora y solo puede usarse una vez.
+      </p>
+    </ng-container>
 
-  <ion-item>
-    <ion-input
-      label="Correo electrónico"
-      labelPlacement="floating"
-      type="email"
-      [(ngModel)]="correo">
-    </ion-input>
-  </ion-item>
+    <ng-container *ngIf="enviado">
 
-  <br>
+      <div class="cuenta">
+        <span class="cuenta__etiqueta">Cuenta</span>
+        <span class="cuenta__valor">{{ cuentaEnmascarada }}</span>
+      </div>
 
-  <ion-button
-    expand="block"
-    color="primary"
-    [disabled]="!correo || cargando"
-    (click)="recuperarContrasena()">
+      <p class="texto">
+        Si esa cuenta está registrada, te enviamos un enlace para restablecer tu contraseña.
+        Revisa tu bandeja de entrada y también la carpeta de <strong>spam</strong>.
+      </p>
 
-    <ion-spinner
-      *ngIf="cargando"
-      name="dots">
-    </ion-spinner>
+      <div class="etiquetas">
+        <span>Vence en 1 hora</span>
+        <span>De un solo uso</span>
+      </div>
 
-    <span *ngIf="!cargando">
-      Enviar enlace
-    </span>
+      <ion-button expand="block" class="btn-principal" (click)="cerrar()">Entendido</ion-button>
 
-  </ion-button>
+      <button type="button" class="volver" (click)="otroCorreo()">¿Te equivocaste de correo? Intentar con otro</button>
+    </ng-container>
 
-  <br>
-
-  <ion-text
-    color="danger"
-    *ngIf="error">
-    <p><strong>Error:</strong> {{ error }}</p>
-  </ion-text>
-
-  <ion-text
-    color="success"
-    *ngIf="exito">
-    <p><strong>✓</strong> {{ exito }}</p>
-  </ion-text>
-
-</ion-content>
+  </section>
+</div>

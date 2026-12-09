@@ -1,0 +1,14 @@
+
+ion-toolbar {
+  --background: var(--app-navy);
+  --color: #FFFFFF;
+}
+
+ion-content {
+  --background: var(--app-bg);
+}
+
+ion-badge {
+  border-radius: 999px;
+  font-weight: 600;
+}

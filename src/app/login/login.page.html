@@ -1,68 +1,166 @@
-<ion-header class="ion-no-border">
-  <ion-toolbar color="primary">
-    <ion-title>Inicio de sesión</ion-title>
-  </ion-toolbar>
-</ion-header>
 
-<ion-content class="login-content">
+<ion-content
+  class="login-content"
+  [fullscreen]="true">
 
-  <div class="login-container">
+  <div class="split-screen">
 
-    <div class="login-header">
-      <h1>Bienvenido</h1>
-      <p>Ingresa tus credenciales para continuar</p>
-    </div>
+    <div class="split-screen__branding">
 
-    <form class="login-form">
+      <div class="branding__forma branding__forma--1"></div>
+      <div class="branding__forma branding__forma--2"></div>
+      <div class="branding__forma branding__forma--3"></div>
 
-      <ion-item class="form-item">
-        <ion-input
-          label="Correo"
-          labelPlacement="floating"
-          type="email"
-          [(ngModel)]="correo"
-          name="correo"
-          placeholder="ejemplo@correo.com">
-        </ion-input>
-      </ion-item>
+      <span class="branding__punto branding__punto--1"></span>
+      <span class="branding__punto branding__punto--2"></span>
+      <span class="branding__punto branding__punto--3"></span>
 
-      <ion-item class="form-item">
-        <ion-input
-          label="Contraseña"
-          labelPlacement="floating"
-          type="password"
-          [(ngModel)]="contrasena"
-          name="contrasena"
-          placeholder="••••••••">
-        </ion-input>
-      </ion-item>
+      <div class="branding__contenido">
 
-      <div class="forgot-password">
-        <ion-button
-          fill="clear"
-          size="small"
-          (click)="abrirRecuperarContrasena()">
-          ¿Olvidó su contraseña?
-        </ion-button>
+        <h1 class="branding__titulo">
+          Sistema de Inteligencia Educativa
+        </h1>
+
+        <p class="branding__subtitulo">
+          Plataforma de Acompañamiento Estudiantil
+        </p>
+
       </div>
 
-      <ion-button
-        expand="block"
-        class="login-button"
-        [disabled]="!correo || !contrasena || cargando"
-        (click)="iniciarSesion()">
+    </div>
 
-        <ion-spinner *ngIf="cargando" name="dots"></ion-spinner>
-        <span *ngIf="!cargando">Ingresar</span>
+    <div class="split-screen__formulario">
 
-      </ion-button>
+      <div class="tarjeta-login">
 
-    </form>
+        <div class="tarjeta-login__encabezado">
 
-    <div class="error-message" *ngIf="error">
-      <ion-text color="danger">
-        <p><strong>{{ error }}</strong></p>
-      </ion-text>
+          <h2>Iniciar sesión</h2>
+
+          <p>
+            Ingresa tus credenciales para continuar
+          </p>
+
+        </div>
+
+        <form
+          class="tarjeta-login__form"
+          (ngSubmit)="iniciarSesion()">
+
+          <ion-item class="campo" lines="none">
+
+            <ion-input
+              label="Usuario / Correo electrónico"
+              labelPlacement="floating"
+              type="email"
+              [(ngModel)]="correo"
+              name="correo"
+              autocomplete="username"
+              placeholder="ejemplo@correo.com">
+            </ion-input>
+
+          </ion-item>
+
+          <ion-item class="campo" lines="none">
+
+            <ion-input
+              label="Contraseña"
+              labelPlacement="floating"
+              [type]="verContrasena ? 'text' : 'password'"
+              [(ngModel)]="contrasena"
+              name="contrasena"
+              autocomplete="current-password"
+              placeholder="••••••••">
+            </ion-input>
+
+            <button
+              slot="end"
+              type="button"
+              class="ojo"
+              [attr.aria-label]="verContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="verContrasena"
+              [title]="verContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              (mousedown)="$event.preventDefault()"
+              (click)="verContrasena = !verContrasena">
+
+              <ion-icon
+                [name]="verContrasena ? 'eye-off-outline' : 'eye-outline'"
+                aria-hidden="true">
+              </ion-icon>
+
+            </button>
+
+          </ion-item>
+
+          <div class="tarjeta-login__olvido">
+
+            <ion-button
+              type="button"
+              fill="clear"
+              size="small"
+              (click)="abrirRecuperarContrasena()">
+
+              ¿Olvidaste tu contraseña?
+
+            </ion-button>
+
+          </div>
+
+          <div class="tarjeta-login__captcha">
+
+            <div class="captcha__encabezado">
+
+              <ion-icon
+                name="shield-checkmark-outline">
+              </ion-icon>
+
+              <span>
+                Verificación de seguridad
+              </span>
+
+            </div>
+
+            <app-recaptcha
+              (tokenCambio)="recaptchaToken = $event">
+            </app-recaptcha>
+
+          </div>
+
+          <ion-button
+            type="submit"
+            expand="block"
+            class="tarjeta-login__boton"
+            [disabled]="!correo || !contrasena || cargando">
+
+            <ion-spinner
+              *ngIf="cargando"
+              name="dots">
+            </ion-spinner>
+
+            <span *ngIf="!cargando">
+              Iniciar sesión
+            </span>
+
+          </ion-button>
+
+        </form>
+
+        <div
+          class="tarjeta-login__error"
+          *ngIf="error">
+
+          <ion-text color="danger">
+
+            <p>
+              <strong>{{ error }}</strong>
+            </p>
+
+          </ion-text>
+
+        </div>
+
+      </div>
+
     </div>
 
   </div>

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './guards/auth-guard';
+import { roleGuard } from './guards/role-guard-guard';
 
 export const routes: Routes = [
 
@@ -16,8 +17,15 @@ export const routes: Routes = [
   },
 
   {
+    path: 'restablecer-password',
+    loadComponent: () =>
+      import('./restablecer-password/restablecer-password.page')
+        .then(m => m.RestablecerPasswordPage)
+  },
+
+  {
     path: 'dashboard-docente',
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard(['docente'])],
     loadComponent: () =>
       import('./dashboard-docente/dashboard-docente.page')
         .then(m => m.DashboardDocentePage)
@@ -25,7 +33,7 @@ export const routes: Routes = [
 
   {
     path: 'dashboard-admin',
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard(['administrador'])],
     loadComponent: () =>
       import('./dashboard-admin/dashboard-admin.page')
         .then(m => m.DashboardAdminPage)
@@ -65,20 +73,25 @@ export const routes: Routes = [
 
   {
     path: 'estudiantes',
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard(['administrador'])],
     loadComponent: () =>
       import('./estudiantes/estudiantes.page')
         .then(m => m.EstudiantesPage)
   },
   {
     path: 'cursos',
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard(['administrador'])],
     loadComponent: () => import('./cursos/cursos.page').then( m => m.CursosPage)
   },
   {
     path: 'docentes',
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard(['administrador'])],
     loadComponent: () => import('./docentes/docentes.page').then( m => m.DocentesPage)
+  },
+  {
+    path: 'auditoria-accesos',
+    canActivate: [authGuard, roleGuard(['administrador'])],
+    loadComponent: () => import('./auditoria-accesos/auditoria-accesos.page').then( m => m.AuditoriaAccesosPage)
   },
   {
     path: 'asistencia',
@@ -87,29 +100,57 @@ export const routes: Routes = [
   },
   {
     path: 'reporte-asistencia',
-    canActivate: [authGuard],
-    loadComponent: () => import('./reporte-asistencia/reporte-asistencia.page').then( m => m.ReporteAsistenciaPage)
+    redirectTo: 'reportes',
+    pathMatch: 'full'
   },
   {
     path: 'calificaciones',
-    canActivate: [authGuard],
-    loadComponent: () => import('./calificaciones/calificaciones.page').then( m => m.CalificacionesPage)
+    redirectTo: 'hoja-calificaciones',
+    pathMatch: 'full'
   },
   {
     path: 'directores',
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard(['administrador'])],
     loadComponent: () => import('./directores/directores.page').then( m => m.DirectoresPage)
   },
   {
     path: 'dashboard-director',
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard(['director'])],
     loadComponent: () => import('./dashboard-director/dashboard-director.page').then( m => m.DashboardDirectorPage)
   },
   {
     path: 'reportes',
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard(['director'])],
     loadComponent: () => import('./reportes/reportes.page').then( m => m.ReportesPage)
-  }
-
-
+  },
+  {
+    path: 'panel-intervenciones',
+    canActivate: [authGuard],
+    loadComponent: () => import('./panel-intervenciones/panel-intervenciones.page').then( m => m.PanelIntervencionesPage)
+  },
+  {
+    path: 'dashboard-kpis',
+    canActivate: [authGuard, roleGuard(['director', 'administrador'])],
+    loadComponent: () => import('./dashboard-kpis/dashboard-kpis.page').then( m => m.DashboardKpisPage)
+  },
+  {
+    path: 'hoja-calificaciones',
+    canActivate: [authGuard],
+    loadComponent: () => import('./hoja-calificaciones/hoja-calificaciones.page').then( m => m.HojaCalificacionesPage)
+  },
+  {
+    path: 'depuracion-casos',
+    canActivate: [authGuard, roleGuard(['director', 'administrador'])],
+    loadComponent: () => import('./depuracion-casos/depuracion-casos.page').then( m => m.DepuracionCasosPage)
+  },
+  {
+    path: 'catalogos',
+    canActivate: [authGuard, roleGuard(['administrador'])],
+    loadComponent: () => import('./catalogos/catalogos.page').then( m => m.CatalogosPage)
+  },
+  {
+  path: 'anio-lectivo',
+  canActivate: [authGuard, roleGuard(['administrador'])],
+  loadComponent: () => import('./anio-lectivo/anio-lectivo.page').then( m => m.AnioLectivoPage)
+},
 ];

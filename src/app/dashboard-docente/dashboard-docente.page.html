@@ -1,44 +1,247 @@
 <ion-header>
   <ion-toolbar color="primary">
+    <ion-buttons slot="start"><ion-menu-button></ion-menu-button></ion-buttons>
     <ion-title>Hola, {{ nombreDocente }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="irNotificaciones()">
+      <ion-button (click)="irNotificaciones()" class="notif-button" aria-label="Notificaciones">
         <ion-icon name="notifications-outline"></ion-icon>
-        <ion-badge color="danger" *ngIf="totalNotificacionesNoLeidas > 0">
-          {{ totalNotificacionesNoLeidas }}
-        </ion-badge>
+        <ion-badge color="danger" class="badge-notif" *ngIf="totalNotificacionesNoLeidas > 0">{{ totalNotificacionesNoLeidas > 99 ? '99+' : totalNotificacionesNoLeidas }}</ion-badge>
       </ion-button>
-      <ion-button (click)="cerrarSesion()">
-        <ion-icon name="log-out-outline"></ion-icon>
-      </ion-button>
+      <ion-button (click)="cerrarSesion()" aria-label="Cerrar sesión"><ion-icon name="log-out-outline"></ion-icon></ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
+<div class="panel-docente">
 
-  <!-- Accesos rápidos: solo lo esencial, sin repetir lo que ya hace el panel de abajo -->
-  <div class="accesos-rapidos">
-    <ion-chip (click)="irCalificaciones()">
-      <ion-icon name="document-text-outline"></ion-icon>
-      <ion-label>Calificaciones</ion-label>
-    </ion-chip>
-    <ion-chip (click)="irAsistencia()">
-      <ion-icon name="checkmark-done-outline"></ion-icon>
-      <ion-label>Asistencia</ion-label>
-    </ion-chip>
-    <ion-chip (click)="irRiesgo()">
-      <ion-icon name="cloud-upload-outline"></ion-icon>
-      <ion-label>Subir datos de riesgo</ion-label>
-    </ion-chip>
-    <ion-chip (click)="irReportes()">
-      <ion-icon name="bar-chart-outline"></ion-icon>
-      <ion-label>Reportes</ion-label>
-    </ion-chip>
+  <button type="button" class="banner-estado" *ngIf="totalIntervencionesPendientes > 0 || totalIntervencionesVencidas > 0"
+    [class.banner-estado--vencida]="totalIntervencionesVencidas > 0" (click)="irPanelIntervenciones()">
+    <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+    <span>
+      <strong>{{ totalIntervencionesVencidas > 0
+        ? 'Tienes ' + totalIntervencionesVencidas + ' intervención(es) vencida(s)'
+        : 'Tienes ' + totalIntervencionesPendientes + ' intervención(es) pendiente(s)' }}</strong>
+      Toca para ver tu bandeja de tareas
+    </span>
+  </button>
+
+  <ion-spinner *ngIf="cargando && !panel"></ion-spinner>
+  <p class="texto-error" *ngIf="error">{{ error }}</p>
+
+  <div class="vacio" *ngIf="panel && panel.grupos.length === 0">
+    Todavía no tienes materias asignadas. Cuando el administrador te asigne materias y paralelos, aquí verás a tus estudiantes.
   </div>
 
-  <h2 class="titulo-seccion">Panorama de riesgo de mis estudiantes</h2>
+  <ng-container *ngIf="panel && panel.grupo">
 
-  <app-panel-riesgo rol="docente" (riesgoAltoNuevo)="onRiesgoAltoNuevo($event)"></app-panel-riesgo>
+    <div class="controles" [class.recargando]="cargando">
+      <label class="control">
+        <span>Materia</span>
+        <select (change)="elegirMateria(+$any($event.target).value)">
+          <option *ngFor="let m of materiasDocente" [value]="m.id_asignatura" [selected]="m.id_asignatura === panel.grupo.id_asignatura">{{ m.nombre_asignatura }}</option>
+        </select>
+      </label>
+      <label class="control">
+        <span>Curso y paralelo</span>
+        <select (change)="elegirGrupo($any($event.target).value)">
+          <option *ngFor="let g of paralelosDeMateria" [value]="panel.grupos.indexOf(g)" [selected]="esGrupoActual(g)">{{ g.nombre_curso }} {{ g.nombre_paralelo }}</option>
+        </select>
+      </label>
+      <div class="segmento" role="group" aria-label="Corte">
+        <button type="button" [class.activo]="!esT2" (click)="elegirParcial('1')">Cierre T1</button>
+        <button type="button" [class.activo]="esT2" [disabled]="!panel.hay_t2" (click)="elegirParcial('2')">Cierre T2</button>
+      </div>
+      <span class="rol" [class.rol--tutor]="esTutor">{{ esTutor ? 'Eres tutor de este paralelo' : 'Docente de la materia' }}</span>
+    </div>
 
+    <section class="kpis" aria-label="Indicadores; toca uno para filtrar la lista" [class.recargando]="cargando">
+      <button type="button" class="kpi" *ngFor="let k of kpis" [class.kpi--activo]="foco === k.clave" (click)="elegirFoco(k.clave)">
+        <span class="kpi__titulo">{{ k.titulo }}</span>
+        <span class="kpi__valor" [ngClass]="k.clase">{{ k.valor }}</span>
+        <span class="kpi__nota">{{ k.nota }}</span>
+      </button>
+    </section>
+
+    <div class="fila-paneles" [class.recargando]="cargando">
+
+      <section class="tarjeta" aria-labelledby="t-hist">
+        <h2 id="t-hist">¿Cómo se reparten las notas de mi materia?</h2>
+        <p class="sub">{{ filas.length }} estudiantes, promedio {{ promedio }} al cierre del T{{ panel.parcial }}. Toca una barra para ver esos estudiantes.</p>
+        <div class="histograma">
+          <span class="linea-siete" aria-hidden="true"></span>
+          <span class="linea-siete__texto">Aprueba desde 7</span>
+          <button type="button" class="hist-col" *ngFor="let b of bins; let i = index" [title]="b.tooltip" [attr.aria-label]="b.tooltip"
+            [class.hist-col--activa]="foco === 'bin' + i" (click)="elegirFoco($any('bin' + i))">
+            <span class="hist-n">{{ b.n }}</span>
+            <span class="hist-barra" [ngClass]="b.clase" [style.height.px]="b.alto"></span>
+          </button>
+        </div>
+        <div class="hist-etiquetas"><span *ngFor="let b of bins">{{ b.etiqueta }}</span></div>
+      </section>
+
+      <section class="tarjeta" aria-labelledby="t-disp">
+        <div class="cabecera">
+          <h2 id="t-disp">{{ vista === 'cambio' ? '¿Quién bajó del T1 al T2?' : '¿Es mi materia o es algo general?' }}</h2>
+          <div class="segmento segmento--claro" role="group" aria-label="Gráfico" *ngIf="esT2">
+            <button type="button" [class.activo]="vista === 'cambio'" (click)="elegirVista('cambio')">T1 → T2</button>
+            <button type="button" [class.activo]="vista === 'comparar'" (click)="elegirVista('comparar')">Mi materia y las otras</button>
+          </div>
+        </div>
+        <p class="sub" *ngIf="vista === 'cambio'">Cada punto es un estudiante. Debajo de la diagonal, bajó. Toca un punto para ver su ficha.</p>
+        <p class="sub" *ngIf="vista === 'comparar'">Cada punto es un estudiante: su nota en tu materia frente a su promedio en las demás. Toca un punto para ver su ficha.</p>
+        <div class="dispersion">
+          <span class="eje-y">{{ vista === 'cambio' ? 'Nota del T2' : 'Nota en tu materia' }}</span>
+          <div class="dispersion__area">
+            <div class="dispersion__plano">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <ng-container *ngIf="vista === 'cambio'">
+                  <rect x="0" y="42.86" width="100" height="57.14" class="zona-baja"></rect>
+                </ng-container>
+                <ng-container *ngIf="vista === 'comparar'">
+                  <rect x="0" y="42.86" width="57.14" height="57.14" class="zona-baja"></rect>
+                  <rect x="57.14" y="42.86" width="42.86" height="57.14" class="zona-materia"></rect>
+                  <line x1="57.14" y1="0" x2="57.14" y2="100" class="guia" vector-effect="non-scaling-stroke"></line>
+                </ng-container>
+                <line x1="0" y1="100" x2="100" y2="0" class="diagonal" vector-effect="non-scaling-stroke"></line>
+              </svg>
+              <span class="zona-texto" *ngIf="vista === 'cambio'">Bajo 7 en el T2</span>
+              <ng-container *ngIf="vista === 'comparar'">
+                <span class="zona-texto">Bajo 7 en todo: caso del tutor</span>
+                <span class="zona-texto zona-texto--der">Bajo 7 solo en tu materia: refuerzo tuyo</span>
+              </ng-container>
+              <button type="button" class="punto" *ngFor="let p of puntos; trackBy: porId" [ngClass]="'punto--' + p.nivel"
+                [class.punto--sel]="sel?.id_estudiante === p.id" [style.left.%]="p.x" [style.bottom.%]="p.y"
+                [attr.aria-label]="p.tooltip" (click)="elegirEstudiante(p.id)"
+                (mouseenter)="hoverId = p.id" (mouseleave)="hoverId = null" (focus)="hoverId = p.id" (blur)="hoverId = null"></button>
+              <div class="tooltip" role="status" *ngIf="tooltipActual() as t"
+                [style.left]="'min(' + t.x + '%, calc(100% - 300px))'" [style.bottom]="'calc(' + t.y + '% + 14px)'">{{ t.texto }}</div>
+            </div>
+            <div class="eje-x"><span>3</span><span>{{ vista === 'cambio' ? 'Nota del T1' : 'Promedio en las otras materias' }}</span><span>10</span></div>
+          </div>
+        </div>
+        <div class="leyenda">
+          <span><i class="punto-ley punto--alto"></i>Riesgo alto</span>
+          <span><i class="punto-ley punto--medio"></i>Riesgo medio</span>
+          <span><i class="punto-ley punto--bajo"></i>Riesgo bajo</span>
+          <span><i class="punto-ley punto--academico"></i>3.º: riesgo académico</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="fila-paneles fila-paneles--abajo" [class.recargando]="cargando">
+
+      <section class="tarjeta tarjeta--ancha" aria-labelledby="t-foco">
+        <div class="cabecera">
+          <div>
+            <h2 id="t-foco">{{ foco ? 'Estudiantes filtrados' : 'Estudiantes en foco' }}</h2>
+            <p class="sub">{{ foco ? lista.length + ' estudiantes. Toca uno para ver su ficha.' : 'Riesgo alto y medio, del más urgente al menos. Toca uno para ver su ficha.' }}</p>
+          </div>
+          <button type="button" class="btn" *ngIf="foco" (click)="quitarFoco()">Quitar filtro</button>
+        </div>
+        <div class="tabla-scroll">
+          <div class="tabla-foco">
+            <div class="tabla-foco__cab"><span>Estudiante</span><span>Riesgo</span><span>Nota</span><span>Cambio</span><span>Faltas</span></div>
+            <button type="button" class="tabla-foco__fila" *ngFor="let e of lista; trackBy: porId" [class.tabla-foco__fila--sel]="sel?.id_estudiante === e.id_estudiante"
+              (click)="elegirEstudiante(e.id_estudiante)">
+              <span class="nombre">{{ e.nombre }}</span>
+              <span><span class="pill" [ngClass]="'pill--' + e.nivel">{{ etiquetaNivel(e.nivel) }}</span></span>
+              <span [class.rojo]="e.nota !== null && e.nota < 7">{{ coma(e.nota) }}</span>
+              <span [class.rojo]="esT2 && e.caida >= 1">{{ esT2 ? (e.caida > 0 ? '↓ ' : '↑ ') + coma(e.caida < 0 ? -e.caida : e.caida) : '—' }}</span>
+              <span [class.rojo]="e.faltas_recientes >= 3">{{ e.faltas_recientes }}</span>
+            </button>
+            <p class="vacio" *ngIf="lista.length === 0">{{ foco ? 'Ningún estudiante cumple este filtro.'
+              : hayPrediccion ? 'Ningún estudiante está en riesgo medio o alto en este corte.'
+              : 'Todavía no hay predicción de riesgo para este paralelo en el T' + panel.parcial + '. Usa los indicadores o el reparto de notas para ver a tus estudiantes.' }}</p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="tarjeta ficha" aria-labelledby="t-ficha" *ngIf="sel as s">
+        <div class="cabecera">
+          <div>
+            <h2 id="t-ficha">{{ s.nombre }}</h2>
+            <p class="sub">{{ etiquetaGrupo(panel.grupo) }}</p>
+          </div>
+          <span class="pill" [ngClass]="'pill--' + s.nivel">{{ s.nivel === 'sin' ? 'Sin predicción' : 'Riesgo ' + etiquetaNivel(s.nivel).toLowerCase() }}</span>
+        </div>
+
+        <div>
+          <h3>Por qué aparece</h3>
+          <ul class="motivos"><li *ngFor="let m of motivos">{{ m }}</li></ul>
+        </div>
+
+        <div>
+          <h3>Sus notas en todas las materias · T{{ panel.parcial }}</h3>
+          <div class="notas">
+            <div class="nota-fila" *ngFor="let m of s.materias; trackBy: porId">
+              <span class="nota-materia" [class.negrita]="m.id_asignatura === panel.grupo.id_asignatura">{{ m.materia }}</span>
+              <span class="nota-pista">
+                <span class="nota-barra" [class.nota-barra--baja]="(notaEnCorte(m) ?? 10) < 7" [style.width.%]="(notaEnCorte(m) ?? 0) * 10"></span>
+                <span class="nota-siete" aria-hidden="true"></span>
+              </span>
+              <span class="nota-valor" [class.rojo]="(notaEnCorte(m) ?? 10) < 7">{{ coma(notaEnCorte(m)) }}</span>
+            </div>
+            <p class="ayuda">La línea marca el 7. En negrita, tu materia.</p>
+          </div>
+        </div>
+
+        <div class="protocolo" *ngIf="s.caso?.protocolo as pr">
+          <span class="caja-titulo">Protocolo recomendado</span>
+          <strong>{{ pr.etiqueta }}</strong>
+          <span *ngIf="esTutor && pr.recomendacion">{{ pr.recomendacion }}</span>
+          <span *ngIf="!esTutor" class="protocolo__parte">{{ parteDelDocente(pr.codigo) }}</span>
+        </div>
+
+        <div class="acciones">
+          <ng-container *ngIf="esTutor; else vistaMateria">
+            <div class="caja-gris">
+              <span class="caja-titulo">Eres el responsable de este caso</span>
+              <span class="estado" [ngClass]="textoEstadoCaso(s).clase">{{ textoEstadoCaso(s).texto }}</span>
+              <span>{{ textoRefuerzo(s) }}</span>
+            </div>
+            <div class="botones">
+              <button type="button" class="btn btn--primario" [disabled]="!s.caso" (click)="abrirCaso(s)">Gestionar caso</button>
+              <button type="button" class="btn" (click)="irPanelIntervenciones()">Mis intervenciones</button>
+            </div>
+          </ng-container>
+
+          <ng-template #vistaMateria>
+            <ng-container [ngSwitch]="s.sugerencia?.estado">
+              <div class="caja-sugerencia" *ngSwitchCase="'por_decidir'">
+                <span class="caja-titulo">Sugerencia del sistema</span>
+                <strong>Refuerzo de {{ panel.grupo.nombre_asignatura }} para {{ s.nombre }}</strong>
+                <div class="botones">
+                  <button type="button" class="btn btn--primario" [disabled]="guardando" (click)="decidir(s, 'aceptar')">Aceptar</button>
+                  <button type="button" class="btn" [disabled]="guardando" (click)="decidir(s, 'descartar')">Descartar</button>
+                </div>
+              </div>
+              <ng-container *ngSwitchCase="'aceptada'">
+                <p class="verde">Aceptaste el refuerzo. Cuando lo hagas, regístralo aquí: queda en el caso que lleva el tutor.</p>
+                <div class="botones">
+                  <button type="button" class="btn btn--primario" [disabled]="guardando" (click)="registrarRefuerzo(s)">Registrar refuerzo realizado</button>
+                </div>
+              </ng-container>
+              <ng-container *ngSwitchCase="'realizada'">
+                <p class="verde">Registraste este refuerzo como realizado. El tutor lo ve en el caso.</p>
+                <div class="botones">
+                  <button type="button" class="btn" [disabled]="guardando" (click)="registrarRefuerzo(s)">Registrar otro refuerzo</button>
+                </div>
+              </ng-container>
+              <p *ngSwitchCase="'descartada'" class="gris">Descartaste la sugerencia de refuerzo. El tutor ve tu motivo en el caso.</p>
+              <ng-container *ngSwitchDefault>
+                <p class="gris">{{ !s.caso ? 'Este estudiante no tiene un caso abierto.' : 'El caso lo lleva el tutor del paralelo. Si haces un refuerzo en tu materia, regístralo aquí.' }}</p>
+                <div class="botones" *ngIf="s.caso">
+                  <button type="button" class="btn" [disabled]="guardando" (click)="registrarRefuerzo(s)">Registrar refuerzo realizado</button>
+                </div>
+              </ng-container>
+            </ng-container>
+          </ng-template>
+        </div>
+      </aside>
+    </div>
+
+    <p class="pie">Los niveles de riesgo ayudan a priorizar la atención; no son predicciones seguras.</p>
+  </ng-container>
+</div>
 </ion-content>

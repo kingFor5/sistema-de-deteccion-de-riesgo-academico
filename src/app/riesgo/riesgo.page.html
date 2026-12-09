@@ -1,175 +1,256 @@
 <ion-header>
-  <ion-toolbar>
-    <ion-title>Riesgo de Deserción</ion-title>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Predicción de riesgo</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="irAlertas()" fill="clear" size="small">
+        Alertas
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
+  <div class="ui-pagina">
 
-  <!-- 🔹 Instrucciones + descarga de plantilla -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>Subir archivo de calificaciones</ion-card-title>
-      <ion-card-subtitle>
-        Archivo trimestral por asignatura (formato estándar de la plataforma).
-      </ion-card-subtitle>
-    </ion-card-header>
-    <ion-card-content>
-      <p class="texto-suave">
-        Descargue la plantilla oficial, complete las calificaciones y luego cárguela
-        para que el sistema calcule el nivel de riesgo (bajo, medio, alto) de cada
-        estudiante y genere las alertas tempranas correspondientes.
+    <section class="ui-hero">
+      <span class="ui-hero__eyebrow"><ion-icon name="analytics-outline"></ion-icon> Alerta temprana</span>
+      <h1 class="ui-hero__titulo">Predicción de riesgo</h1>
+      <p class="ui-hero__sub">{{ subtitulo }}</p>
+
+      <div class="ui-hero__fila" *ngIf="total > 0 && !cargandoBD">
+        <div class="ui-stat"><div class="ui-stat__num">{{ total }}</div><div class="ui-stat__etq">Estudiantes</div></div>
+        <div class="ui-stat ui-stat--peligro"><div class="ui-stat__num">{{ totalAlto }}</div><div class="ui-stat__etq">Riesgo alto</div></div>
+        <div class="ui-stat ui-stat--aviso"><div class="ui-stat__num">{{ totalMedio }}</div><div class="ui-stat__etq">Riesgo medio</div></div>
+        <div class="ui-stat ui-stat--ok"><div class="ui-stat__num">{{ totalBajo }}</div><div class="ui-stat__etq">Riesgo bajo</div></div>
+      </div>
+    </section>
+
+    <section class="ui-tarjeta">
+      <h2 class="ui-tarjeta__cab">Elige el curso</h2>
+
+      <div class="ui-paso">
+        <span class="ui-paso__num" [class.is-hecho]="!!idCursoSeleccionado">1</span>
+        <span class="ui-paso__etq">Curso</span>
+        <ion-spinner *ngIf="cargandoCursos" name="dots"></ion-spinner>
+      </div>
+      <div class="ui-opciones">
+        <button type="button" *ngFor="let c of cursos" class="ui-opcion" [class.is-activo]="idCursoSeleccionado === c.id_curso" (click)="seleccionarCurso(c.id_curso)">
+          {{ c.nombre_curso }}
+        </button>
+      </div>
+
+      <ng-container *ngIf="idCursoSeleccionado">
+        <div class="ui-paso">
+          <span class="ui-paso__num" [class.is-hecho]="!!idParaleloSeleccionado">2</span>
+          <span class="ui-paso__etq">Paralelo</span>
+          <ion-spinner *ngIf="cargandoParalelos" name="dots"></ion-spinner>
+        </div>
+        <div class="ui-opciones">
+          <button type="button" *ngFor="let p of paralelos" class="ui-opcion" [class.is-activo]="idParaleloSeleccionado === p.id_paralelo" (click)="seleccionarParalelo(p.id_paralelo)">
+            {{ p.nombre_paralelo }}
+          </button>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="puedeGenerarPrediccion && idParaleloSeleccionado">
+        <div class="ui-paso">
+          <span class="ui-paso__num" [class.is-hecho]="!!trimestreSeleccionado">3</span>
+          <span class="ui-paso__etq">Trimestre a predecir</span>
+        </div>
+        <div class="ui-opciones" role="group" aria-label="Trimestre a predecir">
+          <button type="button" class="ui-opcion" [class.is-activo]="trimestreSeleccionado === '1'" (click)="seleccionarTrimestre('1')">Trimestre 1</button>
+          <button type="button" class="ui-opcion" [class.is-activo]="trimestreSeleccionado === '2'" (click)="seleccionarTrimestre('2')">Trimestre 2</button>
+        </div>
+      </ng-container>
+
+      <div class="accion-predecir" *ngIf="puedeGenerarPrediccion">
+        <button type="button" class="ui-btn ui-btn--oro" (click)="predecirConDatosActuales()"
+                [disabled]="cargandoBD || !idCursoSeleccionado || !idParaleloSeleccionado || !trimestreSeleccionado">
+          <ion-spinner *ngIf="cargandoBD" name="dots"></ion-spinner>
+          <ng-container *ngIf="!cargandoBD"><ion-icon name="analytics-outline"></ion-icon> Predecir riesgo</ng-container>
+        </button>
+        <span class="accion-predecir__nota">Usa las notas definitivas del trimestre, que debe estar cerrado en todas las materias, y actualiza las alertas. La predicción oficial también se genera sola al cerrar el trimestre.</span>
+      </div>
+
+      <p class="aviso aviso--info" *ngIf="!puedeGenerarPrediccion">
+        <ion-icon name="lock-closed-outline"></ion-icon>
+        <span>Solo el director puede generar una nueva predicción, porque necesita ver todas las materias del curso.
+        Aquí puedes consultar los últimos resultados guardados de tus cursos.</span>
+      </p>
+    </section>
+
+    <p class="aviso aviso--preliminar" *ngIf="avisoCierre" role="alert">
+      <ion-icon name="warning-outline"></ion-icon>
+      <span>{{ avisoCierre.mensaje }}
+        <span class="lista-aviso">Faltan por cerrar: <strong>{{ avisoCierre.pendientes.join(', ') }}</strong>.</span>
+      </span>
+    </p>
+
+    <section class="ui-tarjeta calculando" *ngIf="cargandoBD" role="status" aria-live="polite">
+      <div class="calculando__cab">
+        <ion-spinner name="crescent"></ion-spinner>
+        <div>
+          <strong>Analizando a los estudiantes…</strong>
+          <span>Se analizan las notas del trimestre: promedio, materias bajo 7 y nota más baja.</span>
+        </div>
+      </div>
+      <div class="esqueleto"><i></i><i></i><i></i></div>
+    </section>
+
+    <ng-container *ngIf="!cargandoBD && total > 0">
+
+      <p class="aviso aviso--info" *ngIf="!esTercero">
+        <ion-icon name="information-circle-outline"></ion-icon>
+        <span>Es un indicador para <strong>decidir a quién acompañar primero</strong>, no una predicción segura: el modelo acierta
+        de forma moderada en abandono y es más confiable para anticipar la reprobación. No muestra porcentajes porque no son probabilidades reales.</span>
+      </p>
+      <p class="aviso aviso--info" *ngIf="esTercero">
+        <ion-icon name="information-circle-outline"></ion-icon>
+        <span><strong>3.º de Bachillerato: el abandono no aplica.</strong> Los estudiantes egresan al terminar el año, por eso no se estima
+        el riesgo de abandono. En su lugar se muestra el <strong>riesgo académico al cierre del año</strong>: si podrían terminar el año con
+        alguna materia bajo 7, una situación que puede llevarlos a supletorio y comprometer que culminen el bachillerato a tiempo.
+        Es un indicador para decidir a quién acompañar primero: no predice la graduación ni es un porcentaje real.</span>
       </p>
 
-      <!-- Botón de descarga de la plantilla genérica -->
-      <ion-button
-        expand="block"
-        fill="outline"
-        color="primary"
-        [href]="plantillaUrl"
-        download>
-        Descargar plantilla de Excel
-      </ion-button>
-
-      <div class="separador"></div>
-
-      <ion-item lines="none">
-        <ion-label position="stacked">Seleccione el archivo Excel</ion-label>
-        <input
-          type="file"
-          (change)="onFileChange($event)"
-          accept=".xlsx,.xls"
-        />
-      </ion-item>
-
-      <ion-button
-        expand="block"
-        (click)="subirYPredecir()"
-        [disabled]="cargando || !archivoSeleccionado">
-        {{ cargando ? 'Procesando...' : 'Enviar y calcular riesgo' }}
-      </ion-button>
-
-      <ion-button
-        expand="block"
-        fill="outline"
-        color="medium"
-        (click)="irAlertas()">
-        Ver bandeja de alertas
-      </ion-button>
-
-      <ion-text color="danger" *ngIf="errorMsg">
-        <p>{{ errorMsg }}</p>
-      </ion-text>
-
-      <div class="centrado" *ngIf="cargando">
-        <ion-spinner></ion-spinner>
-        <p>Analizando información y generando predicciones...</p>
-      </div>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- 🔹 Resumen general de resultados -->
-  <ion-card *ngIf="!cargando && total > 0">
-    <ion-card-header>
-      <ion-card-title>Resumen de resultados</ion-card-title>
-      <ion-card-subtitle>
-        Distribución de estudiantes según nivel de riesgo
-      </ion-card-subtitle>
-    </ion-card-header>
-
-    <ion-card-content>
-      <div class="resumen-grid">
-        <div class="kpi-box total">
-          <h3>{{ total }}</h3>
-          <p>Total estudiantes procesados</p>
+      <section class="ui-tarjeta">
+        <div class="cab-resultados">
+          <h2 class="ui-tarjeta__cab">Panorama del curso</h2>
+          <span class="chip-guardado" *ngIf="mostrandoGuardados">
+            <ion-icon name="time-outline"></ion-icon>
+            Resultados guardados<span *ngIf="trimestreMostrado"> · {{ trimestreMostrado }}</span><span *ngIf="fechaUltimaGuardada"> · {{ fechaUltimaGuardada | date:'dd/MM/yyyy HH:mm' }}</span>
+          </span>
         </div>
 
-        <div class="kpi-box alto">
-          <h3>{{ totalAlto }}</h3>
-          <p>Riesgo alto</p>
+        <div class="distribucion" role="img" [attr.aria-label]="esTercero ? ('Con riesgo académico ' + totalAlto + ', sin señales de riesgo académico ' + totalBajo) : ('Riesgo alto ' + totalAlto + ', medio ' + totalMedio + ', bajo ' + totalBajo)">
+          <span class="tramo tramo--alto"  [style.width.%]="anchoAlto"  *ngIf="totalAlto > 0"></span>
+          <span class="tramo tramo--medio" [style.width.%]="anchoMedio" *ngIf="totalMedio > 0"></span>
+          <span class="tramo tramo--bajo"  [style.width.%]="anchoBajo"  *ngIf="totalBajo > 0"></span>
+        </div>
+        <div class="leyenda">
+          <span><i class="punto punto--alto"></i><strong>{{ totalAlto }}</strong> {{ esTercero ? 'con riesgo académico' : 'alto' }} <small>({{ porcentaje(totalAlto) }}%)</small></span>
+          <span *ngIf="!esTercero"><i class="punto punto--medio"></i><strong>{{ totalMedio }}</strong> medio <small>({{ porcentaje(totalMedio) }}%)</small></span>
+          <span><i class="punto punto--bajo"></i><strong>{{ totalBajo }}</strong>{{ esTercero ? 'sin señales de riesgo académico' : 'bajo' }} <small>({{ porcentaje(totalBajo) }}%)</small></span>
         </div>
 
-        <div class="kpi-box medio">
-          <h3>{{ totalMedio }}</h3>
-          <p>Riesgo medio</p>
+        <p class="mapa__guia">Cada cuadro es un estudiante. Toca uno para ir a su tarjeta.</p>
+        <div class="mapa">
+          <button *ngFor="let t of ordenados; let i = index" type="button" class="celda" [ngClass]="'celda--' + claseNivel(t.nivelVista)"
+                  [style.animation-delay.ms]="i * 10" [attr.aria-label]="etiquetaCelda(t)" [title]="etiquetaCelda(t)" (click)="irAEstudiante(t)"></button>
+        </div>
+      </section>
+
+      <section class="ui-tarjeta herramientas">
+        <div class="ui-opciones" role="group" aria-label="Filtrar por nivel de riesgo">
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroNivel === 'todos'" (click)="cambiarFiltro('todos')">Todos <small>{{ total }}</small></button>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroNivel === 'alto'" (click)="cambiarFiltro('alto')">{{ esTercero ? 'Riesgo académico' : 'Alto' }} <small>{{ totalAlto }}</small></button>
+          <button *ngIf="!esTercero" type="button" class="ui-opcion" [class.is-activo]="filtroNivel === 'medio'" (click)="cambiarFiltro('medio')">Medio <small>{{ totalMedio }}</small></button>
+          <button type="button" class="ui-opcion" [class.is-activo]="filtroNivel === 'bajo'" (click)="cambiarFiltro('bajo')">{{ esTercero ? 'Sin señales' : 'Bajo' }} <small>{{ totalBajo }}</small></button>
         </div>
 
-        <div class="kpi-box bajo">
-          <h3>{{ totalBajo }}</h3>
-          <p>Riesgo bajo</p>
-        </div>
+        <label class="buscador">
+          <ion-icon name="search-outline"></ion-icon>
+          <input type="search" class="ui-input" placeholder="Buscar estudiante" aria-label="Buscar estudiante"
+                 [value]="busqueda" (input)="alBuscar($any($event.target).value)" />
+        </label>
+
+        <button *ngIf="!esTercero" type="button" class="ui-btn ui-btn--suave ui-btn--chico" [disabled]="exportando" (click)="exportarResultados()">
+          <ion-spinner *ngIf="exportando" name="dots"></ion-spinner>
+          <ng-container *ngIf="!exportando"><ion-icon name="download-outline"></ion-icon> Exportar Excel</ng-container>
+        </button>
+      </section>
+
+      <div class="rejilla">
+        <article class="est" *ngFor="let t of visibles"
+                 [id]="'est-' + t.clave" [ngClass]="'est--' + claseNivel(t.nivelVista)" [class.resaltado]="resaltado === t.clave">
+          <header class="est__cab">
+            <span class="avatar">{{ t.iniciales }}</span>
+            <div class="est__nombre">
+              <h3>{{ t.nombres || t.student_id || 'Estudiante' }}</h3>
+              <div class="est__etiquetas">
+                <span class="ui-etiqueta" *ngIf="!t.sinAbandono" [ngClass]="'ui-etiqueta--' + claseNivel(t.nivel_riesgo)">Riesgo {{ t.nivel_riesgo }}</span>
+                <span class="ui-etiqueta ui-etiqueta--neutro" *ngIf="t.sinAbandono" title="En 3.º de Bachillerato el estudiante egresa: no se estima el riesgo de abandono">Abandono: no aplica</span>
+                                <span class="ui-etiqueta" *ngIf="t.sinAbandono" [ngClass]="'ui-etiqueta--' + claseNivel(t.nivelVista)"
+                      title="Podría terminar el año con alguna materia bajo 7; no es una predicción de la graduación">{{ t.en_riesgo_academico ? 'Riesgo académico al cierre del año' : 'Sin señales de riesgo académico' }}</span>
+                <span class="ui-etiqueta ui-etiqueta--oro" *ngIf="t.trimestre">Trimestre {{ t.trimestre }}</span>
+              </div>
+            </div>
+          </header>
+
+          <div class="indicadores">
+            <div class="indicador" [title]="t.sinAbandono ? 'Posición según el riesgo académico (no es un porcentaje real)' : 'Posición según la probabilidad de no continuar'">
+              <small>Prioridad de atención</small>
+              <strong>{{ t.posicion }}<span> de {{ total }}</span></strong>
+            </div>
+            <div class="indicador" [class.is-si]="t.en_riesgo_academico === true">
+              <small>Podría reprobar alguna materia</small>
+              <strong>{{ textoSiNo(t.en_riesgo_academico) }}</strong>
+            </div>
+            <div class="indicador" [class.is-si]="t.en_riesgo_trim_siguiente === true"
+                 *ngIf="t.en_riesgo_trim_siguiente !== null && t.en_riesgo_trim_siguiente !== undefined">
+              <small>Podría reprobar el próximo trimestre</small>
+              <strong>{{ textoSiNo(t.en_riesgo_trim_siguiente) }}</strong>
+            </div>
+          </div>
+
+          <div class="metricas" *ngIf="(t.promedio !== null && t.promedio !== undefined) || (t.asistencia !== null && t.asistencia !== undefined)">
+            <div *ngIf="t.promedio !== null && t.promedio !== undefined">
+              <small><ion-icon name="speedometer-outline"></ion-icon> Promedio</small>
+              <strong [class.mal]="t.promedio < 7">{{ t.promedio | number:'1.2-2' }}</strong>
+            </div>
+            <div *ngIf="t.asistencia !== null && t.asistencia !== undefined">
+              <small><ion-icon name="calendar-outline"></ion-icon> Asistencia (informativa)</small>
+              <strong [class.mal]="t.asistencia < 85">{{ t.asistencia | number:'1.0-1' }}%</strong>
+            </div>
+            <div *ngIf="t.materias_bajas">
+              <small><ion-icon name="book-outline"></ion-icon> Materias bajas</small>
+              <strong class="mal">{{ t.materias_bajas }}</strong>
+            </div>
+          </div>
+
+          <ng-container *ngIf="t.factoresLista.length">
+            <p class="seccion-mini">Lo que más pesa en su resultado</p>
+            <ul class="factores">
+              <li *ngFor="let f of t.factoresLista">{{ f }}</li>
+            </ul>
+          </ng-container>
+        </article>
       </div>
 
-      <div class="barra-resumen" *ngIf="total > 0">
-        <p>Porcentaje de estudiantes en riesgo alto</p>
-        <ion-progress-bar [value]="totalAlto / total"></ion-progress-bar>
-        <small>{{ (totalAlto * 100 / total) | number:'1.0-1' }}% en riesgo alto</small>
+      <div class="ui-vacio ui-tarjeta" *ngIf="visibles.length === 0">
+        <div class="ui-vacio__icono"><ion-icon name="search-outline"></ion-icon></div>
+        <h3>Sin coincidencias</h3>
+        <p>Ningún estudiante cumple ese filtro o búsqueda. Prueba con «Todos».</p>
       </div>
-    </ion-card-content>
-  </ion-card>
+    </ng-container>
 
-  <!-- 🔹 Gráfico doughnut -->
-  <ion-card *ngIf="!cargando && total > 0">
-    <ion-card-header>
-      <ion-card-subtitle>Visualización</ion-card-subtitle>
-      <ion-card-title>Distribución por nivel de riesgo</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <div class="chart-container">
-        <canvas #chartRiesgo></canvas>
-      </div>
-    </ion-card-content>
-  </ion-card>
+    <section class="ui-tarjeta omitidos" *ngIf="!cargandoBD && omitidos.length > 0">
+      <h2 class="ui-tarjeta__cab">{{ omitidos.length }} estudiante(s) sin predicción</h2>
+      <p class="omitidos__nota">Las notas nunca se rellenan: sin notas reales no se predice. Si faltan otros datos (asistencia, comportamiento, etc.), se usa un valor típico y el sistema lo registra.</p>
+      <ul>
+        <li *ngFor="let o of omitidos"><strong>{{ o.nombres || o.student_id || '(sin identificar)' }}</strong>: {{ o.motivo }}</li>
+      </ul>
+    </section>
 
-  <!-- 🔹 Listado detallado de estudiantes -->
-  <ion-card *ngIf="!cargando && resultados.length > 0">
-    <ion-card-header>
-      <ion-card-title>Detalle de estudiantes</ion-card-title>
-      <ion-card-subtitle>
-        Predicciones generadas por el modelo de Machine Learning
-      </ion-card-subtitle>
-    </ion-card-header>
+    <div class="ui-vacio ui-tarjeta" *ngIf="!cargandoBD && total === 0 && idParaleloSeleccionado">
+      <div class="ui-vacio__icono"><ion-icon name="analytics-outline"></ion-icon></div>
+      <ng-container *ngIf="puedeGenerarPrediccion; else sinResultadosLectura">
+        <h3>Aún no hay predicción para este paralelo</h3>
+        <p>Elige el trimestre y presiona «Predecir riesgo». Se necesita que el trimestre esté cerrado en todas las materias.</p>
+      </ng-container>
+      <ng-template #sinResultadosLectura>
+        <h3>Todavía no hay resultados guardados</h3>
+        <p>Se generan solas cuando se cierra el trimestre 1 o 2 en todas las materias de este curso y paralelo.</p>
+      </ng-template>
+    </div>
 
-    <ion-card-content>
-      <ion-list>
-        <ion-item *ngFor="let r of resultados">
-          <ion-label>
-            <h2>
-              {{ r.nombres || 'Estudiante' }}
-              <span *ngIf="r.curso">
-                ({{ r.curso }} - {{ r.paralelo }})
-              </span>
-            </h2>
+    <div class="ui-vacio ui-tarjeta" *ngIf="!idCursoSeleccionado">
+      <div class="ui-vacio__icono"><ion-icon name="people-outline"></ion-icon></div>
+      <h3>Elige un curso y un paralelo</h3>
+      <p>Verás a qué estudiantes conviene acompañar primero, con los factores que más pesan en cada caso.</p>
+    </div>
 
-            <p>
-              Nivel de riesgo:
-              <strong>{{ r.nivel_riesgo | uppercase }}</strong>
-            </p>
-
-            <p>
-              Confianza del modelo:
-              {{ r.prob_riesgo | number:'1.0-2' }}
-            </p>
-
-            <p *ngIf="r.explicacion">
-              <strong>Motivos:</strong>
-              {{ r.explicacion }}
-            </p>
-          </ion-label>
-
-          <ion-badge [color]="colorNivel(r.nivel_riesgo)">
-            {{ r.nivel_riesgo | uppercase }}
-          </ion-badge>
-        </ion-item>
-      </ion-list>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- 🔹 Mensaje cuando todavía no hay resultados -->
-  <ion-text *ngIf="!cargando && resultados.length === 0 && !errorMsg">
-    <p class="texto-suave centrado">
-      Suba un archivo Excel en el formato indicado para ver las predicciones de riesgo.
-    </p>
-  </ion-text>
-
+  </div>
 </ion-content>

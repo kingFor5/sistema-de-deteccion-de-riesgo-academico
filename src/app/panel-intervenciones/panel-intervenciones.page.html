@@ -1,0 +1,111 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>{{ esDirector ? 'Intervenciones' : 'Mis intervenciones' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="ui-pagina">
+
+    <section class="ui-hero">
+      <span class="ui-hero__eyebrow"><ion-icon name="checkbox-outline"></ion-icon> Seguimiento de casos</span>
+      <h1 class="ui-hero__titulo">{{ esDirector ? 'Intervenciones' : 'Mis intervenciones' }}</h1>
+      <p class="ui-hero__sub">{{ subtituloFiltro }}</p>
+
+      <div class="ui-hero__fila">
+        <div class="ui-stat"><div class="ui-stat__num">{{ total }}</div><div class="ui-stat__etq">Total</div></div>
+        <div class="ui-stat ui-stat--oro"><div class="ui-stat__num">{{ totalSugeridas }}</div><div class="ui-stat__etq">Sugeridas</div></div>
+        <div class="ui-stat ui-stat--aviso"><div class="ui-stat__num">{{ totalPendientes }}</div><div class="ui-stat__etq">Pendientes</div></div>
+        <div class="ui-stat" [class.ui-stat--peligro]="totalVencidas > 0" [class.ui-stat--ok]="totalVencidas === 0"><div class="ui-stat__num">{{ totalVencidas }}</div><div class="ui-stat__etq">Vencidas</div></div>
+      </div>
+    </section>
+
+    <section class="ui-tarjeta filtros">
+      <div class="ui-opciones" role="group" aria-label="Filtrar por estado">
+        <button type="button" class="ui-opcion" [class.is-activo]="filtroEstado === 'todas'" (click)="cambiarFiltro('todas')">
+          <ion-icon name="list-outline"></ion-icon> Todas
+        </button>
+        <button type="button" class="ui-opcion" [class.is-activo]="filtroEstado === 'sugerida'" (click)="cambiarFiltro('sugerida')">
+          <ion-icon name="bulb-outline"></ion-icon> Sugeridas
+        </button>
+        <button type="button" class="ui-opcion" [class.is-activo]="filtroEstado === 'pendiente'" (click)="cambiarFiltro('pendiente')">
+          <ion-icon name="calendar-outline"></ion-icon> Pendientes
+        </button>
+        <button type="button" class="ui-opcion" [class.is-activo]="filtroEstado === 'vencida'" (click)="cambiarFiltro('vencida')">
+          <ion-icon name="alert-circle-outline"></ion-icon> Vencidas
+        </button>
+        <button type="button" class="ui-opcion" [class.is-activo]="filtroEstado === 'completada'" (click)="cambiarFiltro('completada')">
+          <ion-icon name="checkmark-circle-outline"></ion-icon> Completadas
+        </button>
+      </div>
+
+      <ion-select *ngIf="esDirector" class="ui-select" label="Responsable" labelPlacement="stacked" fill="solid"
+                  placeholder="Todos" [(ngModel)]="filtroResponsable" (ionChange)="cargarPanel()" interface="popover">
+        <ion-select-option [value]="null">Todos</ion-select-option>
+        <ion-select-option *ngFor="let d of docentesDisponibles" [value]="d.id_usuario">
+          {{ d.nombre }} {{ d.apellido }}
+        </ion-select-option>
+      </ion-select>
+    </section>
+
+    <p class="ui-error" *ngIf="errorMsg" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ errorMsg }}</p>
+
+    <div class="cargando" *ngIf="cargando"><ion-spinner name="crescent"></ion-spinner><span>Cargando intervenciones…</span></div>
+
+    <div class="ui-vacio ui-tarjeta" *ngIf="!cargando && intervenciones.length === 0 && !errorMsg">
+      <div class="ui-vacio__icono"><ion-icon name="checkmark-circle-outline"></ion-icon></div>
+      <h3>{{ filtroEstado === 'vencida' ? 'Nada vencido' : 'Todo al día' }}</h3>
+      <p>{{ textoVacio }}</p>
+    </div>
+
+    <div class="lista" *ngIf="!cargando && intervenciones.length > 0">
+      <article class="tarjeta-intervencion"
+               *ngFor="let i of intervenciones"
+               [class.is-vencida]="i.estado_accion === 'vencida'">
+
+        <div class="avatar">{{ iniciales(i) }}</div>
+
+        <div class="cuerpo">
+          <header class="cabecera">
+            <h2>{{ i.estudiante_apellidos }} {{ i.estudiante_nombres }}</h2>
+            <span class="ui-etiqueta" [ngClass]="'ui-etiqueta--' + i.nivel_riesgo">Riesgo {{ i.nivel_riesgo }}</span>
+            <span class="ui-etiqueta" [ngClass]="claseEstado(i)">{{ etiquetaEstado(i) }}</span>
+          </header>
+
+          <p class="curso">{{ i.nombre_curso }} — Paralelo {{ i.nombre_paralelo }}</p>
+
+          <div class="datos">
+            <span class="dato dato--tipo"><ion-icon [name]="iconoTipo(i.tipo_accion)"></ion-icon>{{ etiquetaTipo(i.tipo_accion) }}<ng-container *ngIf="i.nombre_asignatura"> · {{ i.nombre_asignatura }}</ng-container></span>
+            <span class="dato" [class.dato--urgente]="i.estado_accion === 'vencida'">
+              <ion-icon name="calendar-outline"></ion-icon>{{ i.fecha_limite | date:'d MMM y' }}<ng-container *ngIf="i.estado_accion !== 'completada'"> · {{ textoPlazo(i.fecha_limite) }}</ng-container>
+            </span>
+            <span class="dato" *ngIf="esDirector && i.responsable_nombre">
+              <ion-icon name="person-outline"></ion-icon>{{ i.responsable_nombre }} {{ i.responsable_apellido }}
+            </span>
+          </div>
+
+          <p class="observaciones" *ngIf="i.observaciones">{{ i.observaciones }}</p>
+        </div>
+
+        <button *ngIf="i.estado_accion === 'pendiente' || i.estado_accion === 'vencida'" type="button" class="ui-btn ui-btn--oro ui-btn--chico accion" [disabled]="guardandoId === i.id_accion" (click)="completar(i)">
+          <ion-spinner *ngIf="guardandoId === i.id_accion" name="dots"></ion-spinner>
+          <ng-container *ngIf="guardandoId !== i.id_accion"><ion-icon name="checkmark-circle-outline"></ion-icon> Completar</ng-container>
+        </button>
+
+        <div *ngIf="i.estado_accion === 'sugerida'" class="accion" style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <button type="button" class="ui-btn ui-btn--oro ui-btn--chico" [disabled]="guardandoId === i.id_accion" (click)="aceptar(i)">
+            <ion-spinner *ngIf="guardandoId === i.id_accion" name="dots"></ion-spinner>
+            <ng-container *ngIf="guardandoId !== i.id_accion"><ion-icon name="checkmark-circle-outline"></ion-icon> Aceptar</ng-container>
+          </button>
+          <button type="button" class="ui-btn ui-btn--suave ui-btn--chico" [disabled]="guardandoId === i.id_accion" (click)="descartar(i)">
+            <ion-icon name="close-circle-outline"></ion-icon> Descartar
+          </button>
+        </div>
+      </article>
+    </div>
+
+  </div>
+</ion-content>

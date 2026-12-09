@@ -1,0 +1,111 @@
+ion-content { --background: var(--app-bg); }
+
+.dia { margin-bottom: 20px; }
+
+.dia__titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px 4px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8A6A28;
+
+  span { padding: 1px 9px; border-radius: 999px; background: #F1E6CE; color: #7A5A1E; font-size: 0.72rem; letter-spacing: 0.02em; }
+  &::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #E2D6B8, transparent); }
+}
+
+.acceso {
+  --acento: #2E9E5B;
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  padding: 14px 18px 14px 22px;
+  background: #fff;
+  border: 1px solid #ECE7DB;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(11, 19, 43, 0.04);
+  transition: box-shadow 0.15s ease;
+
+  &::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px; border-radius: 0 4px 4px 0; background: var(--acento); }
+  &:hover { box-shadow: 0 10px 26px rgba(11, 19, 43, 0.09); }
+
+  &--fallido { --acento: #D93025; background: #FFFAF9; border-color: #F3D2CF; }
+}
+
+.acceso__icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #E6F4EA;
+  color: #137333;
+  font-size: 1.5rem;
+}
+.acceso--fallido .acceso__icono { background: #FCE8E6; color: #C5221F; }
+
+.acceso__cuerpo { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+
+.acceso__linea { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.acceso__correo { font-size: 0.98rem; font-weight: 800; color: var(--app-text-principal); word-break: break-all; }
+
+.rol {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #EEF1F5;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+
+  &.rol--administrador { background: #E8EAF6; color: #283593; }
+  &.rol--director { background: #F1E6CE; color: #7A5A1E; }
+  &.rol--docente { background: #E0F2F1; color: #00695C; }
+}
+
+.acceso__persona { margin: 0; font-size: 0.86rem; font-weight: 600; color: #475569; &--desconocido { color: #A8B2C1; font-style: italic; font-weight: 500; } }
+
+.acceso__motivo {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #FCE8E6;
+  color: #A8261E;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+
+  ion-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+}
+
+.acceso__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748B;
+  white-space: nowrap;
+
+  span { display: inline-flex; align-items: center; gap: 6px; }
+  ion-icon { font-size: 1rem; color: #C9A35C; }
+  .hora { font-size: 0.95rem; font-weight: 800; color: #0B132B; }
+}
+
+@media (max-width: 640px) {
+  .acceso { grid-template-columns: 40px minmax(0, 1fr); padding: 12px 14px 12px 20px; }
+  .acceso__icono { width: 40px; height: 40px; font-size: 1.3rem; }
+  .acceso__meta { grid-column: 2; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+}

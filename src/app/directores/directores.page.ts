@@ -6,67 +6,66 @@ import {
   IonHeader,
   IonTitle,
   IonToolbar,
-  IonButton,
   IonButtons,
   IonIcon,
-  IonSearchbar,
-  IonSelect,
-  IonSelectOption,
-  IonItem,
-  IonLabel,
-  IonBadge,
-  IonSpinner,
-  IonText,
   ModalController,
-  AlertController
+  AlertController,
+  IonMenuButton
 } from '@ionic/angular/standalone';
-import { Router } from '@angular/router';
 import { DirectoresService, Director } from '../servicios/directores';
 import { FormularioDirectorComponent } from './formulario-director/formulario-director.component';
 import { addIcons } from 'ionicons';
-import { addOutline, createOutline, arrowBackOutline } from 'ionicons/icons';
+import {
+  addOutline, createOutline, mailOutline, searchOutline, powerOutline, alertCircleOutline,
+  peopleOutline, shieldCheckmarkOutline
+} from 'ionicons/icons';
 
 @Component({
   selector: 'app-directores',
   templateUrl: './directores.page.html',
   styleUrls: ['./directores.page.scss'],
   standalone: true,
-  imports: [
-    CommonModule,
+  imports: [ IonMenuButton, CommonModule,
     FormsModule,
     IonContent,
     IonHeader,
     IonTitle,
     IonToolbar,
-    IonButton,
     IonButtons,
-    IonIcon,
-    IonSearchbar,
-    IonSelect,
-    IonSelectOption,
-    IonItem,
-    IonLabel,
-    IonBadge,
-    IonSpinner,
-    IonText
+    IonIcon
   ]
 })
 export class DirectoresPage implements OnInit {
 
+  todos: Director[] = [];
   directores: Director[] = [];
+
   busqueda = '';
   filtroEstado = '';
 
   cargando = false;
   error = '';
 
+  totalActivos = 0;
+  totalInactivos = 0;
+
+  acceso: Record<number, string> = {};
+
   constructor(
     private directoresService: DirectoresService,
-    private router: Router,
     private modalCtrl: ModalController,
     private alertCtrl: AlertController
   ) {
-    addIcons({ addOutline, createOutline, arrowBackOutline });
+    addIcons({
+      'add-outline': addOutline,
+      'create-outline': createOutline,
+      'mail-outline': mailOutline,
+      'search-outline': searchOutline,
+      'power-outline': powerOutline,
+      'alert-circle-outline': alertCircleOutline,
+      'people-outline': peopleOutline,
+      'shield-checkmark-outline': shieldCheckmarkOutline
+    });
   }
 
   ngOnInit() {
@@ -77,12 +76,11 @@ export class DirectoresPage implements OnInit {
     this.cargando = true;
     this.error = '';
 
-    this.directoresService.obtenerDirectores({
-      estado: this.filtroEstado || undefined,
-      buscar: this.busqueda || undefined
-    }).subscribe({
+    this.directoresService.obtenerDirectores({}).subscribe({
       next: (resp) => {
-        this.directores = resp;
+        this.todos = resp;
+        this.recontar();
+        this.aplicarFiltros();
         this.cargando = false;
       },
       error: (err) => {
@@ -93,13 +91,65 @@ export class DirectoresPage implements OnInit {
     });
   }
 
-  filtrar() {
-    this.cargarDirectores();
+  private recontar() {
+    this.totalActivos = this.todos.filter(d => d.estado === 'activo').length;
+    this.totalInactivos = this.todos.length - this.totalActivos;
+    this.acceso = {};
+    for (const d of this.todos) {
+      if (d.id_usuario) this.acceso[d.id_usuario] = this.textoAcceso(d.ultimo_acceso);
+    }
   }
+
+  private textoAcceso(fecha?: string | null): string {
+    if (!fecha) return 'Aún no ha ingresado';
+    const f = new Date(fecha);
+    if (isNaN(f.getTime())) return 'Aún no ha ingresado';
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    const dia = new Date(f); dia.setHours(0, 0, 0, 0);
+    const dif = Math.round((hoy.getTime() - dia.getTime()) / 86400000);
+    if (dif <= 0) return 'Último acceso: hoy';
+    if (dif === 1) return 'Último acceso: ayer';
+    if (dif < 30) return `Último acceso: hace ${dif} días`;
+    return `Último acceso: ${f.toLocaleDateString('es-EC', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  }
+
+  private normalizar(t: string): string {
+    return (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+
+  aplicarFiltros() {
+    const q = this.normalizar(this.busqueda.trim());
+
+    this.directores = this.todos.filter(d =>
+      (!this.filtroEstado || d.estado === this.filtroEstado) &&
+      (!q || this.normalizar(`${d.nombre} ${d.apellido} ${d.correo}`).includes(q))
+    );
+  }
+
+  filtrar() {
+    this.aplicarFiltros();
+  }
+
+  limpiarFiltros() {
+    this.busqueda = '';
+    this.filtroEstado = '';
+    this.aplicarFiltros();
+  }
+
+  get hayFiltros(): boolean {
+    return !!(this.busqueda.trim() || this.filtroEstado);
+  }
+
+  iniciales(d: Director): string {
+    return ((d.nombre?.trim()?.[0] || '') + (d.apellido?.trim()?.[0] || '')).toUpperCase() || '?';
+  }
+
+  porId(_: number, d: Director) { return d.id_usuario; }
 
   async abrirFormulario(director?: Director) {
     const modal = await this.modalCtrl.create({
       component: FormularioDirectorComponent,
+      cssClass: 'modal-compacto',
       componentProps: {
         director: director || null
       }
@@ -108,7 +158,6 @@ export class DirectoresPage implements OnInit {
     await modal.present();
 
     const { data } = await modal.onWillDismiss();
-
     if (data?.guardado) {
       this.cargarDirectores();
 
@@ -147,9 +196,4 @@ export class DirectoresPage implements OnInit {
 
     await alert.present();
   }
-
-  volver() {
-    this.router.navigate(['/dashboard-admin']);
-  }
-
 }

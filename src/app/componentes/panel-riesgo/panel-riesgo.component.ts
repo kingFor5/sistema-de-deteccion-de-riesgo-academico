@@ -1,18 +1,18 @@
 import { Component, Input, Output, EventEmitter, OnInit, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { IonicModule, AlertController } from '@ionic/angular';
+import { IonicModule, AlertController, ModalController } from '@ionic/angular';
+import { ExplicabilidadModalComponent } from '../explicabilidad-modal/explicabilidad-modal.component';
 import { Router } from '@angular/router';
 import Chart from 'chart.js/auto';
 import { AlertasService, AlertaRiesgo } from '../../servicios/alertas';
 import { EstudiantesService, Curso } from '../../servicios/estudiantes';
+import { addIcons } from 'ionicons';
+import { informationCircleOutline } from 'ionicons/icons';
 
-// Paleta semántica única para todo el sistema: se usa en el gráfico,
-// las tarjetas KPI y los badges de la tabla, así el color siempre
-// significa lo mismo en cualquier pantalla.
-const COLOR_BAJO = '#2dd36f';   // verde
-const COLOR_MEDIO = '#ffc409';  // naranja/amarillo
-const COLOR_ALTO = '#eb445a';   // rojo
+const COLOR_BAJO = '#2dd36f';
+const COLOR_MEDIO = '#ffc409';
+const COLOR_ALTO = '#eb445a';
 
 @Component({
   selector: 'app-panel-riesgo',
@@ -23,12 +23,8 @@ const COLOR_ALTO = '#eb445a';   // rojo
 })
 export class PanelRiesgoComponent implements OnInit, AfterViewInit {
 
-  // 'docente' ve botones de acción (seguimiento); 'director' solo consulta
   @Input() rol: 'docente' | 'director' = 'docente';
 
-  /** Emite cuántos casos NUEVOS de riesgo ALTO hay, para que la página
-   * contenedora (dashboard) pueda mostrar un toast si quiere, sin
-   * tener que volver a pedir las alertas por su cuenta. */
   @Output() riesgoAltoNuevo = new EventEmitter<number>();
 
   @ViewChild('donaRiesgo') donaRef!: ElementRef<HTMLCanvasElement>;
@@ -37,17 +33,15 @@ export class PanelRiesgoComponent implements OnInit, AfterViewInit {
   cargando = false;
   error = '';
 
-  alertas: AlertaRiesgo[] = [];       // todas (sin filtrar), para los KPIs y el gráfico
-  alertasFiltradas: AlertaRiesgo[] = []; // lo que se muestra en la tabla
+  alertas: AlertaRiesgo[] = [];
+  alertasFiltradas: AlertaRiesgo[] = [];
 
   cursos: Curso[] = [];
 
-  // ----- filtros (Capa: interactividad) -----
   filtroCurso: string = '';
   filtroNivel: '' | 'bajo' | 'medio' | 'alto' = '';
   filtroEstado: string = '';
 
-  // ----- KPIs (Capa 1) -----
   totalEstudiantesRiesgo = 0;
   totalAlto = 0;
   totalMedio = 0;
@@ -59,7 +53,10 @@ export class PanelRiesgoComponent implements OnInit, AfterViewInit {
     private estudiantesService: EstudiantesService,
     private router: Router,
     private alertCtrl: AlertController,
-  ) {}
+    private modalCtrl: ModalController,
+  ) {
+    addIcons({ informationCircleOutline });
+  }
 
   ngOnInit() {
     this.cargarCursos();
@@ -67,7 +64,6 @@ export class PanelRiesgoComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit() {
-    // el canvas recién existe después de que la vista se renderiza
   }
 
   cargarCursos() {
@@ -114,7 +110,6 @@ export class PanelRiesgoComponent implements OnInit, AfterViewInit {
     this.riesgoAltoNuevo.emit(nuevasAlto);
   }
 
-  // ----- Capa 3: tabla operativa, filtrada en el cliente -----
   aplicarFiltros() {
     this.alertasFiltradas = this.alertas.filter((a) => {
       if (this.filtroNivel && a.nivel_riesgo !== this.filtroNivel) return false;
@@ -124,18 +119,17 @@ export class PanelRiesgoComponent implements OnInit, AfterViewInit {
   }
 
   onCambioCurso() {
-    this.cargarAlertas(); // el curso sí se filtra en el backend
+    this.cargarAlertas();
   }
 
   onCambioEstado() {
     this.aplicarFiltros();
   }
 
-  /** Interactividad real: clic en un KPI también filtra la tabla, igual que el gráfico */
   filtrarPorNivel(nivel: '' | 'bajo' | 'medio' | 'alto') {
-    this.filtroNivel = this.filtroNivel === nivel ? '' : nivel; // clic de nuevo = quitar filtro
+    this.filtroNivel = this.filtroNivel === nivel ? '' : nivel;
     this.aplicarFiltros();
-    this.dibujarGrafico(); // resalta el segmento activo
+    this.dibujarGrafico();
   }
 
   limpiarFiltros() {
@@ -145,7 +139,6 @@ export class PanelRiesgoComponent implements OnInit, AfterViewInit {
     this.dibujarGrafico();
   }
 
-  // ----- Capa 2: gráfico de dona, con clic para filtrar (interactividad real) -----
   private dibujarGrafico() {
     if (!this.donaRef) return;
     const ctx = this.donaRef.nativeElement.getContext('2d');
@@ -206,13 +199,13 @@ export class PanelRiesgoComponent implements OnInit, AfterViewInit {
   }
 
   async verExplicabilidad(alerta: AlertaRiesgo) {
-    const alert = await this.alertCtrl.create({
-      header: `${alerta.nombres} ${alerta.apellidos}`,
-      subHeader: `Riesgo ${alerta.nivel_riesgo.toUpperCase()} — ${(alerta.probabilidad * 100).toFixed(0)}% de confianza`,
-      message: alerta.factores || 'El modelo no registró factores específicos para este caso.',
-      buttons: ['Cerrar'],
+    const modal = await this.modalCtrl.create({
+      component: ExplicabilidadModalComponent,
+      componentProps: { alerta },
+      breakpoints: [0, 0.6, 0.9],
+      initialBreakpoint: 0.6,
     });
-    await alert.present();
+    await modal.present();
   }
 
   irDetalleAlertas() {

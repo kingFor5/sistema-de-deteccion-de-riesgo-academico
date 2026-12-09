@@ -1,0 +1,56 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-title>Tendencia: {{ alerta.nombres }} {{ alerta.apellidos }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cerrarModal()">✕</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <ion-spinner *ngIf="cargando"></ion-spinner>
+
+  <ion-text color="danger" *ngIf="error">
+    <p>{{ error }}</p>
+  </ion-text>
+
+  <ng-container *ngIf="!cargando && !error">
+
+    <ion-text color="medium" *ngIf="historico.length === 0">
+      <p>Todavía no hay suficientes predicciones registradas para este estudiante como para mostrar una tendencia.</p>
+    </ion-text>
+
+    <ng-container *ngIf="historico.length > 0">
+      <ion-text *ngIf="tendencia" [color]="tendencia === 'mejoro' ? 'success' : tendencia === 'empeoro' ? 'danger' : 'medium'">
+        <p style="font-weight: bold;">{{ textoTendencia }}</p>
+      </ion-text>
+
+      <p class="texto-suave">
+        Evolución del nivel de riesgo en cada predicción registrada (se genera al cierre de cada trimestre).
+      </p>
+
+      <div style="position: relative; height: 260px;">
+        <canvas #chartTendenciaRef></canvas>
+      </div>
+
+      <div *ngIf="resumenTrimestres.length" style="margin-top: 12px;">
+        <p *ngFor="let r of resumenTrimestres" class="texto-suave" style="margin: 4px 0;">
+          <strong>Trimestre {{ r.trimestre }}</strong> ({{ r.fecha | date:'dd/MM/yyyy' }}):
+          riesgo <strong>{{ r.nivel }}</strong> · podría reprobar alguna materia: <strong>{{ textoSiNo(r.riesgoAcademico) }}</strong>
+        </p>
+      </div>
+
+      <ion-text color="medium">
+        <p style="margin-top: 12px; font-size: 0.85em;">
+          Cada punto es una corrida de predicción distinta. El color indica el nivel:
+          <ion-badge color="success">Bajo</ion-badge>
+          <ion-badge color="warning">Medio</ion-badge>
+          <ion-badge color="danger">Alto</ion-badge>
+        </p>
+      </ion-text>
+    </ng-container>
+
+  </ng-container>
+
+</ion-content>

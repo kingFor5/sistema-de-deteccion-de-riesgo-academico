@@ -1,183 +1,198 @@
 <ion-header>
   <ion-toolbar color="primary">
     <ion-buttons slot="start">
-      <ion-button (click)="volver()">
-        <ion-icon name="arrowBackOutline"></ion-icon>
-      </ion-button>
+      <ion-menu-button></ion-menu-button>
     </ion-buttons>
-    <ion-title>Reportes</ion-title>
+    <ion-title>{{ tituloPagina }}</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
 
-  <ion-segment [(ngModel)]="tipo" (ionChange)="limpiarResultados()">
-    <ion-segment-button value="rendimiento">
-      <ion-label>Rendimiento</ion-label>
-    </ion-segment-button>
-    <ion-segment-button value="asistencia">
-      <ion-label>Asistencia</ion-label>
-    </ion-segment-button>
-    <ion-segment-button value="riesgo">
-      <ion-label>Riesgo</ion-label>
-    </ion-segment-button>
-    <ion-segment-button value="general">
-      <ion-label>General</ion-label>
-    </ion-segment-button>
-  </ion-segment>
+  <p class="intro-reportes">{{ descripcionPagina }}</p>
 
-  <ion-spinner *ngIf="cargandoCatalogos"></ion-spinner>
+  <ion-card class="tarjeta-filtros">
+    <ion-card-content>
 
-  <ion-item>
-    <ion-label>Curso {{ tipo === 'riesgo' ? '(opcional)' : '' }}</ion-label>
-    <ion-select [(ngModel)]="idCurso" (ionChange)="onCursoChange()" placeholder="Todos">
-      <ion-select-option *ngFor="let c of cursos" [value]="c.id_curso">
-        {{ c.nombre_curso }} ({{ c.nivel }} - {{ c.seccion }})
-      </ion-select-option>
-    </ion-select>
-  </ion-item>
+      <ion-segment [(ngModel)]="tipo" (ionChange)="limpiarResultados()" class="segmento-tipo">
+        <ion-segment-button value="rendimiento">
+          <ion-label>Rendimiento</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="asistencia">
+          <ion-label>Asistencia</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="riesgo">
+          <ion-label>Riesgo</ion-label>
+        </ion-segment-button>
+      </ion-segment>
 
-  <ion-item>
-    <ion-label>Paralelo {{ tipo === 'riesgo' ? '(opcional)' : '' }}</ion-label>
-    <ion-select [(ngModel)]="idParalelo" [disabled]="!idCurso" placeholder="Todos">
-      <ion-select-option *ngFor="let p of paralelos" [value]="p.id_paralelo">
-        {{ p.nombre_paralelo }}
-      </ion-select-option>
-    </ion-select>
-  </ion-item>
+      <ion-spinner *ngIf="cargandoCatalogos"></ion-spinner>
 
-  <ion-item *ngIf="tipo === 'rendimiento' || tipo === 'asistencia' || tipo === 'general'">
-    <ion-label>Materia (opcional)</ion-label>
-    <ion-select [(ngModel)]="idAsignatura" placeholder="Todas">
-      <ion-select-option [value]="null">Todas</ion-select-option>
-      <ion-select-option *ngFor="let m of materias" [value]="m.id_asignatura">
-        {{ m.nombre_asignatura }}
-      </ion-select-option>
-    </ion-select>
-  </ion-item>
+      <div class="rejilla-filtros">
 
-  <ion-item *ngIf="tipo === 'rendimiento' || tipo === 'general'">
-    <ion-label>Parcial (opcional)</ion-label>
-    <ion-select [(ngModel)]="parcial" placeholder="Todos">
-      <ion-select-option value="">Todos</ion-select-option>
-      <ion-select-option value="1">Parcial 1</ion-select-option>
-      <ion-select-option value="2">Parcial 2</ion-select-option>
-      <ion-select-option value="3">Parcial 3</ion-select-option>
-    </ion-select>
-  </ion-item>
+        <div class="campo-filtro">
+          <p class="etiqueta-grupo">Curso {{ tipo === 'riesgo' ? '(opcional)' : '' }}</p>
+          <div class="chips">
+            <button *ngFor="let c of cursos" class="chip" [class.activo]="idCurso === c.id_curso" (click)="idCurso = c.id_curso; onCursoChange()">
+              {{ c.nombre_curso }}
+            </button>
+          </div>
+        </div>
 
-  <ng-container *ngIf="tipo === 'asistencia' || tipo === 'general'">
-    <ion-item>
-      <ion-label position="stacked">Desde (opcional)</ion-label>
-      <ion-input type="date" [(ngModel)]="fechaInicio"></ion-input>
-    </ion-item>
-    <ion-item>
-      <ion-label position="stacked">Hasta (opcional)</ion-label>
-      <ion-input type="date" [(ngModel)]="fechaFin"></ion-input>
-    </ion-item>
-  </ng-container>
+        <div class="campo-filtro" *ngIf="idCurso">
+          <p class="etiqueta-grupo">Paralelo {{ tipo === 'riesgo' ? '(opcional)' : '' }}</p>
+          <div class="chips">
+            <button *ngFor="let p of paralelos" class="chip" [class.activo]="idParalelo === p.id_paralelo" (click)="seleccionarParalelo(p.id_paralelo)">
+              {{ p.nombre_paralelo }}
+            </button>
+          </div>
+        </div>
 
-  <div class="ion-margin-top" style="display: flex; gap: 8px; flex-wrap: wrap;">
-    <ion-button style="flex: 1;" [disabled]="!puedeGenerar() || cargandoVista" (click)="generarVista()">
-      <ion-icon name="statsChartOutline" slot="start"></ion-icon>
-      <ion-spinner *ngIf="cargandoVista" name="dots"></ion-spinner>
-      <span *ngIf="!cargandoVista">Generar vista</span>
-    </ion-button>
+        <div class="campo-filtro" *ngIf="(tipo === 'rendimiento' || tipo === 'asistencia') && idParalelo">
+          <p class="etiqueta-grupo">Materia (opcional)</p>
+          <div class="chips">
+            <button class="chip" [class.activo]="idAsignatura === null" (click)="idAsignatura = null">Todas</button>
+            <button *ngFor="let m of materias" class="chip" [class.activo]="idAsignatura === m.id_asignatura" (click)="idAsignatura = m.id_asignatura">
+              {{ m.nombre_asignatura }}
+            </button>
+          </div>
+        </div>
 
-    <ion-button style="flex: 1;" color="danger" [disabled]="!puedeGenerar() || exportandoPdf" (click)="exportar('pdf')">
-      <ion-icon name="downloadOutline" slot="start"></ion-icon>
-      <ion-spinner *ngIf="exportandoPdf" name="dots"></ion-spinner>
-      <span *ngIf="!exportandoPdf">PDF</span>
-    </ion-button>
+        <div class="campo-filtro" *ngIf="tipo === 'rendimiento'">
+          <p class="etiqueta-grupo">Trimestre (opcional)</p>
+          <div class="chips">
+            <button class="chip" [class.activo]="parcial === ''" (click)="parcial = ''">Todos</button>
+            <button class="chip" [class.activo]="parcial === '1'" (click)="parcial = '1'">Trimestre 1</button>
+            <button class="chip" [class.activo]="parcial === '2'" (click)="parcial = '2'">Trimestre 2</button>
+            <button class="chip" [class.activo]="parcial === '3'" (click)="parcial = '3'">Trimestre 3</button>
+          </div>
+        </div>
 
-    <ion-button style="flex: 1;" color="success" [disabled]="!puedeGenerar() || exportandoExcel" (click)="exportar('excel')">
-      <ion-icon name="downloadOutline" slot="start"></ion-icon>
-      <ion-spinner *ngIf="exportandoExcel" name="dots"></ion-spinner>
-      <span *ngIf="!exportandoExcel">Excel</span>
-    </ion-button>
-  </div>
+        <ng-container *ngIf="tipo === 'asistencia'">
+          <ion-item class="campo-filtro">
+            <ion-label position="stacked">Desde (opcional)</ion-label>
+            <ion-input type="date" [(ngModel)]="fechaInicio"></ion-input>
+          </ion-item>
+          <ion-item class="campo-filtro">
+            <ion-label position="stacked">Hasta (opcional)</ion-label>
+            <ion-input type="date" [(ngModel)]="fechaFin"></ion-input>
+          </ion-item>
+        </ng-container>
 
-  <ion-text color="danger" *ngIf="error">
-    <p>{{ error }}</p>
-  </ion-text>
+      </div>
 
-  <!-- ============ VISTA EJECUTIVA: RENDIMIENTO ============ -->
-  <ng-container *ngIf="rendimiento">
-    <h2 class="ion-padding-top">Rendimiento Académico</h2>
-    <ion-item lines="none">
-      <ion-label>
-        <h3>Promedio general: {{ rendimiento.promedioGeneral ?? 'Sin datos' }}</h3>
-        <p>Aprobados: {{ rendimiento.aprobados }} / {{ rendimiento.conCalificacion }}</p>
-        <p>Reprobados: {{ rendimiento.reprobados }} / {{ rendimiento.conCalificacion }}</p>
-      </ion-label>
-    </ion-item>
+      <div class="fila-acciones">
+        <ion-button class="boton-principal" [disabled]="!puedeGenerar() || cargandoVista" (click)="generarVista()">
+          <ion-icon name="stats-chart-outline" slot="start"></ion-icon>
+          <ion-spinner *ngIf="cargandoVista" name="dots"></ion-spinner>
+          <span *ngIf="!cargandoVista">Generar vista</span>
+        </ion-button>
 
-    <ion-item *ngFor="let e of rendimiento.estudiantes">
-      <ion-label>{{ e.apellidos }} {{ e.nombres }}</ion-label>
-      <ion-badge slot="end" [color]="e.promedio === null ? 'medium' : (e.promedio >= 7 ? 'success' : 'danger')">
-        {{ e.promedio ?? 'Sin datos' }}
-      </ion-badge>
-    </ion-item>
-  </ng-container>
+        <ion-button class="boton-secundario boton-secundario--pdf" [disabled]="!puedeGenerar() || exportandoPdf" (click)="exportar('pdf')">
+          <ion-icon name="download-outline" slot="start"></ion-icon>
+          <ion-spinner *ngIf="exportandoPdf" name="dots"></ion-spinner>
+          <span *ngIf="!exportandoPdf">PDF</span>
+        </ion-button>
 
-  <!-- ============ VISTA EJECUTIVA: ASISTENCIA ============ -->
-  <ng-container *ngIf="asistencia">
-    <h2 class="ion-padding-top">Asistencia</h2>
-    <ion-item lines="none">
-      <ion-label>
-        <h3>Promedio de ausentismo: {{ asistencia.promedioAusentismo ?? 'Sin datos' }}%</h3>
-      </ion-label>
-    </ion-item>
+        <ion-button class="boton-secundario boton-secundario--excel" [disabled]="!puedeGenerar() || exportandoExcel" (click)="exportar('excel')">
+          <ion-icon name="download-outline" slot="start"></ion-icon>
+          <ion-spinner *ngIf="exportandoExcel" name="dots"></ion-spinner>
+          <span *ngIf="!exportandoExcel">Excel</span>
+        </ion-button>
+      </div>
 
-    <ion-item *ngFor="let e of asistencia.estudiantes">
-      <ion-label>{{ e.apellidos }} {{ e.nombres }}</ion-label>
-      <ion-badge slot="end" [color]="colorAusentismo(e.porcentaje_ausentismo)">
-        {{ e.porcentaje_ausentismo !== null ? (e.porcentaje_ausentismo + '%') : 'Sin datos' }}
-      </ion-badge>
-    </ion-item>
-  </ng-container>
+      <ion-text color="danger" *ngIf="error">
+        <p>{{ error }}</p>
+      </ion-text>
 
-  <!-- ============ VISTA EJECUTIVA: RIESGO ============ -->
-  <ng-container *ngIf="distribucionRiesgo">
-    <h2 class="ion-padding-top">Distribución del Riesgo</h2>
-    <ion-item lines="none">
-      <ion-label>
-        <p>Total de alertas: {{ distribucionRiesgo.total }}</p>
-      </ion-label>
-      <ion-badge slot="end" color="danger">Alto: {{ distribucionRiesgo.distribucion.alto }}</ion-badge>
-      <ion-badge slot="end" color="warning" style="margin-left: 4px;">Medio: {{ distribucionRiesgo.distribucion.medio }}</ion-badge>
-      <ion-badge slot="end" color="success" style="margin-left: 4px;">Bajo: {{ distribucionRiesgo.distribucion.bajo }}</ion-badge>
-    </ion-item>
+    </ion-card-content>
+  </ion-card>
 
-    <ng-container *ngIf="evolucionRiesgo.length > 0">
-      <h3 class="ion-padding-top">Evolución mensual</h3>
-      <ion-item *ngFor="let p of evolucionRiesgo">
-        <ion-label>{{ p.periodo }}</ion-label>
-        <ion-badge slot="end" color="danger">A: {{ p.alto }}</ion-badge>
-        <ion-badge slot="end" color="warning" style="margin-left: 4px;">M: {{ p.medio }}</ion-badge>
-        <ion-badge slot="end" color="success" style="margin-left: 4px;">B: {{ p.bajo }}</ion-badge>
+  <ion-card class="tarjeta-resultado" *ngIf="rendimiento">
+    <ion-card-content>
+      <h2 class="titulo-resultado">Rendimiento Académico</h2>
+      <ion-item lines="none">
+        <ion-label>
+          <h3>Promedio general: {{ rendimiento.promedioGeneral ?? 'Sin datos' }}</h3>
+          <p>Aprobados: {{ rendimiento.aprobados }} / {{ rendimiento.conCalificacion }}</p>
+          <p>Reprobados: {{ rendimiento.reprobados }} / {{ rendimiento.conCalificacion }}</p>
+        </ion-label>
       </ion-item>
-    </ng-container>
-  </ng-container>
 
-  <!-- ============ HISTORIAL DE REPORTES ============ -->
-  <h2 class="ion-padding-top">
-    <ion-icon name="timeOutline"></ion-icon>
-    Historial de reportes generados
-  </h2>
+      <ion-item *ngFor="let e of rendimiento.estudiantes">
+        <ion-label>{{ e.apellidos }} {{ e.nombres }}</ion-label>
+        <ion-badge slot="end" [color]="e.promedio === null ? 'medium' : (e.promedio >= 7 ? 'success' : 'danger')">
+          {{ e.promedio ?? 'Sin datos' }}
+        </ion-badge>
+      </ion-item>
+    </ion-card-content>
+  </ion-card>
 
-  <ion-item *ngFor="let h of historial">
-    <ion-label>
-      <h3>{{ h.tipo | titlecase }} — {{ h.periodo }}</h3>
-      <p>Por {{ h.nombre }} {{ h.apellido }} — {{ h.fecha_generado | date:'d MMM y, HH:mm' }}</p>
-    </ion-label>
-    <ion-button slot="end" fill="clear" [href]="urlArchivo(h.ruta_archivo)" target="_blank">
-      <ion-icon name="downloadOutline"></ion-icon>
-    </ion-button>
-  </ion-item>
+  <ion-card class="tarjeta-resultado" *ngIf="asistencia">
+    <ion-card-content>
+      <h2 class="titulo-resultado">Asistencia</h2>
+      <ion-item lines="none">
+        <ion-label>
+          <h3>Promedio de ausentismo: {{ asistencia.promedioAusentismo ?? 'Sin datos' }}%</h3>
+        </ion-label>
+      </ion-item>
 
-  <p *ngIf="historial.length === 0" class="ion-text-center" style="color: var(--ion-color-medium);">
-    Todavía no se han generado reportes.
-  </p>
+      <ion-item *ngFor="let e of asistencia.estudiantes">
+        <ion-label>{{ e.apellidos }} {{ e.nombres }}</ion-label>
+        <ion-badge slot="end" [color]="colorAusentismo(e.porcentaje_ausentismo)">
+          {{ e.porcentaje_ausentismo !== null ? (e.porcentaje_ausentismo + '%') : 'Sin datos' }}
+        </ion-badge>
+      </ion-item>
+    </ion-card-content>
+  </ion-card>
+
+  <ion-card class="tarjeta-resultado" *ngIf="distribucionRiesgo">
+    <ion-card-content>
+      <h2 class="titulo-resultado">Distribución del Riesgo</h2>
+      <ion-item lines="none">
+        <ion-label>
+          <p>Estudiantes evaluados: {{ distribucionRiesgo.total }}</p>
+        </ion-label>
+        <ion-badge slot="end" color="danger">Alto: {{ distribucionRiesgo.distribucion.alto }}</ion-badge>
+        <ion-badge slot="end" color="warning" style="margin-left: 4px;">Medio: {{ distribucionRiesgo.distribucion.medio }}</ion-badge>
+        <ion-badge slot="end" color="success" style="margin-left: 4px;">Bajo: {{ distribucionRiesgo.distribucion.bajo }}</ion-badge>
+      </ion-item>
+
+      <ng-container *ngIf="evolucionRiesgo.length > 0">
+        <h3 class="ion-padding-top">Evolución por trimestre</h3>
+        <ion-item *ngFor="let p of evolucionRiesgo">
+          <ion-label>{{ p.periodo }}</ion-label>
+          <ion-badge slot="end" color="danger">A: {{ p.alto }}</ion-badge>
+          <ion-badge slot="end" color="warning" style="margin-left: 4px;">M: {{ p.medio }}</ion-badge>
+          <ion-badge slot="end" color="success" style="margin-left: 4px;">B: {{ p.bajo }}</ion-badge>
+        </ion-item>
+      </ng-container>
+    </ion-card-content>
+  </ion-card>
+
+  <app-informe-junta></app-informe-junta>
+
+  <ion-card class="tarjeta-resultado">
+    <ion-card-content>
+      <h2 class="titulo-resultado">
+        <ion-icon name="time-outline"></ion-icon>
+        {{ tituloHistorial }}
+      </h2>
+
+      <ion-item *ngFor="let h of historial">
+        <ion-label>
+          <h3>{{ h.tipo | titlecase }} — {{ h.periodo }}</h3>
+          <p>Por {{ h.nombre }} {{ h.apellido }} — {{ h.fecha_generado | date:'d MMM y, HH:mm' }}</p>
+        </ion-label>
+        <ion-button slot="end" fill="clear" (click)="descargarDelHistorial(h)" aria-label="Descargar este reporte">
+          <ion-icon name="download-outline"></ion-icon>
+        </ion-button>
+      </ion-item>
+
+      <p *ngIf="historial.length === 0" class="ion-text-center texto-suave">
+        Todavía no se han generado reportes.
+      </p>
+    </ion-card-content>
+  </ion-card>
 
 </ion-content>

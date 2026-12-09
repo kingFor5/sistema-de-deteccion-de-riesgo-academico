@@ -1,0 +1,57 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar [color]="colorNivel()">
+    <ion-title>{{ alerta.nombres }} {{ alerta.apellidos }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cerrar()">✕</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <div class="resumen-nivel">
+    <ion-badge [color]="colorNivel()" class="badge-grande">
+      RIESGO {{ alerta.nivel_riesgo | uppercase }}
+    </ion-badge>
+    <p class="confianza">Indicador para priorizar el acompañamiento (no es un porcentaje de certeza)</p>
+  </div>
+
+  <ion-item lines="none" *ngIf="alerta.nombre_curso">
+    <ion-label>
+      <p>Curso</p>
+      <h3>{{ alerta.nombre_curso }} - {{ alerta.nombre_paralelo }}</h3>
+    </ion-label>
+  </ion-item>
+
+  <div class="datos-clave" *ngIf="alerta.promedio_general || alerta.porcentaje_asistencia">
+    <div class="dato" *ngIf="alerta.promedio_general !== undefined && alerta.promedio_general !== null">
+      <span class="dato-numero">{{ alerta.promedio_general }}</span>
+      <span class="dato-etiqueta">Promedio</span>
+    </div>
+    <div class="dato" *ngIf="alerta.porcentaje_asistencia !== undefined && alerta.porcentaje_asistencia !== null">
+      <span class="dato-numero">{{ alerta.porcentaje_asistencia }}%</span>
+      <span class="dato-etiqueta">Asistencia</span>
+    </div>
+  </div>
+
+  <h3 class="titulo-factores">¿Por qué el modelo dio este resultado?</h3>
+
+  <ion-list *ngIf="listaFactores.length > 0" lines="none">
+    <ion-item *ngFor="let factor of listaFactores">
+      <ion-icon name="alert-circle-outline" [color]="colorNivel()" slot="start"></ion-icon>
+      <ion-label class="ion-text-wrap">{{ factor }}</ion-label>
+    </ion-item>
+  </ion-list>
+
+  <p *ngIf="listaFactores.length === 0" class="sin-factores">
+    El modelo no registró factores críticos específicos para este caso.
+  </p>
+
+  <ion-item lines="none" *ngIf="alerta.nombre_docente_responsable">
+    <ion-label>
+      <p>Responsable asignado</p>
+      <h3>{{ alerta.nombre_docente_responsable }} {{ alerta.apellido_docente_responsable }}</h3>
+    </ion-label>
+  </ion-item>
+
+</ion-content>

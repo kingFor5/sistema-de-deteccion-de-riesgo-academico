@@ -1,5 +1,8 @@
 <ion-header>
-  <ion-toolbar>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
     <ion-title>Notificaciones</ion-title>
     <ion-buttons slot="end">
       <ion-badge color="danger" *ngIf="totalNoLeidas > 0">
@@ -10,44 +13,71 @@
 </ion-header>
 
 <ion-content class="ion-padding">
+  <div class="ui-pagina">
 
-  <ion-text color="danger" *ngIf="errorMsg">
-    <p>{{ errorMsg }}</p>
-  </ion-text>
+    <section class="ui-hero">
+      <span class="ui-hero__eyebrow"><ion-icon name="notifications-outline"></ion-icon> Bandeja</span>
+      <h1 class="ui-hero__titulo">Notificaciones</h1>
+      <p class="ui-hero__sub">{{ totalNoLeidas > 0 ? 'Tienes avisos pendientes por revisar.' : 'Estás al día: no tienes avisos pendientes.' }}</p>
 
-  <div class="centrado" *ngIf="cargando">
-    <ion-spinner></ion-spinner>
-    <p>Cargando notificaciones...</p>
+      <div class="ui-hero__fila">
+        <div class="ui-stat"><div class="ui-stat__num">{{ notificaciones.length }}</div><div class="ui-stat__etq">Recibidas</div></div>
+        <div class="ui-stat" [class.ui-stat--aviso]="totalNoLeidas > 0" [class.ui-stat--ok]="totalNoLeidas === 0"><div class="ui-stat__num">{{ totalNoLeidas }}</div><div class="ui-stat__etq">Sin leer</div></div>
+        <div class="ui-stat" [class.ui-stat--peligro]="totalCriticas > 0"><div class="ui-stat__num">{{ totalCriticas }}</div><div class="ui-stat__etq">Críticas</div></div>
+      </div>
+    </section>
+
+    <section class="ui-tarjeta barra">
+      <div class="ui-opciones" role="group" aria-label="Filtrar notificaciones">
+        <button type="button" class="ui-opcion" [class.is-activo]="!soloNoLeidas" (click)="cambiarFiltro(false)">Todas</button>
+        <button type="button" class="ui-opcion" [class.is-activo]="soloNoLeidas" (click)="cambiarFiltro(true)">
+          <ion-icon name="mail-unread-outline"></ion-icon> Sin leer
+        </button>
+      </div>
+      <button type="button" class="ui-btn ui-btn--suave ui-btn--chico" [disabled]="totalNoLeidas === 0 || marcandoTodas" (click)="marcarTodas()">
+        <ion-spinner *ngIf="marcandoTodas" name="dots"></ion-spinner>
+        <ng-container *ngIf="!marcandoTodas"><ion-icon name="checkmark-done-outline"></ion-icon> Marcar todas como leídas</ng-container>
+      </button>
+    </section>
+
+    <p class="ui-error" *ngIf="errorMsg" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ errorMsg }}</p>
+
+    <div class="cargando" *ngIf="cargando"><ion-spinner name="crescent"></ion-spinner><span>Cargando notificaciones…</span></div>
+
+    <ng-container *ngIf="!cargando">
+      <section class="grupo" *ngFor="let g of grupos">
+        <h2 class="grupo__titulo">{{ g.titulo }}</h2>
+
+        <button type="button" class="noti"
+                *ngFor="let n of g.items"
+                [class.no-leida]="n.leido === 0"
+                [ngClass]="'prioridad-' + n.prioridad"
+                (click)="marcarLeida(n)"
+                [attr.aria-label]="(n.leido === 0 ? 'No leída: ' : '') + n.titulo">
+          <span class="noti__icono"><ion-icon [name]="iconoTipo(n.tipo)"></ion-icon></span>
+
+          <span class="noti__cuerpo">
+            <span class="noti__fila">
+              <strong class="noti__titulo">{{ n.titulo }}</strong>
+              <span class="ui-etiqueta"
+                    [ngClass]="n.prioridad === 'critica' ? 'ui-etiqueta--alto' : n.prioridad === 'alta' ? 'ui-etiqueta--medio' : 'ui-etiqueta--neutro'">
+                {{ etiquetaPrioridad(n.prioridad) }}
+              </span>
+            </span>
+            <span class="noti__mensaje">{{ n.mensaje }}</span>
+            <span class="noti__pie">{{ tiempos[n.id_notificacion] }}<span *ngIf="n.leido === 0" class="punto-nueva"> · Sin leer</span></span>
+          </span>
+
+          <span class="noti__marca" *ngIf="n.leido === 0" aria-hidden="true"></span>
+        </button>
+      </section>
+
+      <div class="ui-vacio ui-tarjeta" *ngIf="grupos.length === 0 && !errorMsg">
+        <div class="ui-vacio__icono"><ion-icon name="notifications-off-outline"></ion-icon></div>
+        <h3>{{ soloNoLeidas ? 'No hay notificaciones sin leer' : 'Aún no tienes notificaciones' }}</h3>
+        <p>{{ soloNoLeidas ? 'Todo lo que recibiste ya fue revisado.' : 'Cuando el sistema te avise de algo importante, aparecerá aquí.' }}</p>
+      </div>
+    </ng-container>
+
   </div>
-
-  <ion-list *ngIf="!cargando && notificaciones.length > 0">
-    <ion-item
-      *ngFor="let n of notificaciones"
-      [detail]="false"
-      (click)="marcarLeida(n)"
-      [class.no-leida]="n.leido === 0"
-    >
-      <ion-label>
-        <h2>
-          {{ n.titulo }}
-          <ion-badge [color]="colorPrioridad(n.prioridad)">
-            {{ n.prioridad | uppercase }}
-          </ion-badge>
-        </h2>
-
-        <p>{{ n.mensaje }}</p>
-
-        <p class="fecha">
-          {{ n.fecha_creacion | date:'short' }}
-          <span *ngIf="n.leido === 0">• No leída</span>
-        </p>
-      </ion-label>
-    </ion-item>
-  </ion-list>
-
-  <ion-text *ngIf="!cargando && notificaciones.length === 0">
-    <p class="centrado texto-suave">
-      No tienes notificaciones registradas.
-    </p>
-  </ion-text>
 </ion-content>

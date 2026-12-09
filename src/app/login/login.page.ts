@@ -1,26 +1,33 @@
-import { Component, OnInit } from '@angular/core';
+
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import {
   IonContent,
-  IonHeader,
-  IonTitle,
-  IonToolbar,
   IonItem,
   IonInput,
   IonButton,
   IonText,
-  IonLabel,
+  IonIcon,
   IonSpinner,
   ModalController
 } from '@ionic/angular/standalone';
 
+import { addIcons } from 'ionicons';
+import {
+  shieldCheckmarkOutline,
+  eyeOutline,
+  eyeOffOutline
+} from 'ionicons/icons';
+
 import { Router } from '@angular/router';
 
 import { AuthService } from '../servicios/auth';
+import { WebsocketService } from '../servicios/websocket';
 import { RecuperarContrasenaComponent } from '../recuperar-contrasena/recuperar-contrasena.component';
 import { CambiarPasswordComponent } from '../cambiar-password/cambiar-password.component';
+import { RecaptchaComponent } from '../componentes/recaptcha/recaptcha.component';
 
 @Component({
   selector: 'app-login',
@@ -30,40 +37,53 @@ import { CambiarPasswordComponent } from '../cambiar-password/cambiar-password.c
   imports: [
     CommonModule,
     FormsModule,
-
     IonContent,
-    IonHeader,
-    IonTitle,
-    IonToolbar,
     IonItem,
     IonInput,
     IonButton,
     IonText,
-    IonLabel,
-    IonSpinner
+    IonIcon,
+    IonSpinner,
+    RecaptchaComponent
   ]
 })
 export class LoginPage implements OnInit {
 
   correo = '';
   contrasena = '';
+
+  verContrasena = false;
+
   error = '';
   cargando = false;
-  intentosRestantes = 5;
-  tiempoBloqueoMin = 0;
+
+  recaptchaToken: string | null = null;
+
+  @ViewChild(RecaptchaComponent)
+  recaptcha?: RecaptchaComponent;
 
   constructor(
     private authService: AuthService,
     private router: Router,
-    private modalCtrl: ModalController
-  ) {}
+    private modalCtrl: ModalController,
+    private wsService: WebsocketService
+  ) {
+    addIcons({
+      shieldCheckmarkOutline,
+      eyeOutline,
+      eyeOffOutline
+    });
+  }
 
   ngOnInit() {
 
     const usuario = localStorage.getItem('usuario');
-
-    if (usuario && !this.authService.requiereCambioPassword()) {
+    if (
+      usuario &&
+      !this.authService.requiereCambioPassword()
+    ) {
       this.redirigirPorRol();
+      return;
     }
 
   }
@@ -71,19 +91,11 @@ export class LoginPage implements OnInit {
   validarEmail(correo: string): boolean {
     const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return regex.test(correo);
+
   }
 
   iniciarSesion() {
-
     this.error = '';
-
-    // Validar bloqueo temporal
-    if (!this.authService.validarBloqueo()) {
-      this.tiempoBloqueoMin = this.authService.obtenerTiempoBloqueo();
-      this.error = `Cuenta bloqueada. Inténtelo en ${this.tiempoBloqueoMin} minuto(s).`;
-      this.cargando = false;
-      return;
-    }
 
     if (!this.correo || !this.contrasena) {
       this.error = 'Ingrese correo y contraseña';
@@ -95,22 +107,25 @@ export class LoginPage implements OnInit {
       return;
     }
 
+    if (!this.recaptchaToken) {
+      this.error = 'Marque la casilla «No soy un robot»';
+      return;
+    }
+
     this.cargando = true;
 
     this.authService.login(
       this.correo,
-      this.contrasena
+      this.contrasena,
+      this.recaptchaToken
     )
     .subscribe({
 
       next: (resp) => {
 
-        console.log('Login correcto', resp);
-
-        // Limpiar intentos fallidos
-        this.authService.limpiarIntentos();
-
         this.authService.guardarSesion(resp);
+
+        this.wsService.conectar();
 
         this.cargando = false;
 
@@ -119,30 +134,24 @@ export class LoginPage implements OnInit {
         } else {
           this.redirigirPorRol();
         }
-
       },
 
       error: (err) => {
 
-        console.log('STATUS:', err.status);
-        console.log('BODY:', err.error);
-        console.log(err);
+        this.error =
+          err.error?.message ||
+          'Error al iniciar sesión';
 
-        // Registrar intento fallido
-        this.authService.registrarIntentoFallido();
-        this.intentosRestantes = this.authService.obtenerIntentosRestantes();
-
-        if (this.intentosRestantes > 0) {
-          this.error =
-            err.error?.message ||
-            'Error al iniciar sesión';
-          this.error += ` (Intentos restantes: ${this.intentosRestantes})`;
-        } else {
-          this.tiempoBloqueoMin = this.authService.obtenerTiempoBloqueo();
-          this.error = `Demasiados intentos fallidos. Cuenta bloqueada por ${this.tiempoBloqueoMin} minuto(s).`;
+        if (
+          err.status === 401 &&
+          err.error?.intentosRestantes !== undefined
+        ) {
+          this.error +=
+            ` (Intentos restantes: ${err.error.intentosRestantes})`;
         }
 
         this.cargando = false;
+        this.recaptcha?.reiniciar();
 
       }
 
@@ -152,13 +161,14 @@ export class LoginPage implements OnInit {
 
   redirigirPorRol() {
     const rol = this.authService.obtenerRol();
-
     if (rol === 'administrador') {
       this.router.navigate(['/dashboard-admin']);
     } else if (rol === 'docente') {
+
       this.router.navigate(['/dashboard-docente']);
     } else if (rol === 'director') {
       this.router.navigate(['/dashboard-director']);
+
     } else {
       this.router.navigate(['/login']);
     }
@@ -169,12 +179,10 @@ export class LoginPage implements OnInit {
       component: RecuperarContrasenaComponent,
       cssClass: 'modal-recuperar'
     });
-
     await modal.present();
   }
 
   async abrirCambioObligatorio() {
-
     const modal = await this.modalCtrl.create({
       component: CambiarPasswordComponent,
       backdropDismiss: false,
@@ -182,16 +190,12 @@ export class LoginPage implements OnInit {
     });
 
     await modal.present();
-
     const { data } = await modal.onWillDismiss();
 
     if (data?.cambiada) {
       this.redirigirPorRol();
     } else {
-      // Si se cerró sin completar el cambio, cerramos sesión por seguridad
       this.authService.cerrarSesion();
     }
-
   }
-
 }

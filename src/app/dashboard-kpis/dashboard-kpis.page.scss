@@ -1,0 +1,94 @@
+
+ion-content {
+  --background: var(--app-bg);
+}
+
+ion-card {
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-card-shadow);
+}
+
+.intro-ejecutivo {
+  margin: 0 0 4px;
+  font-size: 0.92em;
+  line-height: 1.5;
+  color: var(--app-text-secundario);
+}
+
+.resumen-dato__nota {
+  margin-top: 2px;
+  font-size: 0.76em;
+  line-height: 1.35;
+  color: var(--app-text-secundario);
+}
+
+.fila-ejecutiva {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+
+  ion-card { margin: 0; }
+
+  &--completa { grid-template-columns: minmax(0, 1fr); }
+}
+
+.sin-margen-superior { margin-top: 0; margin-bottom: 8px; }
+
+@media (max-width: 900px) {
+  .fila-ejecutiva { grid-template-columns: minmax(0, 1fr); }
+}
+/* Efectividad por tipo de intervención */
+.tabla-efectividad {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tabla-efectividad__fila {
+  display: grid;
+  grid-template-columns: minmax(150px, 2fr) repeat(4, minmax(56px, 0.7fr)) minmax(120px, 2fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--app-borde, #E2E8F0);
+  font-size: 0.9rem;
+
+  &--cabecera {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #64748B;
+  }
+}
+
+.tabla-efectividad__tipo { font-weight: 600; color: var(--app-text-principal); }
+.tabla-efectividad__num { text-align: center; font-variant-numeric: tabular-nums; }
+.tabla-efectividad__num--mejoro { color: #137333; font-weight: 700; }
+.tabla-efectividad__num--empeoro { color: #C5221F; font-weight: 700; }
+
+.barra-efectividad {
+  display: flex;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #F1F5F9;
+}
+
+.barra-efectividad__tramo {
+  display: block;
+  height: 100%;
+
+  &--mejoro { background: #1E8E3E; }
+  &--igual { background: #94A3B8; }
+  &--empeoro { background: #D93025; }
+}
+
+@media (max-width: 640px) {
+  .tabla-efectividad__fila {
+    grid-template-columns: 1fr repeat(4, 44px);
+
+    .barra-efectividad, > span:last-child:empty { display: none; }
+  }
+}
