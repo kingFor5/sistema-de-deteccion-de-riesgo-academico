@@ -19,257 +19,97 @@
 
 <ion-content class="ion-padding">
 
-  <div class="banner-bienvenida" *ngIf="usuario">
-    <div class="banner-bienvenida__avatar">
-      {{ usuario.nombre?.[0] }}{{ usuario.apellido?.[0] }}
+  <section class="bienvenida" *ngIf="usuario">
+    <div class="bienvenida__avatar">{{ iniciales }}</div>
+    <div class="bienvenida__texto">
+      <h2>{{ saludo }}, {{ primerNombre }}</h2>
+      <span class="bienvenida__rol">Administración</span>
+      <p>Configuración y mantenimiento del sistema</p>
     </div>
-    <div>
-      <h2 class="banner-bienvenida__titulo">Bienvenido, {{ usuario.nombre }} {{ usuario.apellido }}</h2>
-      <p class="banner-bienvenida__subtitulo">Sistema de Inteligencia Educativa · {{ usuario.correo }}</p>
+    <div class="bienvenida__fecha">
+      <ion-icon name="calendar-outline"></ion-icon>
+      <span>{{ fechaHoy }}</span>
     </div>
-  </div>
+  </section>
 
-  <ion-spinner *ngIf="cargando"></ion-spinner>
-
+  <ion-spinner *ngIf="cargando && !metricas"></ion-spinner>
   <ion-text color="danger" *ngIf="error"><p>{{ error }}</p></ion-text>
 
-  <ng-container *ngIf="!cargando && metricas">
+  <ng-container *ngIf="metricas">
 
-    <ion-grid class="ion-no-padding">
-      <ion-row>
-        <ion-col size="6" sizeMd="3">
-          <ion-card class="hero-kpi">
-            <ion-card-content>
-              <p class="hero-kpi__etiqueta">Estudiantes inscritos</p>
-              <h1 class="hero-kpi__valor">{{ metricas.estudiantes.total }}</h1>
-              <p class="hero-kpi__nota">{{ metricas.estudiantes.activos }} activos</p>
-            </ion-card-content>
-          </ion-card>
-        </ion-col>
+    <!-- Estado general en una frase -->
+    <div class="estado-general" [class.estado-general--ok]="pendientes === 0">
+      <ion-icon [name]="pendientes === 0 ? 'checkmark-done-outline' : 'warning-outline'"></ion-icon>
+      <span *ngIf="pendientes === 0"><strong>Todo listo.</strong> El sistema está configurado y funcionando.</span>
+      <span *ngIf="pendientes > 0"><strong>Hay {{ pendientes }} {{ pendientes === 1 ? 'tarea pendiente' : 'tareas pendientes' }}.</strong> Revísalas en la lista de abajo; el resto está al día.</span>
+    </div>
 
-        <ion-col size="6" sizeMd="3">
-          <ion-card class="hero-kpi">
-            <ion-card-content>
-              <p class="hero-kpi__etiqueta">Docentes</p>
-              <h1 class="hero-kpi__valor">{{ metricas.docentes.total }}</h1>
-              <p class="hero-kpi__nota">registrados en el sistema</p>
-            </ion-card-content>
-          </ion-card>
-        </ion-col>
+    <!-- Indicadores -->
+    <div class="indicadores">
+      <button type="button" class="indicador" (click)="irEstudiantes()">
+        <span class="indicador__icono"><ion-icon name="school-outline"></ion-icon></span>
+        <span class="indicador__etiqueta">Estudiantes</span>
+        <span class="indicador__valor">{{ metricas.estudiantes.total }}</span>
+        <span class="indicador__nota">{{ metricas.estudiantes.activos === metricas.estudiantes.total ? 'todos activos' : metricas.estudiantes.activos + ' activos' }}</span>
+      </button>
+      <button type="button" class="indicador" (click)="irDocentes()">
+        <span class="indicador__icono"><ion-icon name="people-outline"></ion-icon></span>
+        <span class="indicador__etiqueta">Docentes</span>
+        <span class="indicador__valor">{{ metricas.docentes.total }}</span>
+        <span class="indicador__nota">{{ metricas.docentes.sinMaterias === 0 ? 'todos con materias asignadas' : metricas.docentes.sinMaterias + ' sin materias' }}</span>
+      </button>
+      <button type="button" class="indicador" (click)="irCursos()">
+        <span class="indicador__icono"><ion-icon name="business-outline"></ion-icon></span>
+        <span class="indicador__etiqueta">Cursos</span>
+        <span class="indicador__valor">{{ metricas.cursos.total }}</span>
+        <span class="indicador__nota">{{ metricas.cursos.paralelos }} paralelos{{ metricas.cursos.paralelosSinTutor === 0 ? ', todos con tutor' : ', ' + metricas.cursos.paralelosSinTutor + ' sin tutor' }}</span>
+      </button>
+      <div class="indicador" [class.indicador--ok]="metricas.servicioPrediccion.activo" [class.indicador--mal]="!metricas.servicioPrediccion.activo">
+        <span class="indicador__icono"><ion-icon name="hardware-chip-outline"></ion-icon></span>
+        <span class="indicador__etiqueta">Servicio de predicción</span>
+        <span class="indicador__valor indicador__valor--estado"><i class="punto"></i>{{ metricas.servicioPrediccion.activo ? 'Activo' : 'Inactivo' }}</span>
+        <span class="indicador__nota">{{ metricas.servicioPrediccion.activo ? metricas.servicioPrediccion.modelos + ' modelos cargados' : 'no se generan predicciones' }}</span>
+      </div>
+    </div>
 
-        <ion-col size="6" sizeMd="3">
-          <ion-card class="hero-kpi">
-            <ion-card-content>
-              <p class="hero-kpi__etiqueta">Cursos y paralelos</p>
-              <h1 class="hero-kpi__valor">{{ metricas.cursos.total }}</h1>
-              <p class="hero-kpi__nota">{{ metricas.cursos.paralelos }} paralelos</p>
-            </ion-card-content>
-          </ion-card>
-        </ion-col>
+    <!-- Lista de revisión y cuentas -->
+    <div class="fila-dos">
+      <section class="tarjeta">
+        <h3>Lista de revisión</h3>
+        <p class="tarjeta__sub">Lo que el sistema necesita para que directores y docentes trabajen sin problemas.</p>
+        <ul class="tareas">
+          <li *ngFor="let t of tareas" class="tarea" [class.tarea--pendiente]="t.pendiente">
+            <ion-icon class="tarea__icono" [name]="t.pendiente ? 'alert-circle' : 'checkmark-circle'"></ion-icon>
+            <span class="tarea__texto">
+              <strong>{{ t.texto }}</strong>
+              <small>{{ t.ayuda }}</small>
+            </span>
+            <button type="button" class="tarea__boton" *ngIf="t.pendiente && t.boton" (click)="t.accion?.()">{{ t.boton }}</button>
+            <span class="tarea__ok" *ngIf="!t.pendiente">Al día</span>
+          </li>
+        </ul>
+      </section>
 
-        <ion-col size="6" sizeMd="3">
-          <ion-card class="hero-kpi" [class.hero-kpi--inactivo]="!metricas.servicioPrediccion.activo">
-            <ion-card-content>
-              <p class="hero-kpi__etiqueta">Servicio de predicción</p>
-              <h1 class="hero-kpi__valor hero-kpi__estado"
-                  [class.hero-kpi__estado--activo]="metricas.servicioPrediccion.activo"
-                  [class.hero-kpi__valor--alerta]="!metricas.servicioPrediccion.activo">
-                <span class="punto-estado"></span>
-                {{ metricas.servicioPrediccion.activo ? 'Activo' : 'Inactivo' }}
-              </h1>
-              <p class="hero-kpi__nota">
-                {{ metricas.servicioPrediccion.activo
-                    ? metricas.servicioPrediccion.modelos + ' modelos cargados'
-                    : 'Las predicciones no se generarán hasta que vuelva a funcionar' }}
-              </p>
-            </ion-card-content>
-          </ion-card>
-        </ion-col>
-      </ion-row>
-    </ion-grid>
+      <section class="tarjeta">
+        <h3>Cuentas del sistema</h3>
+        <p class="tarjeta__sub">Usuarios activos por rol.</p>
+        <div class="cuenta"><ion-icon name="key-outline"></ion-icon><span>Administradores</span><strong>{{ metricas.usuarios.administradores }}</strong></div>
+        <div class="cuenta"><ion-icon name="person-circle-outline"></ion-icon><span>Directores</span><strong>{{ metricas.usuarios.directores }}</strong></div>
+        <div class="cuenta"><ion-icon name="people-outline"></ion-icon><span>Docentes</span><strong>{{ metricas.usuarios.docentes }}</strong></div>
+      </section>
+    </div>
 
-    <ion-grid class="ion-no-padding">
-      <ion-row>
-
-        <ion-col size="12" sizeLg="8">
-          <ion-card class="tarjeta-contenedora">
-            <ion-card-header>
-              <ion-card-subtitle>Mantenimiento de datos</ion-card-subtitle>
-              <ion-card-title>Estado de la información</ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-
-              <div class="fila-estado">
-                <div>
-                  <strong>Docentes con la ficha por completar</strong>
-                  <p class="texto-suave">Les falta cédula y datos profesionales.</p>
-                </div>
-                <span class="chip-estado" [class.chip-estado--ok]="metricas.docentes.sinFichaCompleta === 0">
-                  {{ metricas.docentes.sinFichaCompleta === 0 ? 'Al día' : metricas.docentes.sinFichaCompleta }}
-                </span>
-                <ion-button size="small" fill="outline" *ngIf="metricas.docentes.sinFichaCompleta > 0" (click)="completarFichas()">Completar</ion-button>
-              </div>
-
-              <div class="fila-estado">
-                <div>
-                  <strong>Docentes sin materias asignadas</strong>
-                  <p class="texto-suave">No podrán registrar calificaciones ni asistencia.</p>
-                </div>
-                <span class="chip-estado" [class.chip-estado--ok]="metricas.docentes.sinMaterias === 0">
-                  {{ metricas.docentes.sinMaterias === 0 ? 'Al día' : metricas.docentes.sinMaterias }}
-                </span>
-                <ion-button size="small" fill="outline" *ngIf="metricas.docentes.sinMaterias > 0" (click)="asignarMaterias()">Asignar</ion-button>
-              </div>
-
-              <div class="fila-estado">
-                <div>
-                  <strong>Paralelos sin tutor</strong>
-                  <p class="texto-suave">El tutor recibe los avisos de riesgo de su paralelo.</p>
-                </div>
-                <span class="chip-estado" [class.chip-estado--ok]="metricas.cursos.paralelosSinTutor === 0">
-                  {{ metricas.cursos.paralelosSinTutor === 0 ? 'Al día' : metricas.cursos.paralelosSinTutor }}
-                </span>
-                <ion-button size="small" fill="outline" *ngIf="metricas.cursos.paralelosSinTutor > 0" (click)="asignarTutores()">Asignar</ion-button>
-              </div>
-
-            </ion-card-content>
-          </ion-card>
-        </ion-col>
-
-        <ion-col size="12" sizeLg="4">
-
-          <ion-card class="tarjeta-lateral">
-            <ion-card-header>
-              <ion-card-title class="tarjeta-lateral__titulo">Usuarios activos</ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              <div class="fila-usuarios"><span>Administradores</span><strong>{{ metricas.usuarios.administradores }}</strong></div>
-              <div class="fila-usuarios"><span>Directores</span><strong>{{ metricas.usuarios.directores }}</strong></div>
-              <div class="fila-usuarios"><span>Docentes</span><strong>{{ metricas.usuarios.docentes }}</strong></div>
-            </ion-card-content>
-          </ion-card>
-
-          <ion-card class="tarjeta-lateral">
-            <ion-card-header>
-              <ion-card-title class="tarjeta-lateral__titulo">Depuración de casos</ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              <p class="tarjeta-lateral__numero">{{ metricas.depuraciones.pendientes }}</p>
-              <p class="texto-suave">
-                {{ metricas.depuraciones.pendientes === 0 ? 'No hay solicitudes pendientes de respuesta del director.' : 'solicitud pendiente de respuesta del director.' }}
-              </p>
-              <ion-button expand="block" fill="outline" (click)="irDepuracion()">Ver depuraciones</ion-button>
-            </ion-card-content>
-          </ion-card>
-
-        </ion-col>
-
-      </ion-row>
-    </ion-grid>
-
-    <h3 class="ion-padding-top">Módulos del sistema</h3>
-
-    <ion-grid class="ion-no-padding">
-      <ion-row>
-
-        <ion-col size="6" sizeMd="3">
-          <ion-card button (click)="irEstudiantes()">
-            <ion-card-header>
-              <ion-icon name="school-outline" class="card-icon"></ion-icon>
-              <ion-card-title>Estudiantes</ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              Matrícula y fichas de los estudiantes
-            </ion-card-content>
-          </ion-card>
-        </ion-col>
-
-        <ion-col size="6" sizeMd="3">
-          <ion-card button (click)="irDocentes()">
-            <ion-card-header>
-              <ion-icon name="people-outline" class="card-icon"></ion-icon>
-              <ion-card-title>Docentes</ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              Registro, materias y asignaciones
-            </ion-card-content>
-          </ion-card>
-        </ion-col>
-
-        <ion-col size="6" sizeMd="3">
-          <ion-card button (click)="irCursos()">
-            <ion-card-header>
-              <ion-icon name="book-outline" class="card-icon"></ion-icon>
-              <ion-card-title>Cursos</ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              Cursos, paralelos, tutores y trimestres cerrados
-            </ion-card-content>
-          </ion-card>
-        </ion-col>
-
-        <ion-col size="6" sizeMd="3">
-          <ion-card button (click)="irSupervisionNotas()">
-            <ion-card-header>
-              <ion-icon name="document-text-outline" class="card-icon"></ion-icon>
-              <ion-card-title>Supervisión de notas</ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              Consultar hojas de notas y reabrir trimestres
-            </ion-card-content>
-          </ion-card>
-        </ion-col>
-
-        <ion-col size="6" sizeMd="3">
-          <ion-card button (click)="irAnioLectivo()">
-            <ion-card-header>
-              <ion-icon name="calendar-outline" class="card-icon"></ion-icon>
-              <ion-card-title>Año lectivo</ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              Cierre del año y apertura del siguiente
-            </ion-card-content>
-          </ion-card>
-        </ion-col>
-
-        <ion-col size="6" sizeMd="3">
-          <ion-card button (click)="irDirectores()">
-            <ion-card-header>
-              <ion-icon name="settings-outline" class="card-icon"></ion-icon>
-              <ion-card-title>Directores</ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              Cuentas de dirección
-            </ion-card-content>
-          </ion-card>
-        </ion-col>
-
-        <ion-col size="6" sizeMd="3">
-          <ion-card button (click)="irCatalogos()">
-            <ion-card-header>
-              <ion-icon name="list-outline" class="card-icon"></ion-icon>
-              <ion-card-title>Catálogos</ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              Títulos, especialidades y tipos de contratación
-            </ion-card-content>
-          </ion-card>
-        </ion-col>
-
-        <ion-col size="6" sizeMd="3">
-          <ion-card button (click)="irAuditoria()">
-            <ion-card-header>
-              <ion-icon name="shield-checkmark-outline" class="card-icon"></ion-icon>
-              <ion-card-title>Auditoría de sesiones</ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              Quién ingresó al sistema y cuándo
-            </ion-card-content>
-          </ion-card>
-        </ion-col>
-
-      </ion-row>
-    </ion-grid>
+    <!-- Módulos agrupados -->
+    <section class="grupo" *ngFor="let g of grupos">
+      <h3 class="grupo__titulo">{{ g.titulo }}</h3>
+      <div class="modulos">
+        <button type="button" class="modulo" *ngFor="let mo of g.modulos" (click)="mo.ir()">
+          <span class="modulo__icono"><ion-icon [name]="mo.icono"></ion-icon></span>
+          <span class="modulo__texto"><strong>{{ mo.titulo }}</strong><small>{{ mo.detalle }}</small></span>
+          <ion-icon class="modulo__flecha" name="chevron-forward-outline"></ion-icon>
+        </button>
+      </div>
+    </section>
 
   </ng-container>
 

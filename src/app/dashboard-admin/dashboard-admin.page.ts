@@ -2,23 +2,8 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ToastController } from '@ionic/angular';
 import {
-  IonContent,
-  IonHeader,
-  IonTitle,
-  IonToolbar,
-  IonButton,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonButtons,
-  IonIcon,
-  IonGrid,
-  IonRow,
-  IonCol,
-  IonSpinner,
-  IonMenuButton, IonText } from '@ionic/angular/standalone';
+  IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons, IonIcon, IonSpinner, IonMenuButton, IonText,
+} from '@ionic/angular/standalone';
 import { Router, RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../servicios/auth';
@@ -40,8 +25,22 @@ import {
   listOutline,
   calendarOutline,
   shieldCheckmarkOutline,
-  pulseOutline
+  pulseOutline,
+  businessOutline,
+  hardwareChipOutline,
+  checkmarkCircle,
+  alertCircle,
+  checkmarkDoneOutline,
+  warningOutline,
+  chevronForwardOutline,
+  personCircleOutline,
+  trashOutline,
+  idCardOutline,
+  keyOutline,
 } from 'ionicons/icons';
+
+interface Tarea { texto: string; ayuda: string; pendiente: boolean; boton?: string; accion?: () => void; }
+interface Modulo { titulo: string; detalle: string; icono: string; ir: () => void; }
 
 
 import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
@@ -51,26 +50,9 @@ import { CampanaNotificacionesComponent } from '../componentes/campana-notificac
   templateUrl: './dashboard-admin.page.html',
   styleUrls: ['./dashboard-admin.page.scss'],
   standalone: true,
-  imports: [CampanaNotificacionesComponent, IonText, 
-    
-    IonMenuButton,CommonModule,
-    RouterModule,
-    IonContent,
-    IonHeader,
-    IonTitle,
-    IonToolbar,
-    IonButton,
-    IonCard,
-    IonCardHeader,
-    IonCardTitle,
-    IonCardSubtitle,
-    IonCardContent,
-    IonButtons,
-    IonIcon,
-    IonGrid,
-    IonRow,
-    IonCol,
-    IonSpinner,
+  imports: [
+    CampanaNotificacionesComponent, CommonModule, RouterModule,
+    IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons, IonIcon, IonSpinner, IonMenuButton, IonText,
   ]
 })
 export class DashboardAdminPage implements OnInit, OnDestroy {
@@ -83,6 +65,76 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
   idUsuarioLogueado = 0;
 
   private suscripcionWs?: Subscription;
+
+  /** Módulos agrupados por tema, para encontrarlos más rápido. */
+  readonly grupos: { titulo: string; modulos: Modulo[] }[] = [
+    { titulo: 'Personas', modulos: [
+      { titulo: 'Estudiantes', detalle: 'Matrícula y fichas', icono: 'school-outline', ir: () => this.irEstudiantes() },
+      { titulo: 'Docentes', detalle: 'Registro, materias y asignaciones', icono: 'people-outline', ir: () => this.irDocentes() },
+      { titulo: 'Directores', detalle: 'Cuentas de dirección', icono: 'person-circle-outline', ir: () => this.irDirectores() },
+    ] },
+    { titulo: 'Organización del año', modulos: [
+      { titulo: 'Cursos y tutores', detalle: 'Paralelos, tutores y trimestres cerrados', icono: 'business-outline', ir: () => this.irCursos() },
+      { titulo: 'Año lectivo', detalle: 'Cierre del año y apertura del siguiente', icono: 'calendar-outline', ir: () => this.irAnioLectivo() },
+      { titulo: 'Catálogos', detalle: 'Títulos, especialidades y contratos', icono: 'list-outline', ir: () => this.irCatalogos() },
+    ] },
+    { titulo: 'Control y seguridad', modulos: [
+      { titulo: 'Supervisión de notas', detalle: 'Consultar hojas y reabrir trimestres', icono: 'document-text-outline', ir: () => this.irSupervisionNotas() },
+      { titulo: 'Auditoría de sesiones', detalle: 'Quién ingresó al sistema y cuándo', icono: 'shield-checkmark-outline', ir: () => this.irAuditoria() },
+      { titulo: 'Depuración de casos', detalle: 'Solicitudes enviadas al director', icono: 'trash-outline', ir: () => this.irDepuracion() },
+    ] },
+  ];
+
+  get saludo(): string {
+    const hora = new Date().getHours();
+    return hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
+  }
+
+  get primerNombre(): string {
+    return String(this.usuario?.nombre ?? '').trim().split(/\s+/)[0] || '';
+  }
+
+  get iniciales(): string {
+    const inicial = (t: unknown) => String(t ?? '').trim().charAt(0).toUpperCase();
+    return `${inicial(this.usuario?.nombre)}${inicial(this.usuario?.apellido)}` || '?';
+  }
+
+  get fechaHoy(): string {
+    const t = new Date().toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+
+  /** Lista de revisión: lo que está al día y lo que falta, con su botón para arreglarlo. */
+  get tareas(): Tarea[] {
+    const m = this.metricas;
+    if (!m) return [];
+    const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios);
+    const ficha = m.docentes.sinFichaCompleta;
+    const materias = m.docentes.sinMaterias;
+    const tutores = m.cursos.paralelosSinTutor;
+    const depur = m.depuraciones.pendientes;
+    return [
+      ficha > 0
+        ? { texto: `${ficha} ${plural(ficha, 'docente con la ficha', 'docentes con la ficha')} por completar`, ayuda: 'Falta cédula y datos profesionales.', pendiente: true, boton: 'Completar', accion: () => this.completarFichas() }
+        : { texto: 'Las fichas de los docentes están completas', ayuda: 'Cédula y datos profesionales registrados.', pendiente: false },
+      materias > 0
+        ? { texto: `${materias} ${plural(materias, 'docente', 'docentes')} sin materias asignadas`, ayuda: 'No podrán registrar calificaciones ni asistencia.', pendiente: true, boton: 'Asignar', accion: () => this.asignarMaterias() }
+        : { texto: 'Todos los docentes tienen materias', ayuda: 'Pueden registrar calificaciones y asistencia.', pendiente: false },
+      tutores > 0
+        ? { texto: `${tutores} ${plural(tutores, 'paralelo', 'paralelos')} sin tutor`, ayuda: 'El tutor recibe los avisos de riesgo de su paralelo.', pendiente: true, boton: 'Asignar', accion: () => this.asignarTutores() }
+        : { texto: 'Todos los paralelos tienen tutor', ayuda: 'Los avisos de riesgo llegan a alguien.', pendiente: false },
+      depur > 0
+        ? { texto: `${depur} ${plural(depur, 'depuración espera', 'depuraciones esperan')} respuesta del director`, ayuda: 'Solicitudes para retirar casos que no corresponden.', pendiente: true, boton: 'Ver', accion: () => this.irDepuracion() }
+        : { texto: 'Sin depuraciones esperando al director', ayuda: 'No hay solicitudes pendientes.', pendiente: false },
+      m.servicioPrediccion.activo
+        ? { texto: 'El servicio de predicción funciona', ayuda: `${m.servicioPrediccion.modelos} modelos cargados.`, pendiente: false }
+        : { texto: 'El servicio de predicción no responde', ayuda: 'No se generarán predicciones hasta que vuelva a funcionar.', pendiente: true },
+    ];
+  }
+
+  get pendientes(): number {
+    return this.tareas.filter((t) => t.pendiente).length;
+  }
 
   constructor(
     private authService: AuthService,
@@ -106,7 +158,9 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
       listOutline,
       calendarOutline,
       shieldCheckmarkOutline,
-      pulseOutline
+      pulseOutline,
+      businessOutline, hardwareChipOutline, checkmarkCircle, alertCircle, checkmarkDoneOutline, warningOutline,
+      chevronForwardOutline, personCircleOutline, trashOutline, idCardOutline, keyOutline,
     });
   }
 
