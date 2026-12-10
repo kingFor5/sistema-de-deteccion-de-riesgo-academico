@@ -104,8 +104,8 @@
 }
 
 .branding__punto--2 {
-  bottom: 30%;
-  left: 15%;
+  bottom: 12%;
+  left: 30%;
 }
 
 .branding__punto--3 {
@@ -129,46 +129,7 @@
   overflow: visible;
 }
 
-.split-screen__formulario::before {
-  content: '';
 
-  position: absolute;
-
-  top: calc(50% - 210px);
-  left: calc(50% - 230px);
-
-  width: 70px;
-  height: 70px;
-
-  border-radius: 50%;
-
-  background: linear-gradient(
-    135deg,
-    #C7D2FE 0%,
-    #A5B4FC 100%
-  );
-
-  opacity: 0.55;
-  z-index: 1;
-}
-
-.split-screen__formulario::after {
-  content: '';
-
-  position: absolute;
-
-  top: calc(50% - 165px);
-  left: calc(50% - 178px);
-
-  width: 10px;
-  height: 10px;
-
-  border-radius: 50%;
-  background: #A5B4FC;
-
-  opacity: 0.7;
-  z-index: 1;
-}
 
 .tarjeta-login {
   position: relative;
@@ -188,24 +149,6 @@
   overflow: hidden;
 }
 
-.tarjeta-login::after {
-  content: '';
-
-  position: absolute;
-
-  top: -46px;
-  right: -46px;
-
-  width: 110px;
-  height: 110px;
-
-  border-radius: 50%;
-
-  background: #0B132B;
-  opacity: 0.9;
-
-  z-index: 0;
-}
 
 .tarjeta-login__encabezado {
   position: relative;
@@ -365,6 +308,82 @@
   text-align: center;
 }
 
+.logo {
+  display: block;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.logo--grande {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 24px;
+}
+
+.branding__funciones {
+  list-style: none;
+  margin: 32px 0 0;
+  padding: 24px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+
+  display: grid;
+  gap: 14px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 0.95em;
+  }
+
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 1.15em;
+    color: #F5A623;
+  }
+}
+
+.split-screen__formulario {
+  flex-direction: column;
+}
+
+.marca-movil {
+  display: none;
+  align-items: center;
+  gap: 10px;
+
+  margin-bottom: 20px;
+
+  color: #0B132B;
+  font-size: 1.15em;
+  font-weight: 800;
+}
+
+.tarjeta-login__ayuda {
+  margin: 10px 0 0;
+  text-align: center;
+
+  color: #64748B;
+  font-size: 0.82em;
+}
+
+.pie {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+
+  margin: 0;
+  padding: 0 16px;
+  text-align: center;
+
+  color: #94A3B8;
+  font-size: 0.78em;
+}
+
 @media (max-width: 767px) {
 
   .split-screen__branding {
@@ -375,13 +394,13 @@
     flex: 1;
     max-width: 100%;
 
-    padding: 24px;
+    padding: 24px 24px 56px;
   }
 
-  .split-screen__formulario::before,
-  .split-screen__formulario::after {
-    display: none;
+  .marca-movil {
+    display: flex;
   }
+
 
 }
 

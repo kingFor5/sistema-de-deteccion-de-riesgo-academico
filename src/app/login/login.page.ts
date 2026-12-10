@@ -18,7 +18,10 @@ import { addIcons } from 'ionicons';
 import {
   shieldCheckmarkOutline,
   eyeOutline,
-  eyeOffOutline
+  eyeOffOutline,
+  createOutline,
+  notificationsOutline,
+  peopleOutline
 } from 'ionicons/icons';
 
 import { Router } from '@angular/router';
@@ -59,6 +62,12 @@ export class LoginPage implements OnInit {
 
   recaptchaToken: string | null = null;
 
+  get pendienteParaIngresar(): string {
+    if (!this.correo || !this.contrasena) return 'Escribe tu correo y tu contraseña para continuar.';
+    if (!this.recaptchaToken) return 'Marca la verificación de seguridad para continuar.';
+    return '';
+  }
+
   @ViewChild(RecaptchaComponent)
   recaptcha?: RecaptchaComponent;
 
@@ -71,7 +80,10 @@ export class LoginPage implements OnInit {
     addIcons({
       shieldCheckmarkOutline,
       eyeOutline,
-      eyeOffOutline
+      eyeOffOutline,
+      createOutline,
+      notificationsOutline,
+      peopleOutline
     });
   }
 
