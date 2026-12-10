@@ -3,10 +3,7 @@
     <ion-buttons slot="start"><ion-menu-button></ion-menu-button></ion-buttons>
     <ion-title>Hola, {{ nombreDocente }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="irNotificaciones()" class="notif-button" aria-label="Notificaciones">
-        <ion-icon name="notifications-outline"></ion-icon>
-        <ion-badge color="danger" class="badge-notif" *ngIf="totalNotificacionesNoLeidas > 0">{{ totalNotificacionesNoLeidas > 99 ? '99+' : totalNotificacionesNoLeidas }}</ion-badge>
-      </ion-button>
+      <app-campana-notificaciones></app-campana-notificaciones>
       <ion-button (click)="cerrarSesion()" aria-label="Cerrar sesión"><ion-icon name="log-out-outline"></ion-icon></ion-button>
     </ion-buttons>
   </ion-toolbar>

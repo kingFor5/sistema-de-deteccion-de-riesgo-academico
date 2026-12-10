@@ -42,12 +42,15 @@ import {
   warningOutline
 } from 'ionicons/icons';
 
+
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
+
 @Component({
   selector: 'app-reportes',
   templateUrl: './reportes.page.html',
   styleUrls: ['./reportes.page.scss'],
   standalone: true,
-  imports: [IonCardContent, IonCard,  IonMenuButton,CommonModule,
+  imports: [CampanaNotificacionesComponent, IonCardContent, IonCard,  IonMenuButton,CommonModule,
     FormsModule,
     IonContent,
     IonHeader,

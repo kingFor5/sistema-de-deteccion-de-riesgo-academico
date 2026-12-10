@@ -20,12 +20,15 @@ import {
   peopleOutline, shieldCheckmarkOutline
 } from 'ionicons/icons';
 
+
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
+
 @Component({
   selector: 'app-directores',
   templateUrl: './directores.page.html',
   styleUrls: ['./directores.page.scss'],
   standalone: true,
-  imports: [ IonMenuButton, CommonModule,
+  imports: [CampanaNotificacionesComponent,  IonMenuButton, CommonModule,
     FormsModule,
     IonContent,
     IonHeader,

@@ -1,7 +1,8 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { GeneralService } from './general';
+import { AuthService } from './auth';
 
 export type PrioridadNotificacion = 'critica' | 'alta' | 'media';
 
@@ -21,12 +22,29 @@ export interface Notificacion {
 })
 export class NotificacionesService {
   private apiUrl: string;
+  private authService = inject(AuthService);
+
+  /** Cantidad de notificaciones sin leer del usuario, compartida por la campana de todas las pantallas. */
+  readonly noLeidas$ = new BehaviorSubject<number>(0);
 
   constructor(
     private http: HttpClient,
     private general: GeneralService,
   ) {
     this.apiUrl = this.general.URLSERV + 'notificaciones';
+  }
+
+  /** Vuelve a contar las notificaciones sin leer y avisa a todas las campanas. */
+  refrescarNoLeidas(): void {
+    const idUsuario = this.authService.obtenerIdUsuario();
+    if (!idUsuario) {
+      this.noLeidas$.next(0);
+      return;
+    }
+    this.obtenerNotificaciones(idUsuario, true).subscribe({
+      next: (resp) => this.noLeidas$.next((resp.notificaciones || []).length),
+      error: () => { /* si falla, la campana conserva el último número */ },
+    });
   }
 
   obtenerNotificaciones(
@@ -43,13 +61,14 @@ export class NotificacionesService {
   }
 
   marcarTodasComoLeidas() {
-    return this.http.put<{ message: string; actualizadas: number }>(`${this.apiUrl}/marcar-todas`, {});
+    return this.http.put<{ message: string; actualizadas: number }>(`${this.apiUrl}/marcar-todas`, {})
+      .pipe(tap(() => this.refrescarNoLeidas()));
   }
 
   marcarComoLeida(idNotificacion: number, idUsuario: number) {
     return this.http.put<{ message: string }>(
       `${this.apiUrl}/${idNotificacion}/leida`,
       { id_usuario: idUsuario }
-    );
+    ).pipe(tap(() => this.refrescarNoLeidas()));
   }
 }

@@ -16,6 +16,7 @@ import {
 } from 'ionicons/icons';
 import { AuthService, RegistroAcceso } from '../servicios/auth';
 
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
 type FiltroResultado = '' | '0' | '1';
 
 interface GrupoDia {
@@ -28,7 +29,7 @@ interface GrupoDia {
   templateUrl: './auditoria-accesos.page.html',
   styleUrls: ['./auditoria-accesos.page.scss'],
   standalone: true,
-  imports: [ 
+  imports: [CampanaNotificacionesComponent,  
     CommonModule,
     FormsModule,
     IonHeader,

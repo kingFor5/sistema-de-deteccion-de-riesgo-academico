@@ -30,12 +30,15 @@ import {
   Depuracion
 } from '../servicios/depuraciones';
 
+
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
+
 @Component({
   selector: 'app-depuracion-casos',
   templateUrl: './depuracion-casos.page.html',
   styleUrls: ['./depuracion-casos.page.scss'],
   standalone: true,
-  imports: [
+  imports: [CampanaNotificacionesComponent, 
     CommonModule,
     FormsModule,
     IonContent,

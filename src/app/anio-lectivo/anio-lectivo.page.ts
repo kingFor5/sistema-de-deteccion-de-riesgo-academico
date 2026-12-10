@@ -23,6 +23,7 @@ import {
   AnioLectivoService, AnioLectivo, VistaPreviaCierre, RespuestaCierre
 } from '../servicios/anio-lectivo';
 
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
 const ETIQUETA_RESULTADO: Record<string, string> = {
   promovido: 'Promovidos',
   no_promovido: 'Repiten el curso',
@@ -35,7 +36,7 @@ const ETIQUETA_RESULTADO: Record<string, string> = {
   templateUrl: './anio-lectivo.page.html',
   styleUrls: ['./anio-lectivo.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonMenuButton, IonIcon, IonSpinner]
+  imports: [CampanaNotificacionesComponent, CommonModule, FormsModule, IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonMenuButton, IonIcon, IonSpinner]
 })
 export class AnioLectivoPage {
   cargando = false;

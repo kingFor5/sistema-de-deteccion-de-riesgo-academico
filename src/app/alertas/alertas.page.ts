@@ -25,10 +25,13 @@ import { TendenciaRiesgoComponent } from './tendencia-riesgo/tendencia-riesgo.co
 import { SimuladorRiesgoComponent } from './simulador-riesgo/simulador-riesgo.component';
 import { FichaRiesgoComponent } from '../componentes/ficha-riesgo/ficha-riesgo.component';
 
+
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
+
 @Component({
   selector: 'app-alertas',
   standalone: true,
-  imports: [ IonicModule, CommonModule, FormsModule, RouterLink],
+  imports: [CampanaNotificacionesComponent,  IonicModule, CommonModule, FormsModule, RouterLink],
   templateUrl: './alertas.page.html',
   styleUrls: ['./alertas.page.scss'],
 })

@@ -48,12 +48,15 @@ import {
 import { CursosAdminService, CursoResumen, ParaleloDetalle } from '../servicios/cursos-admin';
 import { DocentesService, Docente } from '../servicios/docentes';
 
+
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
+
 @Component({
   selector: 'app-cursos',
   templateUrl: './cursos.page.html',
   styleUrls: ['./cursos.page.scss'],
   standalone: true,
-  imports: [
+  imports: [CampanaNotificacionesComponent, 
     CommonModule,
     FormsModule,
     IonHeader,

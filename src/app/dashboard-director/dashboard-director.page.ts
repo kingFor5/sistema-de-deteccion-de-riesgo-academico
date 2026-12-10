@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons, IonIcon,
   IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonSpinner, IonText, 
-  IonMenuButton, IonBadge, ToastController
+  IonMenuButton, ToastController
 } from '@ionic/angular/standalone';
 import { Router, RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -22,16 +22,18 @@ import {
   configRendimiento, configBarrasHorizontales, configAlertasEstado, configIntervenciones,
 } from '../graficos/configuraciones';
 
+
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
+
 @Component({
   selector: 'app-dashboard-director',
   templateUrl: './dashboard-director.page.html',
   styleUrls: ['./dashboard-director.page.scss', '../graficos/tarjetas-graficos.scss'],
   standalone: true,
-  imports: [
+  imports: [CampanaNotificacionesComponent, 
     IonMenuButton,IonText, IonSpinner, IonCardContent, IonCardTitle, IonCardHeader, IonCard,
     CommonModule, RouterModule,
     IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons, IonIcon,
-    IonBadge,
     GraficoComponent,
   ]
 })

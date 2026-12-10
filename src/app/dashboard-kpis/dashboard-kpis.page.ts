@@ -18,10 +18,13 @@ import {
   personAddOutline, ribbonOutline, timeOutline, trendingUpOutline,
 } from 'ionicons/icons';
 
+
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
+
 @Component({
   selector: 'app-dashboard-kpis',
   standalone: true,
-  imports: [IonicModule, CommonModule, GraficoComponent],
+  imports: [CampanaNotificacionesComponent, IonicModule, CommonModule, GraficoComponent],
   templateUrl: './dashboard-kpis.page.html',
   styleUrls: ['./dashboard-kpis.page.scss', '../graficos/tarjetas-graficos.scss'],
 })

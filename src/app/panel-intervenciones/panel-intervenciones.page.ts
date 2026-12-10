@@ -18,12 +18,13 @@ import {
   esResultadoEstudiante,
 } from '../servicios/seguimiento';
 
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
 type FiltroEstado = 'todas' | 'sugerida' | 'pendiente' | 'vencida' | 'completada';
 
 @Component({
   selector: 'app-panel-intervenciones',
   standalone: true,
-  imports: [ IonicModule, CommonModule, FormsModule],
+  imports: [CampanaNotificacionesComponent,  IonicModule, CommonModule, FormsModule],
   templateUrl: './panel-intervenciones.page.html',
   styleUrls: ['./panel-intervenciones.page.scss'],
 })

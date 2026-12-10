@@ -33,6 +33,7 @@ import {
   peopleOutline, statsChartOutline, alertCircleOutline, documentTextOutline, informationCircleOutline
 } from 'ionicons/icons';
 
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
 const ETIQUETAS_TIPO: Record<TipoActividad, { nombre: string; corta: string }> = {
   tarea: { nombre: 'Tarea', corta: 'T' },
   taller: { nombre: 'Taller', corta: 'Tll' },
@@ -49,7 +50,7 @@ const ORDEN_TIPOS: TipoActividad[] = ['tarea', 'taller', 'leccion', 'refuerzo', 
   templateUrl: './hoja-calificaciones.page.html',
   styleUrls: ['./hoja-calificaciones.page.scss'],
   standalone: true,
-  imports: [
+  imports: [CampanaNotificacionesComponent, 
     CommonModule,
     FormsModule,
     IonContent,

@@ -23,6 +23,7 @@ import {
   informationCircleOutline, arrowBackOutline, shieldCheckmarkOutline, shieldOutline
 } from 'ionicons/icons';
 
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
 type FiltroPendiente = '' | 'ficha' | 'materias' | 'verificar';
 
 @Component({
@@ -30,7 +31,7 @@ type FiltroPendiente = '' | 'ficha' | 'materias' | 'verificar';
   templateUrl: './docentes.page.html',
   styleUrls: ['./docentes.page.scss'],
   standalone: true,
-  imports: [ IonMenuButton, CommonModule,
+  imports: [CampanaNotificacionesComponent,  IonMenuButton, CommonModule,
     FormsModule,
     IonContent,
     IonHeader,

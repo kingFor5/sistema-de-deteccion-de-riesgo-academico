@@ -20,6 +20,7 @@ import {
   documentTextOutline, timeOutline, peopleOutline, alertCircleOutline
 } from 'ionicons/icons';
 
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
 type EstadoAsistencia = 'asistio' | 'falto' | 'justificado' | 'atraso';
 
 const normalizarEstado = (valor: string | null | undefined): EstadoAsistencia | null => {
@@ -33,7 +34,7 @@ const normalizarEstado = (valor: string | null | undefined): EstadoAsistencia | 
   templateUrl: './asistencia.page.html',
   styleUrls: ['./asistencia.page.scss'],
   standalone: true,
-  imports: [ IonMenuButton, CommonModule,
+  imports: [CampanaNotificacionesComponent,  IonMenuButton, CommonModule,
     FormsModule,
     IonContent,
     IonHeader,

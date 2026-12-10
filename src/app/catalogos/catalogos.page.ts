@@ -25,6 +25,7 @@ import { addOutline } from 'ionicons/icons';
 import { CatalogosService, CatalogoGestion, TipoCatalogo } from '../servicios/catalogos';
 import { FormularioCatalogoComponent } from './formulario-catalogo/formulario-catalogo.component';
 
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
 interface PestanaCatalogo {
   clave: TipoCatalogo;
   etiqueta: string;
@@ -39,7 +40,7 @@ interface PestanaCatalogo {
   templateUrl: './catalogos.page.html',
   styleUrls: ['./catalogos.page.scss'],
   standalone: true,
-  imports: [
+  imports: [CampanaNotificacionesComponent, 
     CommonModule,
     FormsModule,
     IonContent,

@@ -9,6 +9,7 @@ import {
   archiveOutline, checkmarkDoneOutline, ellipseOutline, alertCircleOutline, mailUnreadOutline
 } from 'ionicons/icons';
 
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
 interface GrupoNotificaciones {
   titulo: string;
   items: Notificacion[];
@@ -17,7 +18,7 @@ interface GrupoNotificaciones {
 @Component({
   selector: 'app-notificaciones',
   standalone: true,
-  imports: [ IonicModule, CommonModule],
+  imports: [CampanaNotificacionesComponent,  IonicModule, CommonModule],
   templateUrl: './notificaciones.page.html',
   styleUrls: ['./notificaciones.page.scss'],
 })

@@ -18,7 +18,6 @@ import {
   IonRow,
   IonCol,
   IonSpinner,
-  IonBadge,
   IonMenuButton, IonText } from '@ionic/angular/standalone';
 import { Router, RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -44,12 +43,15 @@ import {
   pulseOutline
 } from 'ionicons/icons';
 
+
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
+
 @Component({
   selector: 'app-dashboard-admin',
   templateUrl: './dashboard-admin.page.html',
   styleUrls: ['./dashboard-admin.page.scss'],
   standalone: true,
-  imports: [IonText, 
+  imports: [CampanaNotificacionesComponent, IonText, 
     
     IonMenuButton,CommonModule,
     RouterModule,
@@ -69,7 +71,6 @@ import {
     IonRow,
     IonCol,
     IonSpinner,
-    IonBadge
   ]
 })
 export class DashboardAdminPage implements OnInit, OnDestroy {

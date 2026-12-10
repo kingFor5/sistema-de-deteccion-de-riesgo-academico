@@ -14,6 +14,7 @@ import {
   informationCircleOutline
 } from 'ionicons/icons';
 
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
 type FiltroNivel = 'todos' | 'alto' | 'medio' | 'bajo';
 
 interface TarjetaRiesgo extends ResultadoRiesgo {
@@ -28,7 +29,7 @@ interface TarjetaRiesgo extends ResultadoRiesgo {
 @Component({
   selector: 'app-riesgo',
   standalone: true,
-  imports: [IonicModule, CommonModule],
+  imports: [CampanaNotificacionesComponent, IonicModule, CommonModule],
   templateUrl: './riesgo.page.html',
   styleUrls: ['./riesgo.page.scss'],
 })

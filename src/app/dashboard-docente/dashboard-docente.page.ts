@@ -12,6 +12,7 @@ import { AlertasService } from '../servicios/alertas';
 import { SeguimientoCasoComponent } from '../alertas/seguimiento-caso/seguimiento-caso.component';
 import { DashboardService, PanelDocente, EstudiantePanel, GrupoDocente } from '../servicios/dashboard';
 
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
 type Nivel = 'alto' | 'medio' | 'bajo' | 'academico' | 'sin';
 type Foco = 'alto' | 'cerca' | 'bajaron' | 'faltas' | `bin${number}`;
 
@@ -37,7 +38,7 @@ const ETIQUETA_NIVEL: Record<Nivel, string> = { alto: 'Alto', medio: 'Medio', ba
 @Component({
   selector: 'app-dashboard-docente',
   standalone: true,
-  imports: [IonicModule, CommonModule, RouterModule],
+  imports: [CampanaNotificacionesComponent, IonicModule, CommonModule, RouterModule],
   templateUrl: './dashboard-docente.page.html',
   styleUrls: ['./dashboard-docente.page.scss'],
 })

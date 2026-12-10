@@ -22,6 +22,7 @@ import {
   mailOutline, callOutline, powerOutline, alertCircleOutline, peopleOutline
 } from 'ionicons/icons';
 
+import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
 type EstudianteLista = Estudiante & { nombre_curso?: string; nombre_paralelo?: string };
 
 @Component({
@@ -29,7 +30,7 @@ type EstudianteLista = Estudiante & { nombre_curso?: string; nombre_paralelo?: s
   templateUrl: './estudiantes.page.html',
   styleUrls: ['./estudiantes.page.scss'],
   standalone: true,
-  imports: [IonMenuButton,
+  imports: [CampanaNotificacionesComponent, IonMenuButton,
     CommonModule,
     FormsModule,
     IonContent,
