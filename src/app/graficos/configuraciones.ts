@@ -90,18 +90,6 @@ export const configAsistencia = (a: { asistio: number; falto: number; justificad
   options: { ...BASE, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
 });
 
-export interface ConteoAsistencia { asistio: number; falto: number; justificado: number; atraso: number; }
-export type FilaAsistencia = ConteoAsistencia & { nombre_curso: string; nombre_paralelo: string };
-export const totalAsistencia = (f: ConteoAsistencia) => f.asistio + f.falto + f.justificado + f.atraso;
-
-const ESTADOS_ASISTENCIA = [
-  { clave: 'asistio', etiqueta: 'Asistió', color: COLOR.bajo },
-  { clave: 'justificado', etiqueta: 'Justificado', color: COLOR.azul },
-  { clave: 'atraso', etiqueta: 'Atrasó', color: COLOR.medio },
-  { clave: 'falto', etiqueta: 'Faltó', color: COLOR.alto },
-] as const;
-
-const decimalEs = (v: number) => v.toLocaleString('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 // Plugin de Chart.js que escribe el valor en blanco dentro de cada barra horizontal,
 // solo si la barra mide al menos `anchoMinimo` píxeles.
 const etiquetasEnBarras = (id: string, anchoMinimo: number, formato: (valor: number) => string) => ({
@@ -122,39 +110,6 @@ const etiquetasEnBarras = (id: string, anchoMinimo: number, formato: (valor: num
     ctx.restore();
   },
 });
-const etiquetasPorcentaje = etiquetasEnBarras('etiquetasPorcentaje', 30, (valor) => `${valor >= 10 ? Math.round(valor) : decimalEs(valor)}%`);
-
-export const configAsistenciaParalelo = (filas: FilaAsistencia[]): ConfigGrafico => {
-  const conDatos = filas.filter((f) => totalAsistencia(f) > 0);
-  return {
-    type: 'bar',
-    data: {
-      labels: conDatos.map((f) => `${f.nombre_curso} ${f.nombre_paralelo}`),
-      datasets: ESTADOS_ASISTENCIA.map((e) => ({
-        label: e.etiqueta,
-        data: conDatos.map((f) => (100 * f[e.clave]) / totalAsistencia(f)),
-        registros: conDatos.map((f) => f[e.clave]),
-        totales: conDatos.map((f) => totalAsistencia(f)),
-        backgroundColor: e.color, borderWidth: 0,
-      })),
-    },
-    options: {
-      ...BASE, indexAxis: 'y',
-      interaction: { mode: 'index', axis: 'y', intersect: false },
-      plugins: {
-        legend: { position: 'bottom' },
-        tooltip: {
-          callbacks: {
-            label: (ctx: any) => ` ${ctx.dataset.label}: ${decimalEs(Number(ctx.parsed.x))} % (${Number(ctx.dataset.registros?.[ctx.dataIndex] ?? 0).toLocaleString('es')} registros)`,
-            footer: (items: any[]) => `Total: ${Number(items[0]?.dataset?.totales?.[items[0].dataIndex] ?? 0).toLocaleString('es')} registros`,
-          },
-        },
-      },
-      scales: { x: { stacked: true, min: 0, max: 100, ticks: { callback: (v: any) => `${v}%` } }, y: { stacked: true } },
-    },
-    plugins: [etiquetasPorcentaje],
-  };
-};
 
 export const configPrioritarios = (filas: { apellidos: string; nombres: string; nombre_curso: string; nombre_paralelo: string; nivel_riesgo: string; probabilidad: number }[]): ConfigGrafico => ({
   type: 'bar',
