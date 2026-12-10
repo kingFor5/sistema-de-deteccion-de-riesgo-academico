@@ -81,6 +81,11 @@ export class DocentesService {
     return this.http.get<Docente[]>(this.apiUrl, { params });
   }
 
+  /** Docentes activos con solo id de usuario y nombre: para elegir responsable (también lo usan los docentes). */
+  obtenerResponsables(): Observable<Pick<Docente, 'id_usuario' | 'nombre' | 'apellido'>[]> {
+    return this.http.get<Pick<Docente, 'id_usuario' | 'nombre' | 'apellido'>[]>(`${this.apiUrl}/responsables`);
+  }
+
   obtenerDocente(id: number): Observable<Docente> {
     return this.http.get<Docente>(`${this.apiUrl}/${id}`);
   }

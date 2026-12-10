@@ -84,7 +84,7 @@ export class SeguimientoCasoComponent implements OnInit {
   archivoSeleccionado: File | null = null;
 
   mostrarFormularioPlan = false;
-  docentesDisponibles: Docente[] = [];
+  docentesDisponibles: Pick<Docente, 'id_usuario' | 'nombre' | 'apellido'>[] = [];
   planResponsable: number | null = null;
   planTipoAccion: TipoAccion = 'tutoria_academica';
   planFechaLimite = '';
@@ -116,7 +116,7 @@ export class SeguimientoCasoComponent implements OnInit {
 
   ngOnInit() {
     this.cargarCaso();
-    this.docentesService.obtenerDocentes({ estado: 'activo' }).subscribe({
+    this.docentesService.obtenerResponsables().subscribe({
       next: (docentes) => (this.docentesDisponibles = docentes),
       error: (err) => console.error('No se pudo cargar la lista de docentes:', err)
     });
