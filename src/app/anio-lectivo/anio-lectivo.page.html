@@ -85,8 +85,8 @@
       <section class="ui-tarjeta">
         <h2 class="ui-tarjeta__cab">Qué pasará con cada estudiante</h2>
         <p class="regla">
-          Se <strong>promueve</strong> con un promedio de <strong>{{ previa.regla.promedio_aprobacion }} o más</strong> sobre 10 y en tercero se <strong>gradúa</strong>.
-          Quien no aprueba <strong>repite</strong> el curso y se marca con repitencia previa. Los estudiantes inactivos quedan como <strong>retirados</strong>.
+          Se <strong>promueve</strong> con <strong>{{ previa.regla.promedio_aprobacion }} o más en cada asignatura</strong> (promedio del año sobre 10) y en tercero se <strong>gradúa</strong>.
+          Quien queda con alguna asignatura bajo {{ previa.regla.promedio_aprobacion }} <strong>repite</strong> el curso y se marca con repitencia previa. Los estudiantes inactivos quedan como <strong>retirados</strong>.
         </p>
 
         <div class="tabla-scroll">
