@@ -13,60 +13,75 @@
 <ion-content class="ion-padding">
   <div class="contenedor">
 
-    <p class="intro">
-      Administra las listas desplegables del sistema. Una opción <strong>desactivada</strong> deja de
-      ofrecerse en los formularios, pero los docentes que ya la tienen la conservan.
-    </p>
+    <div class="pestanas" role="tablist">
+      <button type="button" role="tab" class="pestana" *ngFor="let p of pestanas"
+              [class.pestana--activa]="p.clave === tipo" [attr.aria-selected]="p.clave === tipo"
+              (click)="cambiarTipo(p.clave)">
+        <span class="pestana__icono"><ion-icon [name]="p.icono"></ion-icon></span>
+        <span class="pestana__texto">
+          <strong>{{ p.etiqueta }}</strong>
+          <small *ngIf="resumenes[p.clave] as r">{{ r.total }} {{ r.total === 1 ? 'opción' : 'opciones' }} · {{ r.enUso }} en uso</small>
+          <small *ngIf="!resumenes[p.clave]">…</small>
+        </span>
+      </button>
+    </div>
 
-    <ion-segment [value]="tipo" (ionChange)="cambiarTipo($event.detail.value)">
-      <ion-segment-button *ngFor="let p of pestanas" [value]="p.clave">
-        <ion-label>{{ p.etiqueta }}</ion-label>
-      </ion-segment-button>
-    </ion-segment>
-
-    <p class="descripcion">{{ pestana.descripcion }}</p>
-
-    <div class="barra">
-      <ion-input
-        class="buscador" fill="outline" placeholder="Buscar…" aria-label="Buscar"
-        [(ngModel)]="filtro"></ion-input>
+    <div class="cabecera">
+      <div class="cabecera__texto">
+        <h2>{{ pestana.titulo }}</h2>
+        <p>{{ pestana.descripcion }} Si {{ lo }} <strong>desactivas</strong>, deja de ofrecerse en los formularios; quien ya {{ lo }} tiene, {{ lo }} conserva.</p>
+      </div>
       <ion-button (click)="agregar()">
         <ion-icon name="add-outline" slot="start"></ion-icon>
-        Agregar
+        Agregar {{ pestana.singular }}
       </ion-button>
+    </div>
+
+    <div class="barra">
+      <ion-input class="buscador" fill="outline" [placeholder]="'Buscar ' + pestana.singular + '…'" aria-label="Buscar"
+        [(ngModel)]="filtro">
+        <ion-icon slot="start" name="search-outline" aria-hidden="true"></ion-icon>
+      </ion-input>
+      <div class="chips" role="group" aria-label="Filtrar por estado">
+        <button type="button" class="chip" [class.chip--activo]="filtroEstado === 'todas'" (click)="elegirEstado('todas')">Todas <b>{{ conteo.todas }}</b></button>
+        <button type="button" class="chip" [class.chip--activo]="filtroEstado === 'uso'" (click)="elegirEstado('uso')">En uso <b>{{ conteo.uso }}</b></button>
+        <button type="button" class="chip" [class.chip--activo]="filtroEstado === 'sinuso'" (click)="elegirEstado('sinuso')">Sin uso <b>{{ conteo.sinuso }}</b></button>
+        <button type="button" class="chip" [class.chip--activo]="filtroEstado === 'inactivas'" (click)="elegirEstado('inactivas')">Inactivas <b>{{ conteo.inactivas }}</b></button>
+      </div>
     </div>
 
     <div class="alerta-error" *ngIf="error" role="alert">{{ error }}</div>
     <ion-spinner *ngIf="cargando" name="dots"></ion-spinner>
 
-    <p class="resumen" *ngIf="!cargando && !error">
-      {{ items.length }} opciones · {{ totalActivos }} activas
+    <p class="vacio" *ngIf="!cargando && !error && visibles.length === 0">
+      {{ filtro || filtroEstado !== 'todas' ? 'Ninguna opción coincide con la búsqueda o el filtro.' : 'Todavía no hay opciones. Usa "Agregar" para crear la primera.' }}
     </p>
 
-    <p class="vacio" *ngIf="!cargando && !error && itemsFiltrados.length === 0">
-      {{ filtro ? 'Ninguna opción coincide con la búsqueda.' : 'Todavía no hay opciones. Usa "Agregar" para crear la primera.' }}
-    </p>
-
-    <div class="fila" *ngFor="let i of itemsFiltrados" [class.fila--inactiva]="!i.activo">
+    <div class="fila" *ngFor="let i of visibles" [class.fila--inactiva]="!i.activo">
+      <span class="fila__inicial">{{ iniciales(i.nombre) }}</span>
       <div class="fila__texto">
         <strong>{{ i.nombre }}</strong>
-        <span class="fila__meta">
-          {{ i.en_uso === 0 ? 'Sin uso' : (i.en_uso === 1 ? '1 docente' : i.en_uso + ' docentes') }}
+        <span class="fila__meta" [class.fila__meta--uso]="i.activo && i.en_uso > 0">
+          <ion-icon *ngIf="i.en_uso > 0" name="people-outline" aria-hidden="true"></ion-icon>{{ textoUso(i) }}
         </span>
       </div>
 
-      <ion-badge [color]="i.activo ? 'success' : 'medium'">{{ i.activo ? 'Activo' : 'Inactivo' }}</ion-badge>
+      <span class="estado" [class.estado--activo]="i.activo">{{ i.activo ? 'Activo' : 'Inactivo' }}</span>
 
       <div class="fila__acciones">
-        <ion-button size="small" fill="clear" (click)="renombrar(i)">Editar</ion-button>
-        <ion-button size="small" fill="clear" [color]="i.activo ? 'warning' : 'success'" (click)="alternarActivo(i)">
-          {{ i.activo ? 'Desactivar' : 'Activar' }}
-        </ion-button>
-        <ion-button size="small" fill="clear" color="danger" [disabled]="i.en_uso > 0"
-          [title]="i.en_uso > 0 ? ('Está en uso: ' + (pestana.fem ? 'desactívala en lugar de eliminarla' : 'desactívalo en lugar de eliminarlo')) : 'Eliminar'"
-          (click)="eliminar(i)">
-          Eliminar
-        </ion-button>
+        <button type="button" class="accion" title="Editar el nombre" aria-label="Editar el nombre" (click)="renombrar(i)">
+          <ion-icon name="create-outline"></ion-icon>
+        </button>
+        <button type="button" class="accion" [class.accion--mostrar]="!i.activo"
+                [title]="i.activo ? 'Desactivar: ocultar en los formularios' : 'Activar: volver a ofrecer en los formularios'"
+                [attr.aria-label]="i.activo ? 'Desactivar' : 'Activar'" (click)="alternarActivo(i)">
+          <ion-icon [name]="i.activo ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+        </button>
+        <button type="button" class="accion" [class.accion--eliminar]="i.en_uso === 0" [class.accion--bloqueada]="i.en_uso > 0"
+                [title]="i.en_uso > 0 ? ('Está en uso: ' + (pestana.fem ? 'desactívala en lugar de eliminarla' : 'desactívalo en lugar de eliminarlo')) : 'Eliminar'"
+                [attr.aria-label]="i.en_uso > 0 ? 'No se puede eliminar: está en uso' : 'Eliminar'" (click)="eliminar(i)">
+          <ion-icon [name]="i.en_uso > 0 ? 'lock-closed-outline' : 'trash-outline'"></ion-icon>
+        </button>
       </div>
     </div>
 
