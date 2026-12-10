@@ -180,6 +180,15 @@
           </ion-card-title>
         </ion-card-header>
         <ion-card-content>
+          <div class="aviso-sugerencias" *ngIf="datos.sugerencias_por_decidir?.intervenciones">
+            <ion-icon name="bulb-outline"></ion-icon>
+            <span>
+              Hay <strong>{{ datos.sugerencias_por_decidir?.intervenciones }} {{ datos.sugerencias_por_decidir?.intervenciones === 1 ? 'intervención sugerida' : 'intervenciones sugeridas' }}</strong>
+              por el sistema en <strong>{{ datos.sugerencias_por_decidir?.casos }} {{ datos.sugerencias_por_decidir?.casos === 1 ? 'caso' : 'casos' }}</strong>,
+              esperando que un docente o el director las acepte o descarte. No se cuentan aquí hasta que alguien las tome.
+            </span>
+          </div>
+
           <app-grafico *ngIf="cfgIntervenciones; else sinIntervenciones" [config]="cfgIntervenciones" [alto]="altoIntervenciones"
             descripcion="Intervenciones completadas, pendientes y vencidas de cada responsable"></app-grafico>
           <ng-template #sinIntervenciones>

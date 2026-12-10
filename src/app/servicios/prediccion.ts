@@ -136,6 +136,8 @@ export interface RespuestaKpis {
   tiempo_respuesta: TiempoRespuesta;
   efectividad_por_tipo: EfectividadTipo[];
   intervenciones_por_responsable: IntervencionResponsable[];
+  /** Intervenciones sugeridas por el sistema que nadie ha aceptado ni descartado. */
+  sugerencias_por_decidir?: { intervenciones: number; casos: number };
 }
 
 @Injectable({

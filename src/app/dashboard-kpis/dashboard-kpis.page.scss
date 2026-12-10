@@ -168,6 +168,29 @@ ion-card {
   }
 }
 
+// Aviso de intervenciones sugeridas que nadie ha decidido
+.aviso-sugerencias {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  background: #FEF7E0;
+  border: 1px solid #F9E3A1;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: #7A5200;
+
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 20px;
+    color: #B06000;
+  }
+
+  strong { color: #5C3D00; }
+}
+
 // Nota final sobre qué cuenta como caso
 .nota-casos {
   display: flex;

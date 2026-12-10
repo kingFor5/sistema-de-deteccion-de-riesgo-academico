@@ -13,7 +13,7 @@ import {
 } from '../graficos/configuraciones';
 import { addIcons } from 'ionicons';
 import {
-  alarmOutline, arrowUpCircleOutline, briefcaseOutline, checkmarkDoneOutline, clipboardOutline,
+  alarmOutline, arrowUpCircleOutline, briefcaseOutline, bulbOutline, checkmarkDoneOutline, clipboardOutline,
   folderOpenOutline, funnelOutline, hourglassOutline, informationCircleOutline, peopleOutline,
   personAddOutline, ribbonOutline, timeOutline, trendingUpOutline,
 } from 'ionicons/icons';
@@ -40,7 +40,7 @@ export class DashboardKpisPage implements OnInit, OnDestroy {
 
   constructor(private prediccionService: PrediccionService) {
     addIcons({
-      alarmOutline, arrowUpCircleOutline, briefcaseOutline, checkmarkDoneOutline, clipboardOutline,
+      alarmOutline, arrowUpCircleOutline, briefcaseOutline, bulbOutline, checkmarkDoneOutline, clipboardOutline,
       folderOpenOutline, funnelOutline, hourglassOutline, informationCircleOutline, peopleOutline,
       personAddOutline, ribbonOutline, timeOutline, trendingUpOutline,
     });
