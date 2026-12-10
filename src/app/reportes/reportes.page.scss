@@ -41,6 +41,9 @@ ion-card {
     // La pestaña elegida se rellena completa (no solo una raya abajo),
     // para que el texto blanco quede sobre fondo azul marino.
     &::part(indicator) {
+      top: 0;
+      bottom: 0;
+      height: 100%;
       padding: 0;
     }
 
