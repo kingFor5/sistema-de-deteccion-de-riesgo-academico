@@ -145,4 +145,7 @@ export const routes: Routes = [
   canActivate: [authGuard, roleGuard(['administrador'])],
   loadComponent: () => import('./anio-lectivo/anio-lectivo.page').then( m => m.AnioLectivoPage)
 },
+
+  // Cualquier dirección que no existe va al login (y el login lleva a quien ya tiene sesión a su panel).
+  { path: '**', redirectTo: 'login' },
 ];
