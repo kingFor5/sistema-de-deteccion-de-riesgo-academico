@@ -236,13 +236,13 @@
               <button type="button" class="tramo--medio" [style.width.%]="f.pMedio" *ngIf="f.medio" [title]="f.medio + ' en riesgo medio'" (click)="verParalelo(f, 'medio')"></button>
               <button type="button" class="tramo--bajo" [style.width.%]="f.pBajo" *ngIf="f.bajo" [title]="f.bajo + ' en riesgo bajo'" (click)="verParalelo(f, 'bajo')"></button>
             </div>
-            <span class="fila__valor"><strong>{{ f.pRiesgo }} %</strong> en riesgo</span>
+            <span class="fila__valor fila__valor--corto"><strong>{{ f.pRiesgo }} %</strong></span>
           </div>
           <div class="leyenda">
             <span><i class="punto tramo--alto"></i>Alto</span>
             <span><i class="punto tramo--medio"></i>Medio</span>
             <span><i class="punto tramo--bajo"></i>Bajo</span>
-            <span class="leyenda__ayuda">Ordenados del más al menos afectado. Toca un color para ver esos estudiantes.</span>
+            <span class="leyenda__ayuda">El porcentaje suma riesgo alto y medio. Ordenados del más al menos afectado; toca un color para ver esos estudiantes.</span>
           </div>
         </ng-container>
       </section>

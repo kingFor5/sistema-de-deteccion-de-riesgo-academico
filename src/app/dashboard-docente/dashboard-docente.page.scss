@@ -96,8 +96,8 @@ ion-content { --background: var(--app-bg); }
 .punto-ley { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
 
 .tabla-scroll { overflow-x: auto; }
-.tabla-foco { min-width: 480px; }
-.tabla-foco__cab, .tabla-foco__fila { display: grid; grid-template-columns: minmax(0, 1.6fr) 104px 70px 80px 60px; gap: 8px; align-items: center; }
+.tabla-foco { min-width: 620px; }
+.tabla-foco__cab, .tabla-foco__fila { display: grid; grid-template-columns: minmax(0, 1.6fr) 96px 56px 70px 54px 118px; gap: 8px; align-items: center; }
 .tabla-foco__cab { padding: 0 8px 8px; font-size: 12px; font-weight: 600; color: #475569; text-transform: uppercase; letter-spacing: .04em;
   border-bottom: 1px solid var(--app-borde); }
 .tabla-foco__fila { font: inherit; width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
@@ -186,3 +186,34 @@ ion-content { --background: var(--app-bg); }
     transform: translate(20%, -10%) scale(1);
   }
 }
+// ---- Rediseño: lista primero, quién apoya, lectura y pestañas de gráficos ----
+.fila-paneles--abajo { margin-top: 18px; }
+.apoyo {
+  display: inline-block; padding: 3px 9px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 700; white-space: nowrap;
+  &--mio { background: #E8F0FB; color: #1A4D8F; }
+  &--tutor { background: #F3E8FD; color: #6B2FA3; }
+}
+.ayuda-apoyo { margin: 12px 0 0; font-size: 12.5px; line-height: 1.9; color: #475569; .apoyo { margin: 0 4px 0 8px; } .apoyo:first-child { margin-left: 0; } }
+.lectura {
+  display: flex; gap: 8px; align-items: flex-start;
+  margin: 4px 0 8px; padding: 8px 12px;
+  font-size: 14px; line-height: 1.45; color: #5C3D00;
+  background: #FEF7E0; border-radius: 10px;
+  ion-icon { flex-shrink: 0; margin-top: 2px; color: #B06000; }
+}
+.pestanas-graficos {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin: 22px 0 14px; padding: 6px;
+  background: #FFFFFF; border: 1px solid var(--app-borde, #E2E8F0); border-radius: 14px;
+  button {
+    flex: 1 1 240px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 8px 14px;
+    font: inherit; font-size: 14px; font-weight: 600;
+    color: #475569; background: transparent; border: none; border-radius: 10px; cursor: pointer;
+    &:hover { background: #F7F5F1; color: var(--app-navy); }
+    &.activa { background: var(--app-navy); color: #FFFFFF; ion-icon { color: var(--app-accent-gold); } }
+  }
+}
+.fila-paneles > .tarjeta--completa { flex-basis: 100%; }

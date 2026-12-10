@@ -60,85 +60,19 @@
       </button>
     </section>
 
-    <div class="fila-paneles" [class.recargando]="cargando">
-
-      <section class="tarjeta" aria-labelledby="t-hist">
-        <h2 id="t-hist">¿Cómo se reparten las notas de mi materia?</h2>
-        <p class="sub">{{ filas.length }} estudiantes, promedio {{ promedio }} al cierre del T{{ panel.parcial }}. Toca una barra para ver esos estudiantes.</p>
-        <div class="histograma">
-          <span class="linea-siete" aria-hidden="true"></span>
-          <span class="linea-siete__texto">Aprueba desde 7</span>
-          <button type="button" class="hist-col" *ngFor="let b of bins; let i = index" [title]="b.tooltip" [attr.aria-label]="b.tooltip"
-            [class.hist-col--activa]="foco === 'bin' + i" (click)="elegirFoco($any('bin' + i))">
-            <span class="hist-n">{{ b.n }}</span>
-            <span class="hist-barra" [ngClass]="b.clase" [style.height.px]="b.alto"></span>
-          </button>
-        </div>
-        <div class="hist-etiquetas"><span *ngFor="let b of bins">{{ b.etiqueta }}</span></div>
-      </section>
-
-      <section class="tarjeta" aria-labelledby="t-disp">
-        <div class="cabecera">
-          <h2 id="t-disp">{{ vista === 'cambio' ? '¿Quién bajó del T1 al T2?' : '¿Es mi materia o es algo general?' }}</h2>
-          <div class="segmento segmento--claro" role="group" aria-label="Gráfico" *ngIf="esT2">
-            <button type="button" [class.activo]="vista === 'cambio'" (click)="elegirVista('cambio')">T1 → T2</button>
-            <button type="button" [class.activo]="vista === 'comparar'" (click)="elegirVista('comparar')">Mi materia y las otras</button>
-          </div>
-        </div>
-        <p class="sub" *ngIf="vista === 'cambio'">Cada punto es un estudiante. Debajo de la diagonal, bajó. Toca un punto para ver su ficha.</p>
-        <p class="sub" *ngIf="vista === 'comparar'">Cada punto es un estudiante: su nota en tu materia frente a su promedio en las demás. Toca un punto para ver su ficha.</p>
-        <div class="dispersion">
-          <span class="eje-y">{{ vista === 'cambio' ? 'Nota del T2' : 'Nota en tu materia' }}</span>
-          <div class="dispersion__area">
-            <div class="dispersion__plano">
-              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                <ng-container *ngIf="vista === 'cambio'">
-                  <rect x="0" y="42.86" width="100" height="57.14" class="zona-baja"></rect>
-                </ng-container>
-                <ng-container *ngIf="vista === 'comparar'">
-                  <rect x="0" y="42.86" width="57.14" height="57.14" class="zona-baja"></rect>
-                  <rect x="57.14" y="42.86" width="42.86" height="57.14" class="zona-materia"></rect>
-                  <line x1="57.14" y1="0" x2="57.14" y2="100" class="guia" vector-effect="non-scaling-stroke"></line>
-                </ng-container>
-                <line x1="0" y1="100" x2="100" y2="0" class="diagonal" vector-effect="non-scaling-stroke"></line>
-              </svg>
-              <span class="zona-texto" *ngIf="vista === 'cambio'">Bajo 7 en el T2</span>
-              <ng-container *ngIf="vista === 'comparar'">
-                <span class="zona-texto">Bajo 7 en todo: caso del tutor</span>
-                <span class="zona-texto zona-texto--der">Bajo 7 solo en tu materia: refuerzo tuyo</span>
-              </ng-container>
-              <button type="button" class="punto" *ngFor="let p of puntos; trackBy: porId" [ngClass]="'punto--' + p.nivel"
-                [class.punto--sel]="sel?.id_estudiante === p.id" [style.left.%]="p.x" [style.bottom.%]="p.y"
-                [attr.aria-label]="p.tooltip" (click)="elegirEstudiante(p.id)"
-                (mouseenter)="hoverId = p.id" (mouseleave)="hoverId = null" (focus)="hoverId = p.id" (blur)="hoverId = null"></button>
-              <div class="tooltip" role="status" *ngIf="tooltipActual() as t"
-                [style.left]="'min(' + t.x + '%, calc(100% - 300px))'" [style.bottom]="'calc(' + t.y + '% + 14px)'">{{ t.texto }}</div>
-            </div>
-            <div class="eje-x"><span>3</span><span>{{ vista === 'cambio' ? 'Nota del T1' : 'Promedio en las otras materias' }}</span><span>10</span></div>
-          </div>
-        </div>
-        <div class="leyenda">
-          <span><i class="punto-ley punto--alto"></i>Riesgo alto</span>
-          <span><i class="punto-ley punto--medio"></i>Riesgo medio</span>
-          <span><i class="punto-ley punto--bajo"></i>Riesgo bajo</span>
-          <span><i class="punto-ley punto--academico"></i>3.º: riesgo académico</span>
-        </div>
-      </section>
-    </div>
-
     <div class="fila-paneles fila-paneles--abajo" [class.recargando]="cargando">
 
       <section class="tarjeta tarjeta--ancha" aria-labelledby="t-foco">
         <div class="cabecera">
           <div>
-            <h2 id="t-foco">{{ foco ? 'Estudiantes filtrados' : 'Estudiantes en foco' }}</h2>
-            <p class="sub">{{ foco ? lista.length + ' estudiantes. Toca uno para ver su ficha.' : 'Riesgo alto y medio, del más urgente al menos. Toca uno para ver su ficha.' }}</p>
+            <h2 id="t-foco">{{ foco ? 'Estudiantes filtrados' : 'A quién atender primero' }}</h2>
+            <p class="sub">{{ foco ? lista.length + ' estudiantes. Toca uno para ver su ficha.' : 'En riesgo o bajo 7 en tu materia, del más urgente al menos. Toca uno para ver su ficha y qué hacer.' }}</p>
           </div>
           <button type="button" class="btn" *ngIf="foco" (click)="quitarFoco()">Quitar filtro</button>
         </div>
         <div class="tabla-scroll">
           <div class="tabla-foco">
-            <div class="tabla-foco__cab"><span>Estudiante</span><span>Riesgo</span><span>Nota</span><span>Cambio</span><span>Faltas</span></div>
+            <div class="tabla-foco__cab"><span>Estudiante</span><span>Riesgo</span><span>Nota</span><span>Cambio</span><span>Faltas</span><span>Quién apoya</span></div>
             <button type="button" class="tabla-foco__fila" *ngFor="let e of lista; trackBy: porId" [class.tabla-foco__fila--sel]="sel?.id_estudiante === e.id_estudiante"
               (click)="elegirEstudiante(e.id_estudiante)">
               <span class="nombre">{{ e.nombre }}</span>
@@ -146,12 +80,17 @@
               <span [class.rojo]="e.nota !== null && e.nota < 7">{{ coma(e.nota) }}</span>
               <span [class.rojo]="esT2 && e.caida >= 1">{{ esT2 ? (e.caida > 0 ? '↓ ' : '↑ ') + coma(e.caida < 0 ? -e.caida : e.caida) : '—' }}</span>
               <span [class.rojo]="e.faltas_recientes >= 3">{{ e.faltas_recientes }}</span>
+              <span><span class="apoyo" *ngIf="e.apoyo" [ngClass]="'apoyo--' + e.apoyo" [title]="ayudaApoyo(e.apoyo)">{{ textoApoyo(e.apoyo) }}</span></span>
             </button>
             <p class="vacio" *ngIf="lista.length === 0">{{ foco ? 'Ningún estudiante cumple este filtro.'
               : hayPrediccion ? 'Ningún estudiante está en riesgo medio o alto en este corte.'
               : 'Todavía no hay predicción de riesgo para este paralelo en el T' + panel.parcial + '. Usa los indicadores o el reparto de notas para ver a tus estudiantes.' }}</p>
           </div>
         </div>
+        <p class="ayuda-apoyo">
+          <span class="apoyo apoyo--mio">Refuerzo tuyo</span> va bajo 7 solo en tu materia.
+          <span class="apoyo apoyo--tutor">Caso del tutor</span> va bajo 7 en varias materias.
+        </p>
       </section>
 
       <aside class="tarjeta ficha" aria-labelledby="t-ficha" *ngIf="sel as s">
@@ -236,6 +175,82 @@
           </ng-template>
         </div>
       </aside>
+    </div>
+
+    <div class="pestanas-graficos" role="tablist" aria-label="Gráficos de tu materia">
+      <button type="button" role="tab" [attr.aria-selected]="grafico === 'notas'" [class.activa]="grafico === 'notas'" (click)="elegirGrafico('notas')">
+        <ion-icon name="bar-chart-outline" aria-hidden="true"></ion-icon> Reparto de notas
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="grafico === 'detalle'" [class.activa]="grafico === 'detalle'" (click)="elegirGrafico('detalle')">
+        <ion-icon name="analytics-outline" aria-hidden="true"></ion-icon> Vista detallada: cada estudiante como un punto
+      </button>
+    </div>
+
+    <div class="fila-paneles" [class.recargando]="cargando">
+
+      <section class="tarjeta" aria-labelledby="t-hist" *ngIf="grafico === 'notas'">
+        <h2 id="t-hist">¿Cómo se reparten las notas de mi materia?</h2>
+        <p class="lectura" *ngIf="lecturaNotas"><ion-icon name="bulb-outline" aria-hidden="true"></ion-icon>{{ lecturaNotas }}</p>
+        <p class="sub">{{ filas.length }} estudiantes, promedio {{ promedio }} al cierre del T{{ panel.parcial }}. Las barras rojas y naranjas están bajo 7. Toca una barra para ver esos estudiantes.</p>
+        <div class="histograma">
+          <span class="linea-siete" aria-hidden="true"></span>
+          <span class="linea-siete__texto">Aprueba desde 7</span>
+          <button type="button" class="hist-col" *ngFor="let b of bins; let i = index" [title]="b.tooltip" [attr.aria-label]="b.tooltip"
+            [class.hist-col--activa]="foco === 'bin' + i" (click)="elegirFoco($any('bin' + i))">
+            <span class="hist-n">{{ b.n }}</span>
+            <span class="hist-barra" [ngClass]="b.clase" [style.height.px]="b.alto"></span>
+          </button>
+        </div>
+        <div class="hist-etiquetas"><span *ngFor="let b of bins">{{ b.etiqueta }}</span></div>
+      </section>
+
+      <section class="tarjeta tarjeta--completa" aria-labelledby="t-disp" *ngIf="grafico === 'detalle'">
+        <div class="cabecera">
+          <h2 id="t-disp">{{ vista === 'cambio' ? '¿Quién bajó del T1 al T2?' : '¿Es mi materia o es algo general?' }}</h2>
+          <div class="segmento segmento--claro" role="group" aria-label="Gráfico" *ngIf="esT2">
+            <button type="button" [class.activo]="vista === 'cambio'" (click)="elegirVista('cambio')">T1 → T2</button>
+            <button type="button" [class.activo]="vista === 'comparar'" (click)="elegirVista('comparar')">Mi materia y las otras</button>
+          </div>
+        </div>
+        <p class="sub" *ngIf="vista === 'cambio'">Cada punto es un estudiante. Debajo de la diagonal, bajó. Toca un punto para ver su ficha.</p>
+        <p class="sub" *ngIf="vista === 'comparar'">Cada punto es un estudiante: su nota en tu materia frente a su promedio en las demás. Toca un punto para ver su ficha.</p>
+        <div class="dispersion">
+          <span class="eje-y">{{ vista === 'cambio' ? 'Nota del T2' : 'Nota en tu materia' }}</span>
+          <div class="dispersion__area">
+            <div class="dispersion__plano">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <ng-container *ngIf="vista === 'cambio'">
+                  <rect x="0" y="42.86" width="100" height="57.14" class="zona-baja"></rect>
+                </ng-container>
+                <ng-container *ngIf="vista === 'comparar'">
+                  <rect x="0" y="42.86" width="57.14" height="57.14" class="zona-baja"></rect>
+                  <rect x="57.14" y="42.86" width="42.86" height="57.14" class="zona-materia"></rect>
+                  <line x1="57.14" y1="0" x2="57.14" y2="100" class="guia" vector-effect="non-scaling-stroke"></line>
+                </ng-container>
+                <line x1="0" y1="100" x2="100" y2="0" class="diagonal" vector-effect="non-scaling-stroke"></line>
+              </svg>
+              <span class="zona-texto" *ngIf="vista === 'cambio'">Bajo 7 en el T2</span>
+              <ng-container *ngIf="vista === 'comparar'">
+                <span class="zona-texto">Bajo 7 en todo: caso del tutor</span>
+                <span class="zona-texto zona-texto--der">Bajo 7 solo en tu materia: refuerzo tuyo</span>
+              </ng-container>
+              <button type="button" class="punto" *ngFor="let p of puntos; trackBy: porId" [ngClass]="'punto--' + p.nivel"
+                [class.punto--sel]="sel?.id_estudiante === p.id" [style.left.%]="p.x" [style.bottom.%]="p.y"
+                [attr.aria-label]="p.tooltip" (click)="elegirEstudiante(p.id)"
+                (mouseenter)="hoverId = p.id" (mouseleave)="hoverId = null" (focus)="hoverId = p.id" (blur)="hoverId = null"></button>
+              <div class="tooltip" role="status" *ngIf="tooltipActual() as t"
+                [style.left]="'min(' + t.x + '%, calc(100% - 300px))'" [style.bottom]="'calc(' + t.y + '% + 14px)'">{{ t.texto }}</div>
+            </div>
+            <div class="eje-x"><span>3</span><span>{{ vista === 'cambio' ? 'Nota del T1' : 'Promedio en las otras materias' }}</span><span>10</span></div>
+          </div>
+        </div>
+        <div class="leyenda">
+          <span><i class="punto-ley punto--alto"></i>Riesgo alto</span>
+          <span><i class="punto-ley punto--medio"></i>Riesgo medio</span>
+          <span><i class="punto-ley punto--bajo"></i>Riesgo bajo</span>
+          <span><i class="punto-ley punto--academico"></i>3.º: riesgo académico</span>
+        </div>
+      </section>
     </div>
 
     <p class="pie">Los niveles de riesgo ayudan a priorizar la atención; no son predicciones seguras.</p>

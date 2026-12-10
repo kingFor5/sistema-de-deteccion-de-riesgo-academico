@@ -13,6 +13,8 @@ import { SeguimientoCasoComponent } from '../alertas/seguimiento-caso/seguimient
 import { DashboardService, PanelDocente, EstudiantePanel, GrupoDocente } from '../servicios/dashboard';
 
 import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
+import { addIcons } from 'ionicons';
+import { bulbOutline, barChartOutline, analyticsOutline, alertCircleOutline } from 'ionicons/icons';
 type Nivel = 'alto' | 'medio' | 'bajo' | 'academico' | 'sin';
 type Foco = 'alto' | 'cerca' | 'bajaron' | 'faltas' | `bin${number}`;
 
@@ -22,6 +24,8 @@ interface Fila extends EstudiantePanel {
   nivel: Nivel;
   bajasTotales: number;
   prioridad: number;
+  /** Quién debería apoyar: el docente en su materia o el tutor (va mal en varias). */
+  apoyo: 'mio' | 'tutor' | null;
 }
 
 const BINS: { desde: number; hasta: number; etiqueta: string }[] = [
@@ -70,6 +74,10 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
   sel: Fila | null = null;
   motivos: string[] = [];
   promedio = '';
+  /** Frase que resume el reparto de notas. */
+  lecturaNotas = '';
+  /** Pestaña de gráficos abierta. */
+  grafico: 'notas' | 'detalle' = 'notas';
 
   private suscripcionWs?: Subscription;
   private primeraVista = true;
@@ -85,7 +93,9 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
     private wsService: WebsocketService,
     private alertasService: AlertasService,
     private dashboardService: DashboardService,
-  ) {}
+  ) {
+    addIcons({ bulbOutline, barChartOutline, analyticsOutline, alertCircleOutline });
+  }
 
   ngOnInit() {
     const usuarioGuardado = localStorage.getItem('usuario');
@@ -216,7 +226,9 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
       const caida = t2 && e.nota_t1 !== null && e.nota_t2 !== null ? e.nota_t1 - e.nota_t2 : 0;
       const bajasTotales = e.materias.filter((m) => { const v = t2 ? m.t2 : m.t1; return v !== null && v < 7; }).length;
       const nivel = this.nivelDe(e);
-      return { ...e, nota, caida, nivel, bajasTotales, prioridad: peso[nivel] * 100 + (10 - (nota ?? 10)) * 5 + e.faltas_recientes };
+      const bajaEnMia = nota !== null && nota < 7;
+      const apoyo: Fila['apoyo'] = bajasTotales >= 2 ? 'tutor' : bajaEnMia ? 'mio' : null;
+      return { ...e, nota, caida, nivel, bajasTotales, apoyo, prioridad: peso[nivel] * 100 + (10 - (nota ?? 10)) * 5 + e.faltas_recientes };
     });
 
     const n = (f: Foco) => this.filas.filter((e) => this.cumple(f, e)).length;
@@ -263,10 +275,18 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
 
     const conNota = this.filas.filter((e) => e.nota !== null);
     this.promedio = conNota.length ? this.coma(conNota.reduce((a, e) => a + (e.nota as number), 0) / conNota.length) : '—';
+    const bajo7 = conNota.filter((e) => (e.nota as number) < 7).length;
+    const cerca = n('cerca');
+    this.lecturaNotas = conNota.length === 0 ? ''
+      : bajo7 === 0
+        ? `Todos tus ${conNota.length} estudiantes tienen 7 o más. Promedio del curso: ${this.promedio}.`
+        : `${bajo7} de ${conNota.length} estudiantes (${Math.round(100 * bajo7 / conNota.length)} %) tienen menos de 7`
+          + (cerca > 0 ? `; ${cerca} ${cerca === 1 ? 'está' : 'están'} entre 6 y 6,99 y ${cerca === 1 ? 'puede' : 'pueden'} aprobar con apoyo.` : '.');
 
+    // Sin filtro: los que están en riesgo y también los que van bajo 7 en tu materia.
     const base = this.foco
       ? this.filas.filter((e) => this.cumple(this.foco as Foco, e))
-      : this.filas.filter((e) => ['alto', 'medio', 'academico'].includes(e.nivel));
+      : this.filas.filter((e) => ['alto', 'medio', 'academico'].includes(e.nivel) || (e.nota !== null && e.nota < 7));
     this.lista = [...base].sort((a, b) => b.prioridad - a.prioridad);
 
     const elegido = this.filas.find((e) => e.id_estudiante === this.selId);
@@ -402,6 +422,12 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
     return `${d}/${m}/${a}`;
   }
   etiquetaNivel(n: Nivel): string { return ETIQUETA_NIVEL[n]; }
+  elegirGrafico(g: 'notas' | 'detalle') { this.grafico = g; this.hoverId = null; }
+  textoApoyo(a: Fila['apoyo']): string { return a === 'mio' ? 'Refuerzo tuyo' : a === 'tutor' ? 'Caso del tutor' : ''; }
+  ayudaApoyo(a: Fila['apoyo']): string {
+    return a === 'mio' ? 'Va bajo 7 solo en tu materia: un refuerzo tuyo puede bastar.'
+      : a === 'tutor' ? 'Va bajo 7 en varias materias: lo coordina el tutor del paralelo.' : '';
+  }
   porId(_: number, x: { id_estudiante?: number; id?: number; id_asignatura?: number }): number { return x.id_estudiante ?? x.id ?? x.id_asignatura ?? 0; }
   notaEnCorte(m: { t1: number | null; t2: number | null }): number | null { return this.esT2 ? m.t2 : m.t1; }
   tooltipActual(): { texto: string; x: number; y: number } | null {

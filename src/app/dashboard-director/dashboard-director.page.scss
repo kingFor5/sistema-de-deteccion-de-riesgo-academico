@@ -3,57 +3,6 @@ ion-content {
   --background: var(--app-bg);
 }
 
-.notif-button {
-  position: relative;
-  --padding-start: 10px;
-  --padding-end: 10px;
-  --padding-top: 8px;
-  --padding-bottom: 8px;
-
-  ion-icon {
-    font-size: 1.35rem;
-    color: #ffffff;
-    opacity: 0.96;
-  }
-}
-
-.badge-notif {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.7rem;
-  font-weight: 800;
-  line-height: 1;
-  border-radius: 999px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  background: linear-gradient(135deg, #ff4d4f 0%, #d92626 100%);
-  color: #ffffff;
-  border: 2px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 4px 10px rgba(217, 38, 38, 0.35);
-  transform: translate(20%, -10%);
-  animation: notif-pulse 1.8s ease-in-out infinite;
-}
-
-@keyframes notif-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(217, 38, 38, 0.6);
-    transform: translate(20%, -10%) scale(1);
-  }
-  50% {
-    box-shadow: 0 0 0 8px rgba(217, 38, 38, 0.12);
-    transform: translate(20%, -10%) scale(1.05);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(217, 38, 38, 0);
-    transform: translate(20%, -10%) scale(1);
-  }
-}
-
 // Tarjeta de bienvenida
 .bienvenida {
   display: flex;
@@ -301,9 +250,6 @@ ion-content {
   }
 }
 
-// ======================================================================
-// Rediseño del panel: resumen, casos que necesitan atención y pestañas
-// ======================================================================
 
 $alto: #C5221F;
 $medio: #B06000;
@@ -532,7 +478,7 @@ $azul: #1A4D8F;
 .fila__etiqueta { width: 84px; flex-shrink: 0; font-size: .85rem; font-weight: 600; color: var(--app-text-principal); }
 .fila__etiqueta--ancha { width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fila__valor { width: 92px; flex-shrink: 0; text-align: right; font-size: .85rem; color: var(--app-text-secundario); strong { color: var(--app-text-principal); } }
-.barra .fila__valor { width: 58px; color: var(--app-text-principal); }
+.barra .fila__valor, .fila__valor--corto { width: 58px; color: var(--app-text-principal); }
 
 .leyenda {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
@@ -592,7 +538,6 @@ $azul: #1A4D8F;
   font-size: 14px; color: var(--app-text-secundario);
   @media (max-width: 760px) { display: none; }
 }
-.pasos--sueltos .paso { cursor: pointer; }
 
 .estado-vacio {
   display: flex; flex-direction: column; align-items: center; gap: 4px;
