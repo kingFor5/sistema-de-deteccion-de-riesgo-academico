@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
+import { mostrarAvisoNotificacion } from '../utils/avisos';
 import { CommonModule } from '@angular/common';
 import { IonicModule, ToastController, AlertController } from '@ionic/angular';
 import { ModalController } from '@ionic/angular/standalone';
@@ -106,13 +107,7 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
     this.cargarResumenIntervenciones();
     this.cargarPanel();
 
-    this.suscripcionWs = this.wsService.nuevaNotificacion$.subscribe(async (noti) => {
-      const toast = await this.toastCtrl.create({
-        message: `🔔 ${noti.titulo}`, duration: 4000, position: 'top',
-        color: noti.prioridad === 'critica' ? 'danger' : 'warning',
-      });
-      await toast.present();
-    });
+    this.suscripcionWs = this.wsService.nuevaNotificacion$.subscribe((noti) => mostrarAvisoNotificacion(this.toastCtrl, noti));
   }
 
   ngOnDestroy() { this.suscripcionWs?.unsubscribe(); }

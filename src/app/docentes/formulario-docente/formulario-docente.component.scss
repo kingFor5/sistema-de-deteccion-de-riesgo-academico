@@ -1,3 +1,5 @@
+@use '../../../theme/mixins' as m;
+
 :host {
   display: block;
   height: 100%;
@@ -299,50 +301,7 @@
 }
 
 .entrada {
-  --background: var(--campo-fondo);
-  --background-hover: var(--campo-fondo);
-  --background-focused: var(--campo-fondo);
-  --border-radius: 12px;
-  --highlight-height: 0px;
-  --highlight-color-focused: #8A6A28;
-  --highlight-color-valid: #8A6A28;
-  --highlight-color-invalid: var(--risk-alto-texto);
-  --border-width: 0px;
-  --border-color: transparent;
-  --padding-start: 14px;
-  --padding-end: 14px;
-  --color: var(--app-text-principal);
-  --placeholder-color: #94A3B8;
-  --placeholder-opacity: 1;
-  min-height: 58px;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1.5px solid transparent;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
-
-  &:hover { --background: var(--campo-fondo); border-color: #E2DCCB; }
-
-  &.has-focus,
-  &.ion-focused {
-    --background: var(--campo-fondo);
-    border-color: var(--dorado);
-    box-shadow: 0 0 0 4px rgba(201, 163, 92, 0.2);
-  }
-
-  &.invalido,
-  &.invalido:hover,
-  &.invalido.has-focus,
-  &.invalido.ion-focused {
-    --background: #FFF6F5;
-    --background-hover: #FFF6F5;
-    --background-focused: #FFF6F5;
-    border-color: #E9A6A2;
-  }
-  &.invalido.has-focus,
-  &.invalido.ion-focused {
-    border-color: var(--risk-alto-texto);
-    box-shadow: 0 0 0 4px rgba(197, 34, 31, 0.12);
-  }
+  @include m.campo-entrada($min-height: 58px, $resaltado: #8A6A28, $resaltar-invalido: false);
 }
 
 .etiqueta {

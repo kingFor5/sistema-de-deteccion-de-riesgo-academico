@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { sinTildes } from '../utils/texto';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -153,8 +154,8 @@ export class CatalogosPage implements OnInit {
   }
 
   private aplicarFiltros() {
-    const q = this.normalizar(this._filtro.trim());
-    const base = q ? this.items.filter(i => this.normalizar(i.nombre).includes(q)) : this.items;
+    const q = sinTildes(this._filtro.trim());
+    const base = q ? this.items.filter(i => sinTildes(i.nombre).includes(q)) : this.items;
     this.conteo = {
       todas: base.length,
       uso: base.filter(i => i.en_uso > 0).length,
@@ -169,10 +170,6 @@ export class CatalogosPage implements OnInit {
 
   get pestana(): PestanaCatalogo {
     return this.pestanas.find(p => p.clave === this.tipo)!;
-  }
-
-  private normalizar(texto: string): string {
-    return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   }
 
   cambiarTipo(valor: string | number | undefined | null) {

@@ -209,8 +209,12 @@ export class CursosPage implements OnInit {
     }
 
     this.cursoExpandidoId = curso.id_curso;
+    this.cargarDetalle(curso.id_curso);
+  }
+
+  private cargarDetalle(idCurso: number) {
     this.cargandoDetalle = true;
-    this.cursosAdminService.obtenerDetalleAdmin(curso.id_curso).subscribe({
+    this.cursosAdminService.obtenerDetalleAdmin(idCurso).subscribe({
       next: (resp) => {
         this.detalleParalelos = resp;
         this.cargandoDetalle = false;
@@ -242,17 +246,7 @@ export class CursosPage implements OnInit {
     this.tutorSeleccionado = null;
     this.mostrarModalGestion = true;
 
-    this.cargandoDetalle = true;
-    this.cursosAdminService.obtenerDetalleAdmin(curso.id_curso).subscribe({
-      next: (resp) => {
-        this.detalleParalelos = resp;
-        this.cargandoDetalle = false;
-      },
-      error: (err) => {
-        console.error('Error al cargar el detalle del curso:', err);
-        this.cargandoDetalle = false;
-      }
-    });
+    this.cargarDetalle(curso.id_curso);
 
     this.docentesService.obtenerDocentes({ estado: 'activo' }).subscribe({
       next: (resp) => this.docentesDisponibles = resp,

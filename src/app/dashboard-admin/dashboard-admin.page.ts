@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
+import { mostrarAvisoNotificacion } from '../utils/avisos';
 import { CommonModule } from '@angular/common';
 import { ToastController } from '@ionic/angular';
 import {
@@ -168,15 +169,7 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
     this.idUsuarioLogueado = this.usuario?.id_usuario ?? 0;
     this.cargarMetricas();
 
-    this.suscripcionWs = this.wsService.nuevaNotificacion$.subscribe(async (noti) => {
-      const toast = await this.toastCtrl.create({
-        message: `🔔 ${noti.titulo}`,
-        duration: 4000,
-        color: noti.prioridad === 'critica' ? 'danger' : 'warning',
-        position: 'top',
-      });
-      await toast.present();
-    });
+    this.suscripcionWs = this.wsService.nuevaNotificacion$.subscribe((noti) => mostrarAvisoNotificacion(this.toastCtrl, noti));
   }
 
   ngOnDestroy() {

@@ -1,3 +1,5 @@
+@use '../../theme/mixins' as m;
+
 
 ion-content {
   --background: var(--app-bg);
@@ -127,23 +129,7 @@ ion-content {
 }
 
 .chip-filtro {
-  border: 1.5px solid #E2E8F0;
-  background: #fff;
-  color: var(--app-text-principal);
-  border-radius: 999px;
-  padding: 0.4rem 0.9rem;
-  font-size: 0.82rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-
-  &:hover { border-color: var(--app-navy-tint); }
-
-  &.activo {
-    background: var(--app-navy);
-    border-color: var(--app-navy);
-    color: #fff;
-  }
+  @include m.chip-filtro;
 }
 
 .lista-expedientes {

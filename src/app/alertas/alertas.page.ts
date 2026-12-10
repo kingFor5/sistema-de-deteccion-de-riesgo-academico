@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
+import { sinTildes } from '../utils/texto';
 import { CommonModule } from '@angular/common';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -297,10 +298,6 @@ export class AlertasPage implements OnInit, OnDestroy {
     }
   }
 
-  private sinTildes(texto: string): string {
-    return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-  }
-
   cambiarBusqueda(valor: string) {
     this.textoBusqueda = valor;
     this.limiteVisible = this.tamanoPagina;
@@ -327,12 +324,12 @@ export class AlertasPage implements OnInit, OnDestroy {
   }
 
   private aplicarBusquedaYOrden() {
-    const palabras = this.sinTildes(this.textoBusqueda).split(/\s+/).filter(Boolean);
+    const palabras = sinTildes(this.textoBusqueda).split(/\s+/).filter(Boolean);
     let lista = [...this.alertas];
 
     if (palabras.length > 0) {
       lista = lista.filter((a) => {
-        const texto = this.sinTildes(`${a.nombres} ${a.apellidos} ${a.nombre_curso} ${a.nombre_paralelo}`);
+        const texto = sinTildes(`${a.nombres} ${a.apellidos} ${a.nombre_curso} ${a.nombre_paralelo}`);
         return palabras.every((p) => texto.includes(p));
       });
     }

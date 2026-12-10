@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { sinTildes, textoAcceso } from '../utils/texto';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -154,36 +155,19 @@ export class DocentesPage implements OnInit {
     this.totalMaterias = this.todos.reduce((a, d) => a + (d.total_materias || 0), 0);
     this.acceso = {};
     for (const d of this.todos) {
-      if (d.id_docente) this.acceso[d.id_docente] = this.textoAcceso(d.ultimo_acceso);
+      if (d.id_docente) this.acceso[d.id_docente] = textoAcceso(d.ultimo_acceso);
     }
   }
 
-  private textoAcceso(fecha?: string | null): string {
-    if (!fecha) return 'Aún no ha ingresado';
-    const f = new Date(fecha);
-    if (isNaN(f.getTime())) return 'Aún no ha ingresado';
-    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-    const dia = new Date(f); dia.setHours(0, 0, 0, 0);
-    const dif = Math.round((hoy.getTime() - dia.getTime()) / 86400000);
-    if (dif <= 0) return 'Último acceso: hoy';
-    if (dif === 1) return 'Último acceso: ayer';
-    if (dif < 30) return `Último acceso: hace ${dif} días`;
-    return `Último acceso: ${f.toLocaleDateString('es-EC', { day: 'numeric', month: 'short', year: 'numeric' })}`;
-  }
-
-  private normalizar(t: string): string {
-    return (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  }
-
   aplicarFiltros() {
-    const q = this.normalizar(this.busqueda.trim());
+    const q = sinTildes(this.busqueda.trim());
 
     this.docentes = this.todos.filter(d =>
       (!this.filtroEstado || d.estado === this.filtroEstado) &&
       (this.filtroPendiente !== 'ficha' || !d.cedula) &&
       (this.filtroPendiente !== 'materias' || !d.total_materias) &&
       (this.filtroPendiente !== 'verificar' || !d.titulo_verificado) &&
-      (!q || this.normalizar(`${d.nombre} ${d.apellido} ${d.cedula || ''} ${d.correo} ${d.titulo || ''} ${d.especialidad || ''}`).includes(q))
+      (!q || sinTildes(`${d.nombre} ${d.apellido} ${d.cedula || ''} ${d.correo} ${d.titulo || ''} ${d.especialidad || ''}`).includes(q))
     );
   }
 

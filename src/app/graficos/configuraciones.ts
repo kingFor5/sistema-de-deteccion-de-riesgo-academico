@@ -102,8 +102,10 @@ const ESTADOS_ASISTENCIA = [
 ] as const;
 
 const decimalEs = (v: number) => v.toLocaleString('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const etiquetasPorcentaje = {
-  id: 'etiquetasPorcentaje',
+// Plugin de Chart.js que escribe el valor en blanco dentro de cada barra horizontal,
+// solo si la barra mide al menos `anchoMinimo` píxeles.
+const etiquetasEnBarras = (id: string, anchoMinimo: number, formato: (valor: number) => string) => ({
+  id,
   afterDatasetsDraw(chart: any) {
     const { ctx } = chart;
     ctx.save();
@@ -114,12 +116,13 @@ const etiquetasPorcentaje = {
     chart.data.datasets.forEach((_: any, d: number) => {
       chart.getDatasetMeta(d).data.forEach((barra: any, i: number) => {
         const valor = Number(chart.data.datasets[d].data[i]);
-        if (valor > 0 && Math.abs(barra.x - barra.base) >= 30) ctx.fillText(`${valor >= 10 ? Math.round(valor) : decimalEs(valor)}%`, (barra.x + barra.base) / 2, barra.y);
+        if (valor > 0 && Math.abs(barra.x - barra.base) >= anchoMinimo) ctx.fillText(formato(valor), (barra.x + barra.base) / 2, barra.y);
       });
     });
     ctx.restore();
   },
-};
+});
+const etiquetasPorcentaje = etiquetasEnBarras('etiquetasPorcentaje', 30, (valor) => `${valor >= 10 ? Math.round(valor) : decimalEs(valor)}%`);
 
 export const configAsistenciaParalelo = (filas: FilaAsistencia[]): ConfigGrafico => {
   const conDatos = filas.filter((f) => totalAsistencia(f) > 0);
@@ -312,24 +315,7 @@ const etiquetasFinBarra = (formato: (valor: number) => string = (v) => String(v)
   },
 });
 
-const etiquetasSegmentos = {
-  id: 'etiquetasSegmentos',
-  afterDatasetsDraw(chart: any) {
-    const { ctx } = chart;
-    ctx.save();
-    ctx.font = '600 11px sans-serif';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    chart.data.datasets.forEach((_: any, d: number) => {
-      chart.getDatasetMeta(d).data.forEach((barra: any, i: number) => {
-        const valor = Number(chart.data.datasets[d].data[i]);
-        if (valor > 0 && Math.abs(barra.x - barra.base) >= 18) ctx.fillText(String(valor), (barra.x + barra.base) / 2, barra.y);
-      });
-    });
-    ctx.restore();
-  },
-};
+const etiquetasSegmentos = etiquetasEnBarras('etiquetasSegmentos', 18, (valor) => String(valor));
 
 export const configTiempoRespuesta = (
   filas: { nombre: string; apellido: string; mttr_horas: number; casos_atendidos: number }[],

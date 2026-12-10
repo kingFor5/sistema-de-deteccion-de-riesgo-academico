@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { sinTildes } from '../utils/texto';
 import { CommonModule } from '@angular/common';
 import { IonicModule, ToastController } from '@ionic/angular';
 import { PrediccionService, ResultadoRiesgo, OmitidoPrediccion, Trimestre } from '../servicios/prediccion';
@@ -270,20 +271,16 @@ export class RiesgoPage {
     this.aplicarFiltros();
   }
 
-  private normalizar(t: string): string {
-    return (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  }
-
   private inicialesDe(r: ResultadoRiesgo): string {
     const palabras = (r.nombres || r.student_id || '?').trim().split(/\s+/);
     return ((palabras[0]?.[0] || '') + (palabras[1]?.[0] || '')).toUpperCase() || '?';
   }
 
   aplicarFiltros() {
-    const q = this.normalizar(this.busqueda.trim());
+    const q = sinTildes(this.busqueda.trim());
     this.visibles = this.ordenados.filter(t =>
       (this.filtroNivel === 'todos' || t.nivelVista === this.filtroNivel) &&
-      (!q || this.normalizar(t.nombres || '').includes(q)));
+      (!q || sinTildes(t.nombres || '').includes(q)));
   }
 
   cambiarFiltro(nivel: FiltroNivel) {

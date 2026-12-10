@@ -1,4 +1,5 @@
 import { Component, Input, OnInit } from '@angular/core';
+import { sinTildes } from '../../utils/texto';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -77,7 +78,7 @@ export class MateriasDocenteComponent implements OnInit {
   }
 
   get opciones(): CatalogoItem[] {
-    const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const norm = (t: string) => sinTildes(t).trim();
     const ya = new Set(this.materias.map(m => norm(m.nombre_asignatura)));
     return this.catalogo.filter(m => !ya.has(norm(m.nombre)));
   }

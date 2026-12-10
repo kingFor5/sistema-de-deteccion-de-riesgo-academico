@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { sinTildes } from '../utils/texto';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -99,16 +100,12 @@ export class AuditoriaAccesosPage implements OnInit {
     this.fallidosHoy = this.todos.filter(r => !r.exitoso && new Date(r.fecha_hora).toDateString() === hoy).length;
   }
 
-  private normalizar(t: string): string {
-    return (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  }
-
   private reagrupar() {
-    const q = this.normalizar(this.filtroTexto.trim());
+    const q = sinTildes(this.filtroTexto.trim());
 
     const lista = this.todos.filter(r =>
       (this.filtroExitoso === '' || String(r.exitoso ? 1 : 0) === this.filtroExitoso) &&
-      (!q || this.normalizar(`${r.correo_intentado} ${r.nombre || ''} ${r.apellido || ''}`).includes(q))
+      (!q || sinTildes(`${r.correo_intentado} ${r.nombre || ''} ${r.apellido || ''}`).includes(q))
     );
 
     const hoy = new Date(); hoy.setHours(0, 0, 0, 0);

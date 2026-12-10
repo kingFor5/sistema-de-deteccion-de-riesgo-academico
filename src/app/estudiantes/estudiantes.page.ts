@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { sinTildes } from '../utils/texto';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -122,18 +123,14 @@ export class EstudiantesPage implements OnInit {
     }
   }
 
-  private normalizar(t: string): string {
-    return (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  }
-
   aplicarFiltros() {
-    const q = this.normalizar(this.busqueda.trim());
+    const q = sinTildes(this.busqueda.trim());
     const idCurso = Number(this.filtroCurso);
 
     this.estudiantes = this.todos.filter(e =>
       (!this.filtroEstado || e.estado === this.filtroEstado) &&
       (idCurso <= 0 || Number(e.id_curso) === idCurso) &&
-      (!q || this.normalizar(`${e.nombres} ${e.apellidos} ${e.cedula} ${e.correo || ''}`).includes(q))
+      (!q || sinTildes(`${e.nombres} ${e.apellidos} ${e.cedula} ${e.correo || ''}`).includes(q))
     );
   }
 
