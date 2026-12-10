@@ -39,7 +39,6 @@ export interface MetricasAdmin {
 export interface NivelesRiesgo { bajo: number; medio: number; alto: number; }
 
 export interface FiltrosDirector { id_curso?: number | null; id_paralelo?: number | null; parcial?: string | null; }
-export interface FiltrosDocente { id_paralelo?: number | null; id_asignatura?: number | null; parcial?: string | null; }
 
 export interface DashboardDirector {
   resumen: {
@@ -75,26 +74,6 @@ export interface CasoAtencion {
   promedio: number | null;
 }
 
-export interface DashboardDocente {
-  docente: {
-    paralelos: { id_paralelo: number; nombre_curso: string; nombre_paralelo: string }[];
-    materias: string[];
-  };
-  filtros: { id_paralelo: number | null; id_asignatura: number | null; parcial: string | null };
-  opciones: {
-    paralelos: { id_paralelo: number; nombre_curso: string; nombre_paralelo: string }[];
-    materias: { id_asignatura: number; nombre_asignatura: string; paralelos: number[] }[];
-  };
-  resumen: { estudiantes: number; en_riesgo_alto: number; con_nota_baja: number; casos_nuevos: number };
-  distribucion_riesgo: NivelesRiesgo;
-  promedio_por_parcial: { materia: string; parcial: number; promedio: number }[];
-  nota_baja_por_materia: { materia: string; estudiantes: number }[];
-  estudiantes_nota_baja: { id_estudiante: number; nombres: string; apellidos: string; nombre_curso: string; nombre_paralelo: string; promedio: number }[];
-  asistencia: { asistio: number; falto: number; justificado: number; atraso: number };
-  asistencia_por_paralelo?: { id_paralelo: number; nombre_curso: string; nombre_paralelo: string; asistio: number; falto: number; justificado: number; atraso: number }[];
-  prioritarios: { id_alerta: number; nombres: string; apellidos: string; nombre_curso: string; nombre_paralelo: string; nivel_riesgo: string; probabilidad: number; estado: string }[];
-}
-
 @Injectable({
   providedIn: 'root'
 })
@@ -115,10 +94,6 @@ export class DashboardService {
 
   obtenerDashboardDirector(filtros: FiltrosDirector = {}): Observable<DashboardDirector> {
     return this.http.get<DashboardDirector>(`${this.apiUrl}/director`, { params: this.aParametros(filtros) });
-  }
-
-  obtenerDashboardDocente(filtros: FiltrosDocente = {}): Observable<DashboardDocente> {
-    return this.http.get<DashboardDocente>(`${this.apiUrl}/docente`, { params: this.aParametros(filtros) });
   }
 
   obtenerPanelDocente(filtros: FiltrosPanelDocente = {}): Observable<PanelDocente> {

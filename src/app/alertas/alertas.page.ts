@@ -50,7 +50,6 @@ export class AlertasPage implements OnInit, OnDestroy {
   vistaActual: 'alertas' | 'porCurso' | 'historialCorreos' = 'alertas';
 
   banner: BannerMetricas | null = null;
-  cargandoBanner = false;
 
   tarjetasCurso: TarjetaCurso[] = [];
   cargandoTarjetas = false;
@@ -217,14 +216,6 @@ export class AlertasPage implements OnInit, OnDestroy {
     if (alerta.nivel_riesgo === 'alto') return 'alta';
     if (alerta.nivel_riesgo === 'medio' && p >= 0.7) return 'alta';
     return 'media';
-  }
-
-  prioridadColor(alerta: AlertaRiesgo): string {
-    const pr = this.prioridad(alerta);
-    if (pr === 'critica') return 'danger';
-    if (pr === 'alta') return 'warning';
-    if (pr === 'baja') return 'success';
-    return 'medium';
   }
 
   prioridadLabel(alerta: AlertaRiesgo): string {
@@ -609,16 +600,9 @@ export class AlertasPage implements OnInit, OnDestroy {
   }
 
   cargarBanner() {
-    this.cargandoBanner = true;
     this.alertasService.obtenerBanner().subscribe({
-      next: (resp) => {
-        this.banner = resp;
-        this.cargandoBanner = false;
-      },
-      error: (err) => {
-        console.error('Error al cargar el banner:', err);
-        this.cargandoBanner = false;
-      }
+      next: (resp) => { this.banner = resp; },
+      error: (err) => console.error('Error al cargar el banner:', err),
     });
   }
 

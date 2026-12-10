@@ -75,7 +75,6 @@ export class HojaCalificacionesPage implements OnInit {
   idAsignaturaSeleccionada: number | null = null;
   parcialSeleccionado: '1' | '2' | '3' = '1';
 
-  cargandoSelectores = false;
   cargandoHoja = false;
   error = '';
 
@@ -145,10 +144,9 @@ export class HojaCalificacionesPage implements OnInit {
   }
 
   private cargarCursos() {
-    this.cargandoSelectores = true;
     this.estudiantesService.obtenerCursos().subscribe({
-      next: (cursos) => { this.cursos = cursos; this.cargandoSelectores = false; },
-      error: () => { this.cargandoSelectores = false; }
+      next: (cursos) => { this.cursos = cursos; },
+      error: (err) => console.error('Error al cargar cursos:', err),
     });
   }
 

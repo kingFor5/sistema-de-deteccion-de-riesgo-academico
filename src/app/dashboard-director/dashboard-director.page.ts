@@ -43,7 +43,6 @@ import { CampanaNotificacionesComponent } from '../componentes/campana-notificac
 export class DashboardDirectorPage implements OnInit, OnDestroy {
 
   usuario: any;
-  totalNotificacionesNoLeidas = 0;
   idUsuarioLogueado = 0;
 
   datos: DashboardDirector | null = null;
@@ -84,7 +83,6 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
   readonly UMBRAL_ASISTENCIA = 85;
 
   private suscripcionWs?: Subscription;
-  private suscripcionNoLeidas?: Subscription;
 
   /** Saludo según la hora del equipo del usuario. */
   get saludo(): string {
@@ -127,7 +125,6 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
   ngOnInit() {
     this.usuario = this.authService.obtenerUsuario();
     this.idUsuarioLogueado = this.usuario?.id_usuario ?? 0;
-    this.suscripcionNoLeidas = this.notiService.noLeidas$.subscribe((n) => (this.totalNotificacionesNoLeidas = n));
     this.cargarDashboard();
 
     this.suscripcionWs = this.wsService.nuevaNotificacion$.subscribe(async (noti) => {
@@ -142,7 +139,7 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    this.suscripcionWs?.unsubscribe(); this.suscripcionNoLeidas?.unsubscribe();
+    this.suscripcionWs?.unsubscribe();
     this.suscripcionDashboard?.unsubscribe();
   }
 

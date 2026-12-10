@@ -61,11 +61,9 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
   metricas: MetricasAdmin | null = null;
   cargando = false;
   error = '';
-  totalNotificacionesNoLeidas = 0;
   idUsuarioLogueado = 0;
 
   private suscripcionWs?: Subscription;
-  private suscripcionNoLeidas?: Subscription;
 
   /** Módulos agrupados por tema, para encontrarlos más rápido. */
   readonly grupos: { titulo: string; modulos: Modulo[] }[] = [
@@ -168,7 +166,6 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
   ngOnInit() {
     this.usuario = this.authService.obtenerUsuario();
     this.idUsuarioLogueado = this.usuario?.id_usuario ?? 0;
-    this.suscripcionNoLeidas = this.notificacionesService.noLeidas$.subscribe((n) => (this.totalNotificacionesNoLeidas = n));
     this.cargarMetricas();
 
     this.suscripcionWs = this.wsService.nuevaNotificacion$.subscribe(async (noti) => {
@@ -183,7 +180,7 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    this.suscripcionWs?.unsubscribe(); this.suscripcionNoLeidas?.unsubscribe();
+    this.suscripcionWs?.unsubscribe();
   }
 
   private primeraVista = true;

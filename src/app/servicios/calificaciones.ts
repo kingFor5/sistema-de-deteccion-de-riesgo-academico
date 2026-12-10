@@ -169,22 +169,6 @@ export class CalificacionesService {
     return this.http.get<RosterCalificaciones>(`${this.apiUrl}/roster`, { params });
   }
 
-  registrarCalificaciones(
-    idAsignatura: number,
-    idCurso: number,
-    idParalelo: number,
-    parcial: string,
-    registros: RegistroNota[]
-  ): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}/registrar`, {
-      id_asignatura: idAsignatura,
-      id_curso: idCurso,
-      id_paralelo: idParalelo,
-      parcial,
-      registros
-    });
-  }
-
   cerrarPeriodo(idAsignatura: number, idCurso: number, idParalelo: number, parcial: string): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/cerrar-periodo`, {
       id_asignatura: idAsignatura,

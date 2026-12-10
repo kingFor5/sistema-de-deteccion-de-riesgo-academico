@@ -48,7 +48,6 @@ const ETIQUETA_NIVEL: Record<Nivel, string> = { alto: 'Alto', medio: 'Medio', ba
 })
 export class DashboardDocentePage implements OnInit, OnDestroy {
   nombreDocente = 'Docente';
-  totalNotificacionesNoLeidas = 0;
   idUsuarioLogueado = 0;
   totalIntervencionesPendientes = 0;
   totalIntervencionesVencidas = 0;
@@ -80,7 +79,6 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
   grafico: 'notas' | 'detalle' = 'notas';
 
   private suscripcionWs?: Subscription;
-  private suscripcionNoLeidas?: Subscription;
   private primeraVista = true;
 
   constructor(
@@ -105,7 +103,6 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
     this.idUsuarioLogueado = usuario.id_usuario;
     this.nombreDocente = `${usuario.nombre} ${usuario.apellido}`;
 
-    this.suscripcionNoLeidas = this.notiService.noLeidas$.subscribe((n) => (this.totalNotificacionesNoLeidas = n));
     this.cargarResumenIntervenciones();
     this.cargarPanel();
 
@@ -118,7 +115,7 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy() { this.suscripcionWs?.unsubscribe(); this.suscripcionNoLeidas?.unsubscribe(); }
+  ngOnDestroy() { this.suscripcionWs?.unsubscribe(); }
 
   ionViewWillEnter() {
     if (this.primeraVista) { this.primeraVista = false; return; }
@@ -441,7 +438,5 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
 
   irNotificaciones() { this.router.navigate(['/notificaciones']); }
   irPanelIntervenciones() { this.router.navigate(['/panel-intervenciones']); }
-  irCalificaciones() { this.router.navigate(['/hoja-calificaciones']); }
-  irAsistencia() { this.router.navigate(['/asistencia']); }
   cerrarSesion() { this.authService.cerrarSesion(); this.router.navigate(['/login']); }
 }

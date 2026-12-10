@@ -133,17 +133,6 @@ export class NotificacionesPage implements OnInit {
     return f.toLocaleDateString('es-EC', { day: 'numeric', month: 'short' });
   }
 
-  colorPrioridad(prioridad: string): string {
-    switch (prioridad) {
-      case 'critica':
-        return 'danger';
-      case 'alta':
-        return 'warning';
-      default:
-        return 'medium';
-    }
-  }
-
   async marcarLeida(notif: Notificacion) {
     if (notif.leido === 1) return;
 

@@ -80,7 +80,6 @@ export class FormularioDocenteComponent implements OnInit {
   readonly urlConsultaSenescyt = 'https://titulos-edusuperior.minedec.gob.ec/consulta-titulos-web/faces/vista/consulta/consulta.xhtml';
 
   readonly tiposDocumento = TIPOS_DOCUMENTO;
-  readonly generos = ['Masculino', 'Femenino'];
   tiposContrato: CatalogoItem[] = [];
 
   readonly maxNacimiento = fechaISOHaceAnios(18);

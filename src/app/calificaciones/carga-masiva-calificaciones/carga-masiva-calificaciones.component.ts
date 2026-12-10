@@ -79,7 +79,6 @@ export class CargaMasivaCalificacionesComponent {
   guardandoPlantilla = false;
   errorPlantilla = '';
   archivoPlantilla: File | null = null;
-  nombrePlantilla = '';
   previa: PrevisualizacionPlantilla | null = null;
   trimestresElegidos = new Set<number>();
 
@@ -260,7 +259,6 @@ export class CargaMasivaCalificacionesComponent {
       return;
     }
     this.archivoPlantilla = archivo;
-    this.nombrePlantilla = archivo.name;
     this.procesandoPlantilla = true;
     this.calificacionesService.previsualizarPlantilla(archivo, this.idCurso, this.idParalelo, this.idAsignatura).subscribe({
       next: (resp) => {
