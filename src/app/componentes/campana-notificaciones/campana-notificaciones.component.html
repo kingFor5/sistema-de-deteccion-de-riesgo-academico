@@ -1,5 +1,7 @@
 <ion-button class="campana" (click)="abrir()"
   [attr.aria-label]="noLeidas > 0 ? 'Notificaciones: ' + noLeidas + ' sin leer' : 'Notificaciones'">
-  <ion-icon name="notifications-outline"></ion-icon>
-  <ion-badge class="campana__numero" *ngIf="noLeidas > 0">{{ etiqueta }}</ion-badge>
+  <span class="campana__caja">
+    <ion-icon name="notifications-outline"></ion-icon>
+    <ion-badge class="campana__numero" *ngIf="noLeidas > 0">{{ etiqueta }}</ion-badge>
+  </span>
 </ion-button>
