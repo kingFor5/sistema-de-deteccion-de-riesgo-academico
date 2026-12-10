@@ -62,6 +62,28 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
 
   private suscripcionWs?: Subscription;
 
+  /** Saludo según la hora del equipo del usuario. */
+  get saludo(): string {
+    const hora = new Date().getHours();
+    if (hora < 12) return 'Buenos días';
+    if (hora < 19) return 'Buenas tardes';
+    return 'Buenas noches';
+  }
+
+  get primerNombre(): string {
+    return String(this.usuario?.nombre ?? '').trim().split(/\s+/)[0] || '';
+  }
+
+  get iniciales(): string {
+    const inicial = (texto: unknown) => String(texto ?? '').trim().charAt(0).toUpperCase();
+    return `${inicial(this.usuario?.nombre)}${inicial(this.usuario?.apellido)}` || '?';
+  }
+
+  get fechaHoy(): string {
+    const texto = new Date().toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+  }
+
   constructor(
     private authService: AuthService,
     private router: Router,

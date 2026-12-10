@@ -20,9 +20,18 @@
 
 <ion-content class="ion-padding">
 
-  <p class="bienvenida" *ngIf="usuario">
-    Hola, {{ usuario.nombre }} {{ usuario.apellido }} — vista institucional de riesgo académico.
-  </p>
+  <section class="bienvenida" *ngIf="usuario">
+    <div class="bienvenida__avatar">{{ iniciales }}</div>
+    <div class="bienvenida__texto">
+      <h2>{{ saludo }}, {{ primerNombre }}</h2>
+      <span class="bienvenida__rol">Dirección</span>
+      <p>Vista institucional del riesgo académico</p>
+    </div>
+    <div class="bienvenida__fecha">
+      <ion-icon name="calendar-outline"></ion-icon>
+      <span>{{ fechaHoy }}</span>
+    </div>
+  </section>
 
   <h3 class="titulo-seccion titulo-seccion--compacto">Accesos rápidos</h3>
 
