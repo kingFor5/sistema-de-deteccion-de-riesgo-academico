@@ -104,10 +104,12 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
 
-  /** Lista de revisión: lo que está al día y lo que falta, con su botón para arreglarlo. */
-  get tareas(): Tarea[] {
-    const m = this.metricas;
-    if (!m) return [];
+  /** Lista de revisión. Se calcula una sola vez al llegar las métricas: si se recalculara en cada
+   *  ciclo de dibujo, Angular recrearía los iconos y entraría en un bucle sin fin. */
+  tareas: Tarea[] = [];
+  pendientes = 0;
+
+  private armarTareas(m: MetricasAdmin): Tarea[] {
     const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios);
     const ficha = m.docentes.sinFichaCompleta;
     const materias = m.docentes.sinMaterias;
@@ -132,9 +134,6 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
     ];
   }
 
-  get pendientes(): number {
-    return this.tareas.filter((t) => t.pendiente).length;
-  }
 
   constructor(
     private authService: AuthService,
@@ -217,6 +216,8 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
     this.dashboardService.obtenerMetricasAdmin().subscribe({
       next: (resp) => {
         this.metricas = resp;
+        this.tareas = this.armarTareas(resp);
+        this.pendientes = this.tareas.filter((t) => t.pendiente).length;
         this.cargando = false;
       },
       error: (err) => {
