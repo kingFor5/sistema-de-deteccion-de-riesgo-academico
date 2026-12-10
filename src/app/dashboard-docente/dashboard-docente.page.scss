@@ -110,7 +110,8 @@ ion-content { --background: var(--app-bg); }
   &--bajo { background: var(--risk-bajo-bg); color: var(--risk-bajo-texto); } &--academico { background: #E8ECF4; color: #3B4A6B; }
   &--sin { background: #EEF1F5; color: #475569; } }
 
-.ficha { border-top: 4px solid var(--app-navy); }
+// La ficha mide lo que su contenido y acompaña al desplazarse por la lista.
+.ficha { border-top: 4px solid var(--app-navy); align-self: flex-start; position: sticky; top: 12px; }
 .motivos { margin: 0; padding-left: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
 .notas { display: flex; flex-direction: column; gap: 7px; }
 .nota-fila { display: grid; grid-template-columns: 124px 1fr 44px; gap: 8px; align-items: center; font-size: 13px; }
@@ -123,7 +124,7 @@ ion-content { --background: var(--app-bg); }
 .protocolo { background: #EEF2FF; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 14px;
   strong { color: var(--app-navy); } }
 .protocolo__parte { font-weight: 600; color: var(--app-navy); }
-.acciones { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.acciones { margin-top: 4px; display: flex; flex-direction: column; gap: 10px; }
 .caja-gris { background: #F8FAFC; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .caja-sugerencia { border: 1px solid var(--app-navy); border-left: 6px solid var(--app-navy); border-radius: 12px; padding: 12px 14px;
   display: flex; flex-direction: column; gap: 8px; font-size: 15px; }

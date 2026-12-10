@@ -282,6 +282,8 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
         ? `Todos tus ${conNota.length} estudiantes tienen 7 o más. Promedio del curso: ${this.promedio}.`
         : `${bajo7} de ${conNota.length} estudiantes (${Math.round(100 * bajo7 / conNota.length)} %) tienen menos de 7`
           + (cerca > 0 ? `; ${cerca} ${cerca === 1 ? 'está' : 'están'} entre 6 y 6,99 y ${cerca === 1 ? 'puede' : 'pueden'} aprobar con apoyo.` : '.');
+    const sinNota = this.filas.length - conNota.length;
+    if (sinNota > 0 && this.lecturaNotas) this.lecturaNotas += ` ${sinNota} ${sinNota === 1 ? 'estudiante aún no tiene' : 'estudiantes aún no tienen'} nota.`;
 
     // Sin filtro: los que están en riesgo y también los que van bajo 7 en tu materia.
     const base = this.foco

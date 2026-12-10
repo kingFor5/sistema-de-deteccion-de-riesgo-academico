@@ -191,7 +191,7 @@
       <section class="tarjeta" aria-labelledby="t-hist" *ngIf="grafico === 'notas'">
         <h2 id="t-hist">¿Cómo se reparten las notas de mi materia?</h2>
         <p class="lectura" *ngIf="lecturaNotas"><ion-icon name="bulb-outline" aria-hidden="true"></ion-icon>{{ lecturaNotas }}</p>
-        <p class="sub">{{ filas.length }} estudiantes, promedio {{ promedio }} al cierre del T{{ panel.parcial }}. Las barras rojas y naranjas están bajo 7. Toca una barra para ver esos estudiantes.</p>
+        <p class="sub">Promedio del curso: {{ promedio }} al cierre del T{{ panel.parcial }}. Las barras rojas y naranjas están bajo 7. Toca una barra para ver esos estudiantes.</p>
         <div class="histograma">
           <span class="linea-siete" aria-hidden="true"></span>
           <span class="linea-siete__texto">Aprueba desde 7</span>
