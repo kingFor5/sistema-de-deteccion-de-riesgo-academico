@@ -40,6 +40,7 @@ export interface EstudianteAsistenciaReporte {
   asistio: number;
   falto: number;
   justificado: number;
+  atraso: number;
   porcentaje_asistencia: number | null;
   porcentaje_ausentismo: number | null;
 }
