@@ -84,6 +84,7 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
   readonly UMBRAL_ASISTENCIA = 85;
 
   private suscripcionWs?: Subscription;
+  private suscripcionNoLeidas?: Subscription;
 
   /** Saludo según la hora del equipo del usuario. */
   get saludo(): string {
@@ -126,11 +127,10 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
   ngOnInit() {
     this.usuario = this.authService.obtenerUsuario();
     this.idUsuarioLogueado = this.usuario?.id_usuario ?? 0;
-    this.cargarNotificacionesNoLeidas();
+    this.suscripcionNoLeidas = this.notiService.noLeidas$.subscribe((n) => (this.totalNotificacionesNoLeidas = n));
     this.cargarDashboard();
 
     this.suscripcionWs = this.wsService.nuevaNotificacion$.subscribe(async (noti) => {
-      this.cargarNotificacionesNoLeidas();
       const toast = await this.toastCtrl.create({
         message: `🔔 ${noti.titulo}`,
         duration: 4000,
@@ -142,7 +142,7 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    this.suscripcionWs?.unsubscribe();
+    this.suscripcionWs?.unsubscribe(); this.suscripcionNoLeidas?.unsubscribe();
     this.suscripcionDashboard?.unsubscribe();
   }
 
@@ -155,17 +155,7 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
   }
 
   cargarNotificacionesNoLeidas() {
-    if (!this.idUsuarioLogueado) {
-      this.totalNotificacionesNoLeidas = 0;
-      return;
-    }
-
-    this.notiService.obtenerNotificaciones(this.idUsuarioLogueado, true).subscribe({
-      next: (resp) => {
-        this.totalNotificacionesNoLeidas = (resp.notificaciones || []).length;
-      },
-      error: (err) => console.error('Error al obtener notificaciones no leídas en director', err),
-    });
+    this.notiService.refrescarNoLeidas();
   }
 
   cargarDashboard(forzar = false) {

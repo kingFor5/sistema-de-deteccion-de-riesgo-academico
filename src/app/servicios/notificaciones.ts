@@ -41,8 +41,8 @@ export class NotificacionesService {
       this.noLeidas$.next(0);
       return;
     }
-    this.obtenerNotificaciones(idUsuario, true).subscribe({
-      next: (resp) => this.noLeidas$.next((resp.notificaciones || []).length),
+    this.http.get<{ total: number }>(`${this.apiUrl}/no-leidas/contador`).subscribe({
+      next: (resp) => this.noLeidas$.next(Number(resp.total) || 0),
       error: () => { /* si falla, la campana conserva el último número */ },
     });
   }

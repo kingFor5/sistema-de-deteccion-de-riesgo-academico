@@ -80,6 +80,7 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
   grafico: 'notas' | 'detalle' = 'notas';
 
   private suscripcionWs?: Subscription;
+  private suscripcionNoLeidas?: Subscription;
   private primeraVista = true;
 
   constructor(
@@ -104,12 +105,11 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
     this.idUsuarioLogueado = usuario.id_usuario;
     this.nombreDocente = `${usuario.nombre} ${usuario.apellido}`;
 
-    this.cargarNotificacionesNoLeidas();
+    this.suscripcionNoLeidas = this.notiService.noLeidas$.subscribe((n) => (this.totalNotificacionesNoLeidas = n));
     this.cargarResumenIntervenciones();
     this.cargarPanel();
 
     this.suscripcionWs = this.wsService.nuevaNotificacion$.subscribe(async (noti) => {
-      this.cargarNotificacionesNoLeidas();
       const toast = await this.toastCtrl.create({
         message: `🔔 ${noti.titulo}`, duration: 4000, position: 'top',
         color: noti.prioridad === 'critica' ? 'danger' : 'warning',
@@ -118,7 +118,7 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy() { this.suscripcionWs?.unsubscribe(); }
+  ngOnDestroy() { this.suscripcionWs?.unsubscribe(); this.suscripcionNoLeidas?.unsubscribe(); }
 
   ionViewWillEnter() {
     if (this.primeraVista) { this.primeraVista = false; return; }
@@ -149,10 +149,7 @@ export class DashboardDocentePage implements OnInit, OnDestroy {
   }
 
   cargarNotificacionesNoLeidas() {
-    this.notiService.obtenerNotificaciones(this.idUsuarioLogueado, true).subscribe({
-      next: (r) => { this.totalNotificacionesNoLeidas = (r.notificaciones || []).length; },
-      error: (err) => console.error('Error al obtener notificaciones no leídas', err),
-    });
+    this.notiService.refrescarNoLeidas();
   }
 
   get esT2(): boolean { return this.panel?.parcial === '2'; }

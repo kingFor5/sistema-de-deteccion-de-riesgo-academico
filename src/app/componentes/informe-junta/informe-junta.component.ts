@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonIcon, IonSpinner, AlertController, ToastController } from '@ionic/angular/standalone';
@@ -19,7 +19,8 @@ import { EstudiantesService, Curso, Paralelo } from '../../servicios/estudiantes
 })
 export class InformeJuntaComponent implements OnInit {
 
-  cursos: Curso[] = [];
+  /** Los cursos los carga la página de Reportes y se los pasa, para no pedirlos dos veces. */
+  @Input() cursos: Curso[] = [];
   paralelos: Paralelo[] = [];
 
   parcial: '1' | '2' | '3' | '' = '';
@@ -51,10 +52,6 @@ export class InformeJuntaComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.estudiantesService.obtenerCursos().subscribe({
-      next: (resp) => this.cursos = resp,
-      error: (err) => console.error('Error al cargar cursos:', err)
-    });
     this.cargarDestinatarios();
   }
 

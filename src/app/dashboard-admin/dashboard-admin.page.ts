@@ -65,6 +65,7 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
   idUsuarioLogueado = 0;
 
   private suscripcionWs?: Subscription;
+  private suscripcionNoLeidas?: Subscription;
 
   /** Módulos agrupados por tema, para encontrarlos más rápido. */
   readonly grupos: { titulo: string; modulos: Modulo[] }[] = [
@@ -167,11 +168,10 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
   ngOnInit() {
     this.usuario = this.authService.obtenerUsuario();
     this.idUsuarioLogueado = this.usuario?.id_usuario ?? 0;
-    this.cargarNotificacionesPendientes();
+    this.suscripcionNoLeidas = this.notificacionesService.noLeidas$.subscribe((n) => (this.totalNotificacionesNoLeidas = n));
     this.cargarMetricas();
 
     this.suscripcionWs = this.wsService.nuevaNotificacion$.subscribe(async (noti) => {
-      this.cargarNotificacionesPendientes();
       const toast = await this.toastCtrl.create({
         message: `🔔 ${noti.titulo}`,
         duration: 4000,
@@ -183,7 +183,7 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    this.suscripcionWs?.unsubscribe();
+    this.suscripcionWs?.unsubscribe(); this.suscripcionNoLeidas?.unsubscribe();
   }
 
   private primeraVista = true;
@@ -195,19 +195,7 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
   }
 
   cargarNotificacionesPendientes() {
-    if (!this.idUsuarioLogueado) {
-      this.totalNotificacionesNoLeidas = 0;
-      return;
-    }
-
-    this.notificacionesService.obtenerNotificaciones(this.idUsuarioLogueado, true).subscribe({
-      next: (resp) => {
-        this.totalNotificacionesNoLeidas = (resp.notificaciones || []).length;
-      },
-      error: () => {
-        this.totalNotificacionesNoLeidas = 0;
-      },
-    });
+    this.notificacionesService.refrescarNoLeidas();
   }
 
   cargarMetricas() {

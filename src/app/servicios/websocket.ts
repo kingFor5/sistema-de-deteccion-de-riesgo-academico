@@ -34,7 +34,8 @@ export class WebsocketService {
     this.tokenSocket = token;
 
     this.socket = io(this.urlSocket, {
-      auth: { token }
+      auth: { token },
+      transports: ['websocket'],
     });
 
     this.socket.on('connect', () => {
