@@ -8,11 +8,102 @@ ion-card {
   box-shadow: var(--app-card-shadow);
 }
 
+// Encabezado de presentación
 .intro-ejecutivo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   margin: 0 0 4px;
-  font-size: 0.92em;
-  line-height: 1.5;
-  color: var(--app-text-secundario);
+  padding: 16px 20px;
+  background: linear-gradient(135deg, var(--app-surface) 0%, var(--app-accent-gold-soft) 160%);
+  border: 1px solid var(--app-borde);
+  border-left: 4px solid var(--app-accent-gold);
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-card-shadow);
+
+  .intro-ejecutivo__icono {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: var(--app-navy);
+    color: var(--app-accent-gold);
+    font-size: 24px;
+    box-shadow: 0 4px 12px rgba(11, 19, 43, 0.2);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--app-text-principal);
+  }
+
+  p {
+    margin: 4px 0 0;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: var(--app-text-secundario);
+  }
+}
+
+// Indicadores con franja e icono de color
+.indicador {
+  --tono: var(--app-navy);
+  --tono-suave: #E8EEFB;
+  position: relative;
+  overflow: hidden;
+  gap: 6px;
+  padding-top: 16px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 4px;
+    background: var(--tono);
+  }
+
+  &--verde  { --tono: #137333; --tono-suave: #E6F4EA; }
+  &--azul   { --tono: #1A237E; --tono-suave: #E8EEFB; }
+  &--rojo   { --tono: #C5221F; --tono-suave: #FDECEA; }
+  &--dorado { --tono: #9A7B3F; --tono-suave: #F1E6CE; }
+
+  .indicador__cabecera {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .indicador__icono {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--tono-suave);
+    color: var(--tono);
+    font-size: 16px;
+  }
+
+  .indicador__progreso {
+    display: block;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--app-borde);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      min-width: 3px;
+      border-radius: 3px;
+      background: var(--tono);
+    }
+  }
 }
 
 .resumen-dato__nota {
@@ -25,6 +116,7 @@ ion-card {
 .fila-ejecutiva {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: start;
   gap: 16px;
   margin-bottom: 16px;
 
@@ -33,10 +125,82 @@ ion-card {
   &--completa { grid-template-columns: minmax(0, 1fr); }
 }
 
+.titulo-con-icono {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 1.2em;
+    color: var(--app-accent-gold);
+  }
+}
+
+// Mensaje cuando un gráfico todavía no tiene datos
+.estado-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px 16px;
+  text-align: center;
+  background: var(--app-bg);
+  border: 1px dashed var(--app-borde);
+  border-radius: 12px;
+
+  ion-icon {
+    font-size: 28px;
+    color: var(--app-accent-gold);
+    margin-bottom: 2px;
+  }
+
+  strong {
+    font-size: 0.92rem;
+    color: var(--app-text-principal);
+  }
+
+  span {
+    max-width: 440px;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--app-text-secundario);
+  }
+}
+
+// Nota final sobre qué cuenta como caso
+.nota-casos {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 4px 0 8px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, var(--app-surface) 0%, var(--app-accent-gold-soft) 180%);
+  border: 1px solid var(--app-borde);
+  border-left: 4px solid var(--app-accent-gold);
+  border-radius: 12px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--app-text-secundario);
+
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--app-accent-gold);
+  }
+
+  strong { color: var(--app-text-principal); }
+}
+
 .sin-margen-superior { margin-top: 0; margin-bottom: 8px; }
 
 @media (max-width: 900px) {
   .fila-ejecutiva { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 480px) {
+  .intro-ejecutivo { align-items: flex-start; padding: 14px; }
+  .intro-ejecutivo .intro-ejecutivo__icono { width: 42px; height: 42px; font-size: 20px; }
 }
 /* Efectividad por tipo de intervención */
 .tabla-efectividad {

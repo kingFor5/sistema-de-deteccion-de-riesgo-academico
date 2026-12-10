@@ -11,6 +11,12 @@ import {
   configAvanceCasos,
   configIntervencionesResponsable,
 } from '../graficos/configuraciones';
+import { addIcons } from 'ionicons';
+import {
+  alarmOutline, arrowUpCircleOutline, briefcaseOutline, checkmarkDoneOutline, clipboardOutline,
+  folderOpenOutline, funnelOutline, hourglassOutline, informationCircleOutline, peopleOutline,
+  personAddOutline, ribbonOutline, timeOutline, trendingUpOutline,
+} from 'ionicons/icons';
 
 @Component({
   selector: 'app-dashboard-kpis',
@@ -32,7 +38,13 @@ export class DashboardKpisPage implements OnInit, OnDestroy {
 
   private suscripcion?: Subscription;
 
-  constructor(private prediccionService: PrediccionService) {}
+  constructor(private prediccionService: PrediccionService) {
+    addIcons({
+      alarmOutline, arrowUpCircleOutline, briefcaseOutline, checkmarkDoneOutline, clipboardOutline,
+      folderOpenOutline, funnelOutline, hourglassOutline, informationCircleOutline, peopleOutline,
+      personAddOutline, ribbonOutline, timeOutline, trendingUpOutline,
+    });
+  }
 
   ngOnInit() {
     this.cargarKpis();

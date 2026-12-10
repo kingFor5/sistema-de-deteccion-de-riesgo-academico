@@ -19,32 +19,55 @@
 
   <ng-container *ngIf="datos">
 
-    <p class="intro-ejecutivo">
-      Cómo responde la institución a las alertas de riesgo: si los casos se atienden, qué tan rápido
-      y si la intervención da resultado. El panorama del riesgo está en el panel del director.
-    </p>
+    <section class="intro-ejecutivo">
+      <div class="intro-ejecutivo__icono">
+        <ion-icon name="briefcase-outline"></ion-icon>
+      </div>
+      <div>
+        <h2>Gestión de casos de riesgo</h2>
+        <p>
+          Cómo responde la institución a las alertas: si los casos se atienden, qué tan rápido
+          y si la intervención da resultado. El panorama del riesgo está en el panel del director.
+        </p>
+      </div>
+    </section>
 
     <div class="resumen-fila" [class.recargando]="cargando">
-      <div class="resumen-dato">
-        <span class="resumen-dato__etiqueta">Eficacia de la intervención</span>
+      <div class="resumen-dato indicador indicador--verde">
+        <span class="indicador__cabecera">
+          <span class="indicador__icono"><ion-icon name="trending-up-outline"></ion-icon></span>
+          <span class="resumen-dato__etiqueta">Eficacia de la intervención</span>
+        </span>
         <span class="resumen-dato__valor">{{ porcentaje(datos.gestion.eficacia_pct) }}</span>
         <span class="resumen-dato__nota">{{ notaEficacia() }}</span>
       </div>
 
-      <div class="resumen-dato">
-        <span class="resumen-dato__etiqueta">Casos atendidos</span>
+      <div class="resumen-dato indicador indicador--azul">
+        <span class="indicador__cabecera">
+          <span class="indicador__icono"><ion-icon name="checkmark-done-outline"></ion-icon></span>
+          <span class="resumen-dato__etiqueta">Casos atendidos</span>
+        </span>
         <span class="resumen-dato__valor">{{ porcentaje(datos.gestion.cobertura_pct) }}</span>
+        <span class="indicador__progreso" *ngIf="datos.gestion.cobertura_pct !== null">
+          <span [style.width.%]="datos.gestion.cobertura_pct"></span>
+        </span>
         <span class="resumen-dato__nota">{{ notaCobertura() }}</span>
       </div>
 
-      <div class="resumen-dato">
-        <span class="resumen-dato__etiqueta">Con plazo vencido</span>
+      <div class="resumen-dato indicador indicador--rojo">
+        <span class="indicador__cabecera">
+          <span class="indicador__icono"><ion-icon name="alarm-outline"></ion-icon></span>
+          <span class="resumen-dato__etiqueta">Con plazo vencido</span>
+        </span>
         <span class="resumen-dato__valor" [class.resumen-dato__valor--alto]="datos.gestion.con_plazo_vencido > 0">{{ datos.gestion.con_plazo_vencido }}</span>
         <span class="resumen-dato__nota">Casos sin resolver con la fecha objetivo pasada</span>
       </div>
 
-      <div class="resumen-dato">
-        <span class="resumen-dato__etiqueta">Escalados a dirección</span>
+      <div class="resumen-dato indicador indicador--dorado">
+        <span class="indicador__cabecera">
+          <span class="indicador__icono"><ion-icon name="arrow-up-circle-outline"></ion-icon></span>
+          <span class="resumen-dato__etiqueta">Escalados a dirección</span>
+        </span>
         <span class="resumen-dato__valor" [class.resumen-dato__valor--medio]="datos.gestion.escalados > 0">{{ datos.gestion.escalados }}</span>
         <span class="resumen-dato__nota">Riesgo alto sin atender tras más de {{ datos.umbral_escalamiento_horas }} horas</span>
       </div>
@@ -54,7 +77,9 @@
 
       <ion-card>
         <ion-card-header>
-          <ion-card-title class="tarjeta-grafico__titulo">Tiempo de respuesta por docente</ion-card-title>
+          <ion-card-title class="tarjeta-grafico__titulo titulo-con-icono">
+            <ion-icon name="time-outline"></ion-icon>Tiempo de respuesta por docente
+          </ion-card-title>
         </ion-card-header>
         <ion-card-content>
           <p class="tarjeta-grafico__nota sin-margen-superior">
@@ -65,7 +90,11 @@
           <app-grafico *ngIf="cfgTiempo; else sinTiempo" [config]="cfgTiempo" [alto]="altoTiempo"
             descripcion="Horas hasta la primera acción de cada docente, con el límite de escalamiento"></app-grafico>
           <ng-template #sinTiempo>
-            <p class="grafico-vacio">Todavía no hay acciones registradas por docentes responsables.</p>
+            <div class="estado-vacio">
+              <ion-icon name="hourglass-outline"></ion-icon>
+              <strong>Aún no hay respuestas registradas</strong>
+              <span>Aparecerá cuando los docentes registren su primera acción en un caso.</span>
+            </div>
           </ng-template>
 
           <p class="tarjeta-grafico__nota" *ngIf="cfgTiempo">
@@ -80,13 +109,19 @@
 
       <ion-card>
         <ion-card-header>
-          <ion-card-title class="tarjeta-grafico__titulo">Cómo avanzan los casos</ion-card-title>
+          <ion-card-title class="tarjeta-grafico__titulo titulo-con-icono">
+            <ion-icon name="funnel-outline"></ion-icon>Cómo avanzan los casos
+          </ion-card-title>
         </ion-card-header>
         <ion-card-content>
           <app-grafico *ngIf="cfgAvance; else sinAvance" [config]="cfgAvance" [alto]="240"
             descripcion="Casos, casos con acción registrada, resueltos y resueltos con mejora"></app-grafico>
           <ng-template #sinAvance>
-            <p class="grafico-vacio">Todavía no hay casos para mostrar.</p>
+            <div class="estado-vacio">
+              <ion-icon name="folder-open-outline"></ion-icon>
+              <strong>Aún no hay casos</strong>
+              <span>Los casos aparecen cuando una predicción genera alertas de riesgo alto o medio.</span>
+            </div>
           </ng-template>
 
           <p class="tarjeta-grafico__nota" *ngIf="cfgAvance">
@@ -101,7 +136,9 @@
     <div class="fila-ejecutiva fila-ejecutiva--completa" [class.recargando]="cargando">
       <ion-card>
         <ion-card-header>
-          <ion-card-title class="tarjeta-grafico__titulo">Efectividad por tipo de intervención</ion-card-title>
+          <ion-card-title class="tarjeta-grafico__titulo titulo-con-icono">
+            <ion-icon name="ribbon-outline"></ion-icon>Efectividad por tipo de intervención
+          </ion-card-title>
         </ion-card-header>
         <ion-card-content>
           <p class="tarjeta-grafico__nota sin-margen-superior">
@@ -125,7 +162,11 @@
             </div>
           </div>
           <ng-template #sinEfectividad>
-            <p class="grafico-vacio">Todavía no hay intervenciones completadas con su resultado registrado.</p>
+            <div class="estado-vacio">
+              <ion-icon name="clipboard-outline"></ion-icon>
+              <strong>Aún no hay resultados de intervenciones</strong>
+              <span>Se llenará cuando se completen intervenciones y se registre cómo respondió el estudiante.</span>
+            </div>
           </ng-template>
         </ion-card-content>
       </ion-card>
@@ -134,13 +175,19 @@
     <div class="fila-ejecutiva fila-ejecutiva--completa" [class.recargando]="cargando">
       <ion-card>
         <ion-card-header>
-          <ion-card-title class="tarjeta-grafico__titulo">Intervenciones por responsable</ion-card-title>
+          <ion-card-title class="tarjeta-grafico__titulo titulo-con-icono">
+            <ion-icon name="people-outline"></ion-icon>Intervenciones por responsable
+          </ion-card-title>
         </ion-card-header>
         <ion-card-content>
           <app-grafico *ngIf="cfgIntervenciones; else sinIntervenciones" [config]="cfgIntervenciones" [alto]="altoIntervenciones"
             descripcion="Intervenciones completadas, pendientes y vencidas de cada responsable"></app-grafico>
           <ng-template #sinIntervenciones>
-            <p class="grafico-vacio">Todavía no hay intervenciones registradas.</p>
+            <div class="estado-vacio">
+              <ion-icon name="person-add-outline"></ion-icon>
+              <strong>Aún no hay intervenciones asignadas</strong>
+              <span>Aparecerán cuando un docente o el director acepte o registre una intervención.</span>
+            </div>
           </ng-template>
 
           <p class="tarjeta-grafico__nota" *ngIf="cfgIntervenciones">
@@ -150,10 +197,13 @@
       </ion-card>
     </div>
 
-    <p class="tarjeta-grafico__nota">
-      Los casos son las alertas de estudiantes activos con riesgo alto o medio, más las que ya se gestionaron.
-      Las alertas de riesgo bajo que nadie ha tomado no se cuentan.
-    </p>
+    <div class="nota-casos">
+      <ion-icon name="information-circle-outline"></ion-icon>
+      <span>
+        <strong>Casos:</strong> alertas de estudiantes activos con riesgo alto o medio, más las que ya se gestionaron.
+        Las alertas de riesgo bajo que nadie ha tomado no se cuentan.
+      </span>
+    </div>
 
   </ng-container>
 
