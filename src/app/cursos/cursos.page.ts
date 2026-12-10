@@ -91,8 +91,12 @@ export class CursosPage implements OnInit {
   textoBusqueda = '';
 
   cursoExpandidoId: number | null = null;
+  // Paralelos de la tarjeta abierta con «Ver paralelos».
   detalleParalelos: ParaleloDetalle[] = [];
   cargandoDetalle = false;
+  // Paralelos del modal «Gestionar»: lista aparte para no reemplazar la de la tarjeta abierta.
+  paralelosGestion: ParaleloDetalle[] = [];
+  cargandoGestion = false;
 
   mostrarModalGestion = false;
   cursoEnGestion: CursoResumen | null = null;
@@ -209,19 +213,25 @@ export class CursosPage implements OnInit {
     }
 
     this.cursoExpandidoId = curso.id_curso;
+    this.detalleParalelos = [];
     this.cargarDetalle(curso.id_curso);
   }
 
-  private cargarDetalle(idCurso: number) {
-    this.cargandoDetalle = true;
+  // Carga los paralelos de un curso para la tarjeta o para el modal de gestión.
+  // Si mientras tanto se abrió otro curso, la respuesta se descarta.
+  private cargarDetalle(idCurso: number, paraGestion = false) {
+    const vigente = () => paraGestion ? this.cursoEnGestion?.id_curso === idCurso : this.cursoExpandidoId === idCurso;
+    if (paraGestion) this.cargandoGestion = true; else this.cargandoDetalle = true;
     this.cursosAdminService.obtenerDetalleAdmin(idCurso).subscribe({
       next: (resp) => {
-        this.detalleParalelos = resp;
-        this.cargandoDetalle = false;
+        if (!vigente()) return;
+        if (paraGestion) { this.paralelosGestion = resp; this.cargandoGestion = false; }
+        else { this.detalleParalelos = resp; this.cargandoDetalle = false; }
       },
       error: (err) => {
         console.error('Error al cargar el detalle del curso:', err);
-        this.cargandoDetalle = false;
+        if (!vigente()) return;
+        if (paraGestion) this.cargandoGestion = false; else this.cargandoDetalle = false;
       }
     });
   }
@@ -246,7 +256,7 @@ export class CursosPage implements OnInit {
     this.tutorSeleccionado = null;
     this.mostrarModalGestion = true;
 
-    this.cargarDetalle(curso.id_curso);
+    this.cargarDetalle(curso.id_curso, true);
 
     this.docentesService.obtenerDocentes({ estado: 'activo' }).subscribe({
       next: (resp) => this.docentesDisponibles = resp,
@@ -255,8 +265,12 @@ export class CursosPage implements OnInit {
   }
 
   cerrarGestion() {
+    const idCurso = this.cursoEnGestion?.id_curso;
     this.mostrarModalGestion = false;
     this.cursoEnGestion = null;
+    this.paralelosGestion = [];
+    // Si la tarjeta de ese mismo curso está abierta, se recarga por si cambiaron paralelos o tutores.
+    if (idCurso && this.cursoExpandidoId === idCurso) this.cargarDetalle(idCurso);
   }
 
   async crearParalelo() {

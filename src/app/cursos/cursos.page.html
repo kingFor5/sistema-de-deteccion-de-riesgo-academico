@@ -139,7 +139,7 @@
           <h2 class="mdl__titulo">{{ cursoEnGestion?.nombre_curso }}</h2>
           <p class="mdl__sub">
             Jornada {{ cursoEnGestion?.seccion || 'sin definir' }} ·
-            {{ detalleParalelos.length }} {{ detalleParalelos.length === 1 ? 'paralelo' : 'paralelos' }}
+            {{ paralelosGestion.length }} {{ paralelosGestion.length === 1 ? 'paralelo' : 'paralelos' }}
           </p>
         </div>
         <button type="button" class="mdl__cerrar" (click)="cerrarGestion()" aria-label="Cerrar">
@@ -165,13 +165,13 @@
 
         <section class="mdl__seccion">
           <h3 class="mdl__seccion-titulo">Paralelos y tutores</h3>
-          <div class="pares-cargando" *ngIf="cargandoDetalle"><ion-spinner name="dots"></ion-spinner></div>
-          <p class="pares-vacio" *ngIf="!cargandoDetalle && detalleParalelos.length === 0">
+          <div class="pares-cargando" *ngIf="cargandoGestion"><ion-spinner name="dots"></ion-spinner></div>
+          <p class="pares-vacio" *ngIf="!cargandoGestion && paralelosGestion.length === 0">
             Este curso todavía no tiene paralelos. Crea el primero más abajo.
           </p>
 
-          <ul class="pares" *ngIf="!cargandoDetalle && detalleParalelos.length > 0">
-            <li class="par" *ngFor="let p of detalleParalelos" [class.par--activo]="paraleloSeleccionadoParaTutor === p.id_paralelo">
+          <ul class="pares" *ngIf="!cargandoGestion && paralelosGestion.length > 0">
+            <li class="par" *ngFor="let p of paralelosGestion" [class.par--activo]="paraleloSeleccionadoParaTutor === p.id_paralelo">
               <div class="par__fila">
                 <span class="par__letra">{{ p.nombre_paralelo }}</span>
                 <div class="par__info">
