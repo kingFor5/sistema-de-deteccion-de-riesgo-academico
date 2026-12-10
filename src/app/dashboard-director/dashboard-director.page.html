@@ -27,21 +27,37 @@
   <h3 class="titulo-seccion titulo-seccion--compacto">Accesos rápidos</h3>
 
   <div class="accesos-rapidos">
-    <button class="acceso-rapido" (click)="irAlertas()">
-      <ion-icon name="alert-circle-outline"></ion-icon>
-      <span>Alertas y casos críticos</span>
+    <button class="acceso-rapido acceso-rapido--alertas" (click)="irAlertas()">
+      <span class="acceso-rapido__icono"><ion-icon name="alert-circle-outline"></ion-icon></span>
+      <span class="acceso-rapido__texto">
+        <span class="acceso-rapido__titulo">Alertas y casos críticos</span>
+        <span class="acceso-rapido__detalle">Casos de riesgo alto y medio</span>
+      </span>
+      <ion-icon class="acceso-rapido__flecha" name="chevron-forward-outline"></ion-icon>
     </button>
-    <button class="acceso-rapido" (click)="irReporteAsistencia()">
-      <ion-icon name="bar-chart-outline"></ion-icon>
-      <span>Asistencia institucional</span>
+    <button class="acceso-rapido acceso-rapido--asistencia" (click)="irReporteAsistencia()">
+      <span class="acceso-rapido__icono"><ion-icon name="calendar-outline"></ion-icon></span>
+      <span class="acceso-rapido__texto">
+        <span class="acceso-rapido__titulo">Asistencia institucional</span>
+        <span class="acceso-rapido__detalle">Asistencia por curso y fecha</span>
+      </span>
+      <ion-icon class="acceso-rapido__flecha" name="chevron-forward-outline"></ion-icon>
     </button>
-    <button class="acceso-rapido" (click)="irReportes()">
-      <ion-icon name="document-text-outline"></ion-icon>
-      <span>Reportes ejecutivos</span>
+    <button class="acceso-rapido acceso-rapido--reportes" (click)="irReportes()">
+      <span class="acceso-rapido__icono"><ion-icon name="document-text-outline"></ion-icon></span>
+      <span class="acceso-rapido__texto">
+        <span class="acceso-rapido__titulo">Reportes ejecutivos</span>
+        <span class="acceso-rapido__detalle">PDF, Excel e informe para la junta</span>
+      </span>
+      <ion-icon class="acceso-rapido__flecha" name="chevron-forward-outline"></ion-icon>
     </button>
-    <button class="acceso-rapido" (click)="irDashboardKpis()">
-      <ion-icon name="stats-chart-outline"></ion-icon>
-      <span>Dashboard ejecutivo</span>
+    <button class="acceso-rapido acceso-rapido--dashboard" (click)="irDashboardKpis()">
+      <span class="acceso-rapido__icono"><ion-icon name="stats-chart-outline"></ion-icon></span>
+      <span class="acceso-rapido__texto">
+        <span class="acceso-rapido__titulo">Dashboard ejecutivo</span>
+        <span class="acceso-rapido__detalle">Indicadores clave de la institución</span>
+      </span>
+      <ion-icon class="acceso-rapido__flecha" name="chevron-forward-outline"></ion-icon>
     </button>
   </div>
 
@@ -84,10 +100,19 @@
 
       <button type="button" class="filtro__limpiar" *ngIf="hayFiltros" (click)="limpiarFiltros()">Limpiar filtros ✕</button>
     </div>
-    <p class="tarjeta-grafico__nota">
-      El curso y el paralelo filtran todos los gráficos. El trimestre filtra los promedios y las materias
-      reprobadas; la asistencia no se divide por trimestre.
-    </p>
+    <div class="nota-filtros">
+      <ion-icon class="nota-filtros__icono" name="information-circle-outline"></ion-icon>
+      <ul>
+        <li>
+          <ion-icon name="funnel-outline"></ion-icon>
+          <span><strong>Curso y paralelo:</strong> filtran todos los gráficos.</span>
+        </li>
+        <li>
+          <ion-icon name="calendar-outline"></ion-icon>
+          <span><strong>Trimestre:</strong> filtra los promedios y las materias reprobadas; la asistencia y el riesgo no se dividen por trimestre.</span>
+        </li>
+      </ul>
+    </div>
 
     <div class="resumen-fila" [class.recargando]="cargandoDashboard">
       <div class="resumen-dato">

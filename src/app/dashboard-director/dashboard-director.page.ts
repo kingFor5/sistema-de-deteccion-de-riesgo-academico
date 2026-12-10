@@ -11,7 +11,10 @@ import { AuthService } from '../servicios/auth';
 import { NotificacionesService } from '../servicios/notificaciones';
 import { WebsocketService } from '../servicios/websocket';
 import { addIcons } from 'ionicons';
-import { logOutOutline, notificationsOutline, barChartOutline, documentTextOutline, alertCircleOutline, statsChartOutline } from 'ionicons/icons';
+import {
+  logOutOutline, notificationsOutline, barChartOutline, documentTextOutline, alertCircleOutline, statsChartOutline,
+  calendarOutline, chevronForwardOutline, funnelOutline, informationCircleOutline,
+} from 'ionicons/icons';
 import { GraficoComponent } from '../componentes/grafico/grafico.component';
 import { DashboardService, DashboardDirector } from '../servicios/dashboard';
 import {
@@ -67,7 +70,10 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
     private toastCtrl: ToastController,
     private dashboardService: DashboardService,
   ) {
-    addIcons({notificationsOutline,logOutOutline,alertCircleOutline,barChartOutline,documentTextOutline,statsChartOutline});
+    addIcons({
+      notificationsOutline, logOutOutline, alertCircleOutline, barChartOutline, documentTextOutline, statsChartOutline,
+      calendarOutline, chevronForwardOutline, funnelOutline, informationCircleOutline,
+    });
   }
 
   ngOnInit() {
