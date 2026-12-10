@@ -9,19 +9,35 @@
 
 <ion-content class="ion-padding">
 
-  <p class="intro-reportes">{{ descripcionPagina }}</p>
+  <section class="intro-reportes">
+    <div class="intro-icono">
+      <ion-icon name="document-text-outline"></ion-icon>
+    </div>
+    <div class="intro-texto">
+      <h2>Reportes institucionales</h2>
+      <p>{{ descripcionPagina }}</p>
+      <div class="intro-etiquetas">
+        <span class="etiqueta rendimiento"><ion-icon name="stats-chart-outline"></ion-icon>Rendimiento</span>
+        <span class="etiqueta asistencia"><ion-icon name="calendar-outline"></ion-icon>Asistencia</span>
+        <span class="etiqueta riesgo"><ion-icon name="warning-outline"></ion-icon>Riesgo</span>
+      </div>
+    </div>
+  </section>
 
   <ion-card class="tarjeta-filtros">
     <ion-card-content>
 
       <ion-segment [(ngModel)]="tipo" (ionChange)="limpiarResultados()" class="segmento-tipo">
-        <ion-segment-button value="rendimiento">
+        <ion-segment-button value="rendimiento" layout="icon-start">
+          <ion-icon name="stats-chart-outline"></ion-icon>
           <ion-label>Rendimiento</ion-label>
         </ion-segment-button>
-        <ion-segment-button value="asistencia">
+        <ion-segment-button value="asistencia" layout="icon-start">
+          <ion-icon name="calendar-outline"></ion-icon>
           <ion-label>Asistencia</ion-label>
         </ion-segment-button>
-        <ion-segment-button value="riesgo">
+        <ion-segment-button value="riesgo" layout="icon-start">
+          <ion-icon name="warning-outline"></ion-icon>
           <ion-label>Riesgo</ion-label>
         </ion-segment-button>
       </ion-segment>

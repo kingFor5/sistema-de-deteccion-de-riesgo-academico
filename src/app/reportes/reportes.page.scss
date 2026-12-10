@@ -17,17 +17,42 @@ ion-card {
 }
 
 .segmento-tipo {
-  margin-bottom: 12px;
+  margin-bottom: 14px;
   --background: var(--app-bg);
-  border-radius: 10px;
+  border: 1px solid var(--app-borde);
+  border-radius: 12px;
   padding: 4px;
 
   ion-segment-button {
-    --indicator-color: var(--app-navy);
+    --color: var(--app-text-principal);
     --color-checked: #FFFFFF;
-    font-size: 0.85em;
+    --indicator-color: var(--app-navy);
+    --indicator-height: 100%;
+    --indicator-box-shadow: 0 3px 10px rgba(11, 19, 43, 0.25);
+    --border-radius: 9px;
+    --padding-top: 6px;
+    --padding-bottom: 6px;
+    font-size: 0.9em;
+    font-weight: 600;
+    letter-spacing: 0;
     text-transform: none;
-    min-height: 34px;
+    min-height: 40px;
+
+    // La pestaña elegida se rellena completa (no solo una raya abajo),
+    // para que el texto blanco quede sobre fondo azul marino.
+    &::part(indicator) {
+      padding: 0;
+    }
+
+    &::part(indicator-background) {
+      height: 100%;
+      border-radius: 9px;
+    }
+
+    ion-icon {
+      font-size: 1.1em;
+      margin-inline-end: 6px;
+    }
   }
 }
 
@@ -148,9 +173,76 @@ ion-card {
   font-size: 0.88em;
 }
 
+// Encabezado de presentación de la página
 .intro-reportes {
-  margin: 0 0 12px;
-  font-size: 0.92em;
-  line-height: 1.5;
-  color: var(--app-text-secundario);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 16px;
+  padding: 18px 20px;
+  background: linear-gradient(135deg, var(--app-surface) 0%, var(--app-accent-gold-soft) 160%);
+  border: 1px solid var(--app-borde);
+  border-left: 4px solid var(--app-accent-gold);
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-card-shadow);
+
+  .intro-icono {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--app-navy);
+    color: var(--app-accent-gold);
+    font-size: 26px;
+    box-shadow: 0 4px 12px rgba(11, 19, 43, 0.2);
+  }
+
+  .intro-texto {
+    min-width: 0;
+
+    h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--app-text-principal);
+    }
+
+    p {
+      margin: 4px 0 10px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: var(--app-text-secundario);
+    }
+  }
+
+  .intro-etiquetas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+
+    ion-icon { font-size: 0.95em; }
+
+    &.rendimiento { background: #E8EEFB; color: #1A237E; }
+    &.asistencia  { background: #E6F4EA; color: #137333; }
+    &.riesgo      { background: #FDECEA; color: #C5221F; }
+  }
+
+  @media (max-width: 480px) {
+    align-items: flex-start;
+    padding: 14px;
+
+    .intro-icono { width: 42px; height: 42px; font-size: 21px; }
+  }
 }

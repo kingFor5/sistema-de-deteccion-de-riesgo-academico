@@ -34,10 +34,12 @@ import { addIcons } from 'ionicons';
 
 import { InformeJuntaComponent } from '../componentes/informe-junta/informe-junta.component';
 import {
+  calendarOutline,
   documentTextOutline,
   downloadOutline,
   statsChartOutline,
-  timeOutline
+  timeOutline,
+  warningOutline
 } from 'ionicons/icons';
 
 @Component({
@@ -94,7 +96,7 @@ export class ReportesPage implements OnInit {
   error = '';
 
   readonly tituloPagina = 'Reportes para junta';
-  readonly descripcionPagina = 'Reportes de toda la institución: rendimiento, asistencia y riesgo de cualquier curso o paralelo.';
+  readonly descripcionPagina = 'Rendimiento, asistencia y riesgo de cualquier curso o paralelo, listos para la junta.';
   readonly tituloHistorial = 'Historial de reportes generados';
 
   constructor(
@@ -103,7 +105,7 @@ export class ReportesPage implements OnInit {
     private asistenciaService: AsistenciaService,
     private route: ActivatedRoute
   ) {
-    addIcons({ documentTextOutline, downloadOutline, statsChartOutline, timeOutline });
+    addIcons({ calendarOutline, documentTextOutline, downloadOutline, statsChartOutline, timeOutline, warningOutline });
   }
 
   ngOnInit() {
