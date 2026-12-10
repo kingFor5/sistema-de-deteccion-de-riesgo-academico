@@ -137,8 +137,8 @@ export class CatalogosPage implements OnInit {
 
   iniciales(nombre: string): string {
     const palabras = nombre.replace(/[()/.]/g, ' ').split(/\s+/).filter(w => w.length > 1);
-    const ini = palabras.slice(0, 2).map(w => w[0]).join('');
-    return (ini || nombre.slice(0, 2)).toUpperCase();
+    const ini = palabras.length >= 2 ? palabras[0][0] + palabras[1][0] : (palabras[0] ?? nombre).slice(0, 2);
+    return ini.toUpperCase();
   }
 
   textoUso(i: CatalogoGestion): string {
