@@ -6,7 +6,6 @@ import {
   IonHeader,
   IonTitle,
   IonToolbar,
-  IonButton,
   IonIcon,
   IonButtons,
   ModalController,
@@ -37,7 +36,6 @@ type EstudianteLista = Estudiante & { nombre_curso?: string; nombre_paralelo?: s
     IonHeader,
     IonTitle,
     IonToolbar,
-    IonButton,
     IonIcon,
     IonButtons,
   ]
