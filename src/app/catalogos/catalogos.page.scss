@@ -127,3 +127,20 @@
   .estado { margin-left: 50px; }
   .fila__acciones { margin-left: auto; }
 }
+
+// ── Menos tarjetas: las opciones forman una sola lista con separadores ──
+.fila {
+  margin: 0; border: 0; border-bottom: 1px solid var(--app-borde); border-radius: 0; box-shadow: none;
+  background: var(--app-surface, #fff);
+  &:first-of-type { border-top-left-radius: 14px; border-top-right-radius: 14px; }
+  &:last-child { border-bottom: 0; border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; }
+  &:hover { background: #FAF8F3; border-color: var(--app-borde); }
+}
+.lista { border: 1px solid var(--app-borde); border-radius: 14px; box-shadow: var(--app-card-shadow); overflow: hidden; }
+// Pestañas como selector segmentado, no cuatro tarjetas
+.pestanas { gap: 0; padding: 4px; background: #ECEAE5; border-radius: 16px; }
+.pestana {
+  border: 0; border-radius: 12px; background: none; box-shadow: none;
+  &:hover { transform: none; background: rgba(255, 255, 255, .55); }
+  &--activa { border: 0; padding: 12px 14px; background: var(--app-surface); box-shadow: 0 2px 8px rgba(11, 19, 43, .1); }
+}

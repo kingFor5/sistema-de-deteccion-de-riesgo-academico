@@ -218,3 +218,32 @@ ion-content { --background: var(--app-bg); }
   }
 }
 .fila-paneles > .tarjeta--completa { flex-basis: 100%; }
+
+// ── Menos tarjetas ──
+// Indicadores en una sola franja con divisiones
+.kpis {
+  gap: 0; background: var(--app-surface); border: 1px solid var(--app-borde);
+  border-radius: 16px; overflow: hidden; box-shadow: var(--app-card-shadow, 0 2px 10px rgba(0, 0, 0, .05));
+}
+.kpi {
+  border: 0; border-radius: 0; box-shadow: -1px 0 0 var(--app-borde), 0 -1px 0 var(--app-borde);
+  &:hover { background: #FAF8F3; }
+  &--activo { background: #EEF1F6; box-shadow: -1px 0 0 var(--app-borde), 0 -1px 0 var(--app-borde), inset 0 -3px 0 var(--app-navy); }
+}
+// La lista principal queda abierta, sin marco
+.tarjeta--ancha { background: none; border: 0; padding: 4px 0 0; }
+.tarjeta h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--app-text-secundario); }
+.tabla-foco__fila:hover { background: var(--app-surface); }
+// La ficha es un panel lateral de color suave: el detalle de lo que elegiste
+.ficha {
+  background: #F4F6FA; border: 0; border-top: 0; border-left: 4px solid var(--app-navy);
+  border-radius: 0 16px 16px 0;
+  h2 { font-size: 18px; text-transform: none; letter-spacing: 0; color: var(--app-navy); }
+}
+// Pestañas subrayadas sobre el gráfico
+.pestanas-graficos {
+  gap: 0; padding: 0; margin-bottom: 0; background: none; border: 0; border-bottom: 1px solid var(--app-borde); border-radius: 0;
+  button { border-radius: 0 !important; background: none !important; color: var(--app-text-secundario) !important; border-bottom: 3px solid transparent !important; margin-bottom: -1px; }
+  button.activo, button.activa { color: var(--app-navy) !important; border-bottom-color: var(--app-accent-gold) !important; }
+}
+.pestanas-graficos + .fila-paneles .tarjeta, .pestanas-graficos ~ .tarjeta { border-top: 0; border-radius: 0 0 16px 16px; }

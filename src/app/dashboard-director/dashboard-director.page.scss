@@ -9,12 +9,6 @@ ion-content {
   align-items: center;
   gap: 16px;
   margin: 4px 0 20px;
-  padding: 16px 20px;
-  background: linear-gradient(135deg, var(--app-surface) 0%, var(--app-accent-gold-soft) 160%);
-  border: 1px solid var(--app-borde);
-  border-left: 4px solid var(--app-accent-gold);
-  border-radius: var(--app-card-radius);
-  box-shadow: var(--app-card-shadow);
 
   .bienvenida__avatar {
     flex-shrink: 0;
@@ -126,8 +120,6 @@ ion-content {
   align-items: center;
   gap: 14px;
   width: 100%;
-  min-height: 84px;
-  padding: 16px 16px 16px 18px;
   background: var(--app-surface);
   border: 1px solid var(--app-borde);
   border-radius: 16px;
@@ -138,14 +130,6 @@ ion-content {
   overflow: hidden;
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 
-  // Franja de color a la izquierda
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 4px;
-    background: var(--tono);
-  }
 
   &--alertas    { --tono: #C5221F; --tono-suave: #FDECEA; }
   &--asistencia { --tono: #137333; --tono-suave: #E6F4EA; }
@@ -179,11 +163,6 @@ ion-content {
     line-height: 1.25;
   }
 
-  .acceso-rapido__detalle {
-    font-size: 0.76rem;
-    color: var(--app-text-secundario);
-    line-height: 1.3;
-  }
 
   .acceso-rapido__flecha {
     flex-shrink: 0;
@@ -547,3 +526,60 @@ $azul: #1A4D8F;
   strong { color: var(--app-text-principal); }
   span { font-size: .85rem; color: var(--app-text-secundario); }
 }
+
+// ── Menos tarjetas: cada tipo de información con su propio recurso visual ──
+// Saludo directo sobre el fondo, sin caja
+.bienvenida {
+  padding: 0 0 16px; margin: 0 0 16px; border-bottom: 1px solid var(--app-borde);
+}
+// Accesos rápidos como barra de enlaces
+.accesos-rapidos { display: flex; flex-wrap: wrap; gap: 8px; }
+.acceso-rapido {
+  width: auto; padding: 6px 14px 6px 6px; gap: 8px;
+  border-radius: 999px; box-shadow: none;
+  .acceso-rapido__icono { width: 32px; height: 32px; font-size: 17px; }
+  .acceso-rapido__titulo { font-size: .86rem; }
+  &:hover { transform: none; box-shadow: none; background: var(--tono-suave); }
+}
+// Cifras clave en una sola franja
+.resumen {
+  gap: 0; background: var(--app-surface); border: 1px solid var(--app-borde);
+  border-radius: 16px; overflow: hidden; box-shadow: var(--app-card-shadow);
+}
+.resumen__dato {
+  border: 0; border-radius: 0; box-shadow: none; box-shadow: -1px 0 0 var(--app-borde), 0 -1px 0 var(--app-borde);
+  &:is(button):hover { transform: none; box-shadow: -1px 0 0 var(--app-borde), 0 -1px 0 var(--app-borde); background: #FAF8F3; }
+}
+// Casos urgentes: lista abierta
+.atencion { padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.atencion__cabecera h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+.caso { padding: 12px 6px; &:hover { background: var(--app-surface); } }
+// Pestañas subrayadas y gráficos en un solo lienzo con divisiones
+.pestanas {
+  gap: 0; padding: 0; background: none; border: 0; border-bottom: 1px solid var(--app-borde); border-radius: 0;
+  button {
+    border-radius: 0; border-bottom: 3px solid transparent; margin-bottom: -1px;
+    &:hover { background: none; }
+    &.activa { background: none; color: var(--app-navy); border-bottom-color: var(--app-accent-gold); ion-icon { color: var(--app-accent-gold); } }
+  }
+}
+.panel-graficos {
+  gap: 0; background: var(--app-surface); border: 1px solid var(--app-borde);
+  border-radius: var(--app-card-radius); box-shadow: var(--app-card-shadow); overflow: hidden;
+}
+.grafico {
+  padding: 18px 20px; background: none; border: 0; border-radius: 0;
+  box-shadow: -1px 0 0 var(--app-borde), 0 -1px 0 var(--app-borde);
+  h4 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--app-text-secundario); }
+}
+// Proceso de casos como línea de avance
+.pasos { gap: 4px; }
+.paso {
+  align-items: center; text-align: center; padding: 12px 8px 4px;
+  background: none !important; border: 0; border-top: 5px solid var(--app-navy); border-radius: 0;
+  &:hover { background: var(--app-bg) !important; }
+  &--aviso { border-top-color: $medio; }
+  &--info { border-top-color: $azul; }
+  &--bien { border-top-color: $bajo; }
+}
+.paso__flecha { top: -12px; right: -11px; transform: none; padding: 2px; border-radius: 50%; background: var(--app-surface); }

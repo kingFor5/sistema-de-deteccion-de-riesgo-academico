@@ -279,3 +279,29 @@ ion-card {
     .barra-efectividad, > span:last-child:empty { display: none; }
   }
 }
+
+// ── Menos tarjetas ──
+// Presentación directa sobre el fondo
+.intro-ejecutivo {
+  padding: 0 0 16px; margin-bottom: 16px;
+  background: none; border: 0; border-bottom: 1px solid var(--app-borde); border-radius: 0; box-shadow: none;
+}
+// Indicadores en una franja con divisiones
+:host .resumen-fila {
+  gap: 0; background: var(--app-surface); border: 1px solid var(--app-borde);
+  border-radius: 16px; overflow: hidden; box-shadow: var(--app-card-shadow);
+}
+:host .resumen-dato {
+  border: 0; border-radius: 0; box-shadow: -1px 0 0 var(--app-borde), 0 -1px 0 var(--app-borde);
+  background: none;
+}
+// Cada fila de gráficos es un solo lienzo dividido, no tarjetas sueltas
+:host .fila-ejecutiva {
+  gap: 0; background: var(--app-surface); border: 1px solid var(--app-borde);
+  border-radius: var(--app-card-radius); box-shadow: var(--app-card-shadow); overflow: hidden;
+  ion-card {
+    --background: transparent; background: transparent; border-radius: 0;
+    box-shadow: -1px 0 0 var(--app-borde), 0 -1px 0 var(--app-borde);
+  }
+  .tarjeta-grafico__titulo { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--app-text-secundario); }
+}

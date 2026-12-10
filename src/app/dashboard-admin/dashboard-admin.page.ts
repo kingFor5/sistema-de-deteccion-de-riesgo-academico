@@ -108,6 +108,7 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
    *  ciclo de dibujo, Angular recrearía los iconos y entraría en un bucle sin fin. */
   tareas: Tarea[] = [];
   pendientes = 0;
+  alDia = 0;
 
   private armarTareas(m: MetricasAdmin): Tarea[] {
     const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios);
@@ -218,6 +219,7 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
         this.metricas = resp;
         this.tareas = this.armarTareas(resp);
         this.pendientes = this.tareas.filter((t) => t.pendiente).length;
+        this.alDia = this.tareas.length - this.pendientes;
         this.cargando = false;
       },
       error: (err) => {

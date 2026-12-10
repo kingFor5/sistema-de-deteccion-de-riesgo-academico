@@ -1077,3 +1077,29 @@ ion-alert.alerta-cierre {
   .alerta-cierre__cancelar { background: #F1EEE6; color: #475569; }
   .alerta-cierre__confirmar { background: #0B132B; color: #FFFFFF; box-shadow: inset 0 -3px 0 #C9A35C; }
 }
+/* Diálogos de confirmación generales (los que no traen un estilo propio). */
+ion-alert:not(.alerta-cierre):not(.alerta-junta):not(.dialogo-resultado) {
+  --backdrop-opacity: 0.45;
+  --max-width: min(440px, 92vw);
+  --min-width: min(360px, 92vw);
+
+  .alert-wrapper {
+    border-radius: 20px;
+    background: #FFFFFF;
+    box-shadow: 0 24px 70px rgba(11, 19, 43, 0.3);
+  }
+  .alert-head { padding: 22px 24px 4px; text-align: left; }
+  .alert-title { margin: 0; color: #0B132B; font-size: 1.15rem; font-weight: 700; }
+  .alert-sub-title { margin-top: 4px; color: #64748B; font-size: .9rem; }
+  .alert-message { padding: 8px 24px 6px; color: #334155; font-size: .95rem; line-height: 1.55; }
+  .alert-input-group { padding: 8px 24px; }
+  .alert-button-group { padding: 12px 18px 18px; gap: 10px; justify-content: flex-end; }
+  .alert-button {
+    min-width: 0; height: 42px; margin: 0; padding: 0 18px; border-radius: 12px;
+    font-size: .93rem; font-weight: 700; text-transform: none; letter-spacing: 0;
+    color: #FFFFFF; background: #0B132B;
+  }
+  .alert-button-role-cancel { color: #475569; background: #F1EEE6; }
+  .alert-button-role-destructive { color: #FFFFFF; background: #C5221F; }
+  .alert-button.alerta-boton--aviso { color: #FFFFFF; background: #B06000; }
+}

@@ -57,6 +57,7 @@
       {{ filtro || filtroEstado !== 'todas' ? 'Ninguna opción coincide con la búsqueda o el filtro.' : 'Todavía no hay opciones. Usa "Agregar" para crear la primera.' }}
     </p>
 
+    <div class="lista" *ngIf="visibles.length > 0">
     <div class="fila" *ngFor="let i of visibles" [class.fila--inactiva]="!i.activo">
       <span class="fila__inicial">{{ iniciales(i.nombre) }}</span>
       <div class="fila__texto">
@@ -83,6 +84,7 @@
           <ion-icon [name]="i.en_uso > 0 ? 'lock-closed-outline' : 'trash-outline'"></ion-icon>
         </button>
       </div>
+    </div>
     </div>
 
   </div>

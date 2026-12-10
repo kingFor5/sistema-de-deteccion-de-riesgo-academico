@@ -258,12 +258,14 @@ export class CatalogosPage implements OnInit {
 
   async alternarActivo(item: CatalogoGestion) {
     if (item.activo && item.en_uso > 0) {
+      const n = item.en_uso;
+      const quienes = n === 1 ? `1 docente ${this.lo} tiene y ${this.lo} conservará` : `${n} docentes ${this.lo} tienen y ${this.lo} conservarán`;
       const alerta = await this.alertCtrl.create({
-        header: 'Desactivar',
-        message: `${item.en_uso} docente(s) ${this.lo} tienen y ${this.lo} conservarán. Solo dejará de ofrecerse ${this.dondeSeOfrece}.`,
+        header: `¿Desactivar «${item.nombre}»?`,
+        message: `${quienes}. Solo dejará de ofrecerse ${this.dondeSeOfrece}. Puedes volver a activar${this.lo} cuando quieras.`,
         buttons: [
           { text: 'Cancelar', role: 'cancel' },
-          { text: 'Desactivar', handler: () => { this.aplicarCambio(item, { activo: false }, 'Desactivado.'); return true; } }
+          { text: 'Desactivar', cssClass: 'alerta-boton--aviso', handler: () => { this.aplicarCambio(item, { activo: false }, 'Desactivado.'); return true; } }
         ]
       });
       await alerta.present();
@@ -288,8 +290,8 @@ export class CatalogosPage implements OnInit {
       return;
     }
     const alerta = await this.alertCtrl.create({
-      header: 'Eliminar',
-      message: `¿Eliminar "${item.nombre}"? Nadie ${this.lo} usa, así que no afecta a ningún docente.`,
+      header: `¿Eliminar «${item.nombre}»?`,
+      message: `Ningún docente ${this.lo} usa, así que no afecta a nadie. Esta acción no se puede deshacer.`,
       buttons: [
         { text: 'Cancelar', role: 'cancel' },
         {
