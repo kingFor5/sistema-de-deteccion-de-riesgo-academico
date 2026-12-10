@@ -116,6 +116,7 @@ export class AlertasPage implements OnInit, OnDestroy {
       this.filtroEstado = filtros.estado;
       this.filtroCurso = filtros.curso;
       this.filtroParalelo = filtros.paralelo;
+      if (filtros.buscar) this.textoBusqueda = filtros.buscar;
       this.vinoDePorCurso = false;
       this.vistaActual = 'alertas';
       this.cargarAlertas();

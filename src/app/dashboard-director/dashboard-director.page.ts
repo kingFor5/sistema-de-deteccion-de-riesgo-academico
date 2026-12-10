@@ -2,8 +2,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons, IonIcon,
-  IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonSpinner, IonText, 
-  IonMenuButton, ToastController
+  IonSpinner, IonText, IonMenuButton, ToastController
 } from '@ionic/angular/standalone';
 import { Router, RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -14,14 +13,19 @@ import { addIcons } from 'ionicons';
 import {
   logOutOutline, notificationsOutline, barChartOutline, documentTextOutline, alertCircleOutline, statsChartOutline,
   calendarOutline, chevronForwardOutline, funnelOutline, informationCircleOutline,
+  peopleOutline, warningOutline, alertOutline, folderOpenOutline, arrowUpOutline, arrowDownOutline,
+  removeOutline, checkmarkCircleOutline, timeOutline, schoolOutline, bulbOutline, handLeftOutline,
 } from 'ionicons/icons';
-import { GraficoComponent } from '../componentes/grafico/grafico.component';
-import { DashboardService, DashboardDirector } from '../servicios/dashboard';
-import {
-  ConfigGrafico, COLOR, totalNiveles, configDonaRiesgo, configEvolucion, configRiesgoParalelo,
-  configRendimiento, configBarrasHorizontales, configAlertasEstado, configIntervenciones,
-} from '../graficos/configuraciones';
+import { DashboardService, DashboardDirector, CasoAtencion } from '../servicios/dashboard';
 
+type Pestana = 'riesgo' | 'rendimiento' | 'gestion';
+type Tono = 'bien' | 'medio' | 'mal';
+
+interface Comparacion { texto: string; sube: boolean | null; }
+interface FilaNivel { nivel: 'alto' | 'medio' | 'bajo'; etiqueta: string; n: number; pct: number; antes: number | null; }
+interface FilaParalelo { etiqueta: string; curso: string; paralelo: string; alto: number; medio: number; bajo: number; total: number; pAlto: number; pMedio: number; pBajo: number; pRiesgo: number; }
+interface FilaBarra { etiqueta: string; valor: number; texto: string; ancho: number; tono: Tono; }
+interface Paso { titulo: string; n: number; detalle: string; tono: 'neutro' | 'aviso' | 'info' | 'bien'; estado?: string; }
 
 import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
 
@@ -31,10 +35,9 @@ import { CampanaNotificacionesComponent } from '../componentes/campana-notificac
   styleUrls: ['./dashboard-director.page.scss', '../graficos/tarjetas-graficos.scss'],
   standalone: true,
   imports: [CampanaNotificacionesComponent, 
-    IonMenuButton,IonText, IonSpinner, IonCardContent, IonCardTitle, IonCardHeader, IonCard,
+    IonMenuButton, IonText, IonSpinner,
     CommonModule, RouterModule,
     IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons, IonIcon,
-    GraficoComponent,
   ]
 })
 export class DashboardDirectorPage implements OnInit, OnDestroy {
@@ -52,15 +55,33 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
   filtroParcial: '' | '1' | '2' | '3' = '';
   opcionesParalelo: { id_paralelo: number; etiqueta: string }[] = [];
   private suscripcionDashboard?: Subscription;
-  cfgRiesgo: ConfigGrafico | null = null;
-  cfgEvolucion: ConfigGrafico | null = null;
-  cfgRiesgoParalelo: ConfigGrafico | null = null;
-  cfgRendimiento: ConfigGrafico | null = null;
-  cfgMaterias: ConfigGrafico | null = null;
-  cfgAlertasEstado: ConfigGrafico | null = null;
-  cfgIntervenciones: ConfigGrafico | null = null;
-  altoRiesgoParalelo = 260;
-  altoMaterias = 260;
+
+  /** Pestaña de gráficos abierta. */
+  pestana: Pestana = 'riesgo';
+
+  // Datos ya preparados para mostrar (se recalculan cada vez que llega el panel).
+  compAlto: Comparacion | null = null;
+  compMedio: Comparacion | null = null;
+  trimestreAnterior = '';
+  niveles: FilaNivel[] = [];
+  totalNiveles = 0;
+  paralelos: FilaParalelo[] = [];
+  promedios: FilaBarra[] = [];
+  asistencias: FilaBarra[] = [];
+  materias: FilaBarra[] = [];
+  pasos: Paso[] = [];
+  intervenciones: Paso[] = [];
+  atencion: CasoAtencion[] = [];
+
+  lecturaNiveles = '';
+  lecturaParalelos = '';
+  lecturaPromedios = '';
+  lecturaAsistencia = '';
+  lecturaMaterias = '';
+  lecturaGestion = '';
+
+  readonly UMBRAL_NOTA = 7;
+  readonly UMBRAL_ASISTENCIA = 85;
 
   private suscripcionWs?: Subscription;
 
@@ -97,6 +118,8 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
     addIcons({
       notificationsOutline, logOutOutline, alertCircleOutline, barChartOutline, documentTextOutline, statsChartOutline,
       calendarOutline, chevronForwardOutline, funnelOutline, informationCircleOutline,
+      peopleOutline, warningOutline, alertOutline, folderOpenOutline, arrowUpOutline, arrowDownOutline,
+      removeOutline, checkmarkCircleOutline, timeOutline, schoolOutline, bulbOutline, handLeftOutline,
     });
   }
 
@@ -162,7 +185,7 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
         next: (d) => {
           this.datos = d;
           this.actualizarOpciones();
-          this.armarGraficos(d);
+          this.preparar(d);
           this.cargandoDashboard = false;
         },
         error: (err) => {
@@ -238,44 +261,161 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
     };
   }
 
-  private armarGraficos(d: DashboardDirector) {
-    this.cfgRiesgo = totalNiveles(d.distribucion_riesgo) > 0
-      ? configDonaRiesgo(d.distribucion_riesgo, (nivel) => this.irAlertasFiltradas({ nivel, ...this.contextoFiltro() }))
-      : null;
+  /** Convierte la respuesta del backend en filas listas para mostrar, con su frase de lectura. */
+  private preparar(d: DashboardDirector) {
+    const pct = (n: number, total: number) => (total > 0 ? Math.round((100 * n) / total) : 0);
+    const num = (n: number, dec = 1) => n.toLocaleString('es-EC', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 
-    this.cfgEvolucion = d.evolucion_riesgo.length > 0 ? configEvolucion(d.evolucion_riesgo) : null;
+    // Comparación con el trimestre anterior (solo si hay dos cortes registrados).
+    const evo = d.evolucion_riesgo;
+    const previo = evo.length >= 2 ? evo[evo.length - 2] : null;
+    const actual = evo.length >= 1 ? evo[evo.length - 1] : null;
+    this.trimestreAnterior = previo ? `T${previo.trimestre}` : '';
+    const comparar = (ahora: number | undefined, antes: number | undefined): Comparacion | null => {
+      if (ahora === undefined || antes === undefined || !previo) return null;
+      const dif = ahora - antes;
+      if (dif === 0) return { texto: `igual que en el ${this.trimestreAnterior}`, sube: null };
+      return { texto: `${dif > 0 ? '+' : '−'}${Math.abs(dif)} desde el ${this.trimestreAnterior}`, sube: dif > 0 };
+    };
+    this.compAlto = comparar(actual?.alto, previo?.alto);
+    this.compMedio = comparar(actual?.medio, previo?.medio);
 
-    const riesgoPar = d.riesgo_por_paralelo.filter((f) => f.alto + f.medio + f.bajo > 0);
-    this.cfgRiesgoParalelo = riesgoPar.length > 0
-      ? configRiesgoParalelo(riesgoPar, (curso, paralelo, nivel) => this.irAlertasFiltradas({ curso, paralelo, nivel }))
-      : null;
-    this.altoRiesgoParalelo = Math.max(240, riesgoPar.length * 40 + 90);
+    // Niveles de riesgo.
+    const dr = d.distribucion_riesgo;
+    this.totalNiveles = dr.alto + dr.medio + dr.bajo;
+    this.niveles = ([
+      ['alto', 'Riesgo alto', dr.alto, previo?.alto],
+      ['medio', 'Riesgo medio', dr.medio, previo?.medio],
+      ['bajo', 'Riesgo bajo', dr.bajo, previo?.bajo],
+    ] as const).map(([nivel, etiqueta, n, antes]) => ({ nivel, etiqueta, n, pct: pct(n, this.totalNiveles), antes: antes ?? null }));
+    const enRiesgo = dr.alto + dr.medio;
+    this.lecturaNiveles = this.totalNiveles === 0 ? ''
+      : `${enRiesgo} de cada ${this.totalNiveles} estudiantes evaluados (${pct(enRiesgo, this.totalNiveles)} %) necesitan algún acompañamiento.`;
 
-    const rend = d.rendimiento_por_paralelo.filter((f) => f.promedio !== null || f.asistencia_pct !== null);
-    this.cfgRendimiento = rend.length > 0 ? configRendimiento(rend) : null;
+    // Paralelos ordenados de mayor a menor proporción de riesgo.
+    this.paralelos = d.riesgo_por_paralelo
+      .map((f) => {
+        const total = f.alto + f.medio + f.bajo;
+        return {
+          etiqueta: `${f.nombre_curso} ${f.nombre_paralelo}`, curso: f.nombre_curso, paralelo: f.nombre_paralelo,
+          alto: f.alto, medio: f.medio, bajo: f.bajo, total,
+          pAlto: pct(f.alto, total), pMedio: pct(f.medio, total), pBajo: 100 - pct(f.alto, total) - pct(f.medio, total),
+          pRiesgo: pct(f.alto + f.medio, total),
+        };
+      })
+      .filter((f) => f.total > 0)
+      .sort((a, b) => b.pRiesgo - a.pRiesgo || b.alto - a.alto);
+    const primero = this.paralelos[0];
+    this.lecturaParalelos = primero
+      ? `${primero.etiqueta} es el paralelo con más estudiantes en riesgo: ${primero.alto + primero.medio} de ${primero.total} (${primero.pRiesgo} %).`
+      : '';
 
-    this.cfgMaterias = d.materias_reprobadas.length > 0
-      ? configBarrasHorizontales(
-          d.materias_reprobadas.map((f) => f.materia),
-          d.materias_reprobadas.map((f) => f.estudiantes),
-          COLOR.dorado,
-          'Estudiantes con alguna nota menor a 7')
-      : null;
-    this.altoMaterias = Math.max(240, d.materias_reprobadas.length * 40 + 60);
+    // Promedio por paralelo (sobre 10, aprueba desde 7).
+    const rend = d.rendimiento_por_paralelo;
+    this.promedios = rend.filter((f) => f.promedio !== null)
+      .map((f) => {
+        const v = Number(f.promedio);
+        return { etiqueta: `${f.nombre_curso} ${f.nombre_paralelo}`, valor: v, texto: num(v, 2), ancho: Math.min(100, v * 10),
+          tono: (v < this.UMBRAL_NOTA ? 'mal' : v < 8 ? 'medio' : 'bien') as Tono };
+      })
+      .sort((a, b) => a.valor - b.valor);
+    const bajoSiete = this.promedios.filter((f) => f.valor < this.UMBRAL_NOTA).length;
+    this.lecturaPromedios = this.promedios.length === 0 ? ''
+      : bajoSiete > 0
+        ? `${bajoSiete} ${bajoSiete === 1 ? 'paralelo tiene' : 'paralelos tienen'} promedio menor a 7. El más bajo es ${this.promedios[0].etiqueta} (${this.promedios[0].texto}).`
+        : `Todos los paralelos aprueban en promedio. El más bajo es ${this.promedios[0].etiqueta} (${this.promedios[0].texto}).`;
 
+    // Asistencia por paralelo (referencia: 85 %).
+    this.asistencias = rend.filter((f) => f.asistencia_pct !== null)
+      .map((f) => {
+        const v = Number(f.asistencia_pct);
+        return { etiqueta: `${f.nombre_curso} ${f.nombre_paralelo}`, valor: v, texto: `${num(v, 1)} %`, ancho: Math.min(100, v),
+          tono: (v < 80 ? 'mal' : v < this.UMBRAL_ASISTENCIA ? 'medio' : 'bien') as Tono };
+      })
+      .sort((a, b) => a.valor - b.valor);
+    const bajaAsist = this.asistencias.filter((f) => f.valor < this.UMBRAL_ASISTENCIA).length;
+    this.lecturaAsistencia = this.asistencias.length === 0 ? ''
+      : bajaAsist > 0
+        ? `${bajaAsist} ${bajaAsist === 1 ? 'paralelo está' : 'paralelos están'} por debajo del 85 % de asistencia.`
+        : `Todos los paralelos superan el 85 % de asistencia. El más bajo es ${this.asistencias[0].etiqueta} (${this.asistencias[0].texto}).`;
+
+    // Materias con más estudiantes con nota menor a 7.
+    const maxMat = Math.max(1, ...d.materias_reprobadas.map((f) => f.estudiantes));
+    this.materias = d.materias_reprobadas.map((f, i) => ({
+      etiqueta: f.materia, valor: f.estudiantes, texto: String(f.estudiantes), ancho: (100 * f.estudiantes) / maxMat,
+      tono: (i === 0 ? 'mal' : 'medio') as Tono,
+    }));
+    this.lecturaMaterias = this.materias.length
+      ? `${this.materias[0].etiqueta} es la materia con más estudiantes con alguna nota menor a 7 (${this.materias[0].valor}).`
+      : '';
+
+    // Atención de casos, como una fila de pasos.
     const ae = d.gestion_casos.alertas_por_estado;
-    this.cfgAlertasEstado = ae.nueva + ae['en seguimiento'] + ae.resuelta > 0
-      ? configAlertasEstado(ae, (estado) => this.irAlertasFiltradas({
-        estado,
-        // «Nuevas» abre solo riesgo alto y medio, igual que el número del panel.
-        ...(estado === 'nueva' ? { nivel: 'casos' } : {}),
-        ...this.contextoFiltro(),
-      }))
-      : null;
-
+    const totalCasos = ae.nueva + ae['en seguimiento'] + ae.resuelta;
+    this.pasos = [
+      { titulo: 'Casos detectados', n: totalCasos, detalle: 'riesgo alto o medio', tono: 'neutro' },
+      { titulo: 'Esperan ser tomados', n: ae.nueva, detalle: 'nadie los ha asumido', tono: ae.nueva > 0 ? 'aviso' : 'neutro', estado: 'nueva' },
+      { titulo: 'En seguimiento', n: ae['en seguimiento'], detalle: 'un docente los atiende', tono: 'info', estado: 'en seguimiento' },
+      { titulo: 'Resueltos', n: ae.resuelta, detalle: 'caso cerrado', tono: 'bien', estado: 'resuelta' },
+    ];
     const ie = d.gestion_casos.intervenciones_por_estado;
-    this.cfgIntervenciones = ie.sugerida + ie.pendiente + ie.completada + ie.vencida > 0 ? configIntervenciones(ie) : null;
+    this.intervenciones = [
+      { titulo: 'Sugeridas por decidir', n: ie.sugerida, detalle: 'el sistema las propuso', tono: ie.sugerida > 0 ? 'aviso' : 'neutro' },
+      { titulo: 'Pendientes', n: ie.pendiente, detalle: 'aceptadas, por hacer', tono: 'info' },
+      { titulo: 'Vencidas', n: ie.vencida, detalle: 'pasó su plazo', tono: ie.vencida > 0 ? 'aviso' : 'neutro' },
+      { titulo: 'Completadas', n: ie.completada, detalle: 'ya se realizaron', tono: 'bien' },
+    ];
+    this.lecturaGestion = totalCasos === 0 ? ''
+      : ae.nueva === totalCasos
+        ? `Ningún caso ha sido tomado todavía: los ${ae.nueva} esperan que un docente o el director los asuma.`
+        : `${pct(ae['en seguimiento'] + ae.resuelta, totalCasos)} % de los casos ya están en seguimiento o resueltos.`;
+
+    this.atencion = d.atencion ?? [];
   }
+
+  elegirPestana(p: Pestana) { this.pestana = p; }
+
+  /** Texto corto con el motivo principal del caso. */
+  motivoCaso(c: CasoAtencion): string {
+    const partes: string[] = [];
+    if (c.materias_bajas > 0) partes.push(`${c.materias_bajas} ${c.materias_bajas === 1 ? 'materia' : 'materias'} bajo 7`);
+    if (c.promedio !== null) partes.push(`promedio ${c.promedio.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+    return partes.join(' · ');
+  }
+
+  /** Cuánto lleva esperando el caso, en palabras. */
+  esperaCaso(c: CasoAtencion): string {
+    if (c.estado === 'en seguimiento') return 'En seguimiento';
+    if (c.horas === null) return 'Sin atender';
+    if (c.horas < 24) return `Sin atender · ${c.horas} h`;
+    const dias = Math.floor(c.horas / 24);
+    return `Sin atender · ${dias} ${dias === 1 ? 'día' : 'días'}`;
+  }
+
+  verCaso(c: CasoAtencion) {
+    this.router.navigate(['/alertas'], {
+      queryParams: { buscar: c.estudiante, curso: c.nombre_curso, paralelo: c.nombre_paralelo },
+    });
+  }
+
+  verTodosLosCasos() {
+    this.irAlertasFiltradas({ nivel: 'casos', ...this.contextoFiltro() });
+  }
+
+  verNivel(nivel: string) {
+    this.irAlertasFiltradas({ nivel, ...this.contextoFiltro() });
+  }
+
+  verParalelo(f: FilaParalelo, nivel: string) {
+    this.irAlertasFiltradas({ curso: f.curso, paralelo: f.paralelo, nivel });
+  }
+
+  verEstado(estado?: string) {
+    if (!estado) { this.verTodosLosCasos(); return; }
+    this.irAlertasFiltradas({ estado, ...(estado === 'nueva' ? { nivel: 'casos' } : {}), ...this.contextoFiltro() });
+  }
+
+  irIntervenciones() { this.router.navigate(['/panel-intervenciones']); }
 
   irAlertas() { this.router.navigate(['/alertas']); }
 

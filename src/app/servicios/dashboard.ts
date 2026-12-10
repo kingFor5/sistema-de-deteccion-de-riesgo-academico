@@ -59,6 +59,20 @@ export interface DashboardDirector {
     alertas_por_estado: { nueva: number; 'en seguimiento': number; resuelta: number };
     intervenciones_por_estado: { sugerida: number; pendiente: number; completada: number; vencida: number };
   };
+  /** Casos de riesgo alto o medio sin resolver, los más urgentes primero (máximo 6). */
+  atencion?: CasoAtencion[];
+}
+
+export interface CasoAtencion {
+  id_alerta: number;
+  estudiante: string;
+  nombre_curso: string;
+  nombre_paralelo: string;
+  nivel_riesgo: 'alto' | 'medio';
+  estado: string;
+  horas: number | null;
+  materias_bajas: number;
+  promedio: number | null;
 }
 
 export interface DashboardDocente {

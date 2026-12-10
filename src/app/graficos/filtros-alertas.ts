@@ -3,6 +3,8 @@ export interface FiltrosAlertasUrl {
   estado: string;
   curso: string;
   paralelo: string;
+  /** Texto para la búsqueda (por ejemplo, el nombre de un estudiante). */
+  buscar: string;
 }
 
 export const NIVELES_VALIDOS = ['bajo', 'medio', 'alto', 'casos'];
@@ -20,5 +22,6 @@ export const filtrosDesdeUrl = (params: Record<string, unknown>): FiltrosAlertas
     estado: ESTADOS_VALIDOS.includes(estado) ? estado : '',
     curso: texto(params['curso']),
     paralelo: texto(params['paralelo']),
+    buscar: texto(params['buscar'], 80),
   };
 };
