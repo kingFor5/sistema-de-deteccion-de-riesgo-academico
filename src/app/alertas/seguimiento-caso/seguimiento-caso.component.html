@@ -82,12 +82,14 @@
               <ion-badge [color]="colorResultado(accion.resultado_estudiante)">{{ etiquetaResultado(accion.resultado_estudiante) }}</ion-badge>
             </p>
             <a
-              *ngIf="accion.adjunto"
-              [href]="urlAdjunto(accion.adjunto)"
-              target="_blank"
-              rel="noopener">
+              *ngIf="accion.id_archivo"
+              href="#"
+              (click)="verAdjunto(accion, $event)">
               <ion-icon name="document-attach-outline"></ion-icon> Ver adjunto
             </a>
+            <p *ngIf="accion.adjunto && !accion.id_archivo" class="adjunto-perdido">
+              <ion-icon name="document-attach-outline"></ion-icon> El adjunto de esta acción ya no está disponible.
+            </p>
 
             <ion-button
               *ngIf="(accion.estado_accion === 'pendiente' || accion.estado_accion === 'vencida') && !caso.fecha_cierre"

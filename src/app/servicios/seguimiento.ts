@@ -55,6 +55,7 @@ export interface AccionAlerta {
   observaciones: string | null;
   resultado_estudiante?: ResultadoEstudiante | null;
   adjunto: string | null;
+  id_archivo?: number | null;
   nombre_asignatura?: string | null;
   trimestre_origen?: '1' | '2' | null;
 }
@@ -145,6 +146,10 @@ export class SeguimientoService {
     }
 
     return this.http.post<any>(`${this.apiAlertas}/${idAlerta}/acciones`, formData);
+  }
+
+  descargarAdjunto(idAccion: number): Observable<Blob> {
+    return this.http.get(`${this.apiAlertas}/acciones/${idAccion}/adjunto`, { responseType: 'blob' });
   }
 
   asignarPlanAccion(

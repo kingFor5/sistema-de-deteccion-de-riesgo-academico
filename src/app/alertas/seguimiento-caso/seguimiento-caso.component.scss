@@ -46,3 +46,7 @@ ion-button {
 .chip {
   @include m.chip-filtro;
 }
+.adjunto-perdido {
+  color: var(--ion-color-medium);
+  font-size: 0.85rem;
+}

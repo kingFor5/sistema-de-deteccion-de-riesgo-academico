@@ -26,7 +26,6 @@ import {
 import { AlertaRiesgo } from '../../servicios/alertas';
 import { SeguimientoService, RespuestaCaso, AccionAlerta, TIPOS_ACCION, TipoAccion, RESULTADOS_ESTUDIANTE, ResultadoEstudiante, botonesResultado, esResultadoEstudiante, etiquetaResultado, colorResultado } from '../../servicios/seguimiento';
 import { DocentesService, Docente } from '../../servicios/docentes';
-import { GeneralService } from '../../servicios/general';
 import { AuthService } from '../../servicios/auth';
 import { aplicarSugerencia, textoSugerencia } from './plan-sugerido';
 import { addIcons } from 'ionicons';
@@ -95,8 +94,6 @@ export class SeguimientoCasoComponent implements OnInit {
   resultadoCierre = '';
   observacionesCierre = '';
 
-  private baseArchivos: string;
-
   cargando = false;
   guardando = false;
   error = '';
@@ -104,14 +101,12 @@ export class SeguimientoCasoComponent implements OnInit {
   constructor(
     private seguimientoService: SeguimientoService,
     private docentesService: DocentesService,
-    private general: GeneralService,
     private modalCtrl: ModalController,
     private authService: AuthService,
     private toastCtrl: ToastController,
     private alertCtrl: AlertController
   ) {
     addIcons({ attachOutline, addCircleOutline, lockClosedOutline, documentAttachOutline });
-    this.baseArchivos = this.general.URLSERV.replace(/api\/?$/, '');
   }
 
   ngOnInit() {
@@ -149,8 +144,32 @@ export class SeguimientoCasoComponent implements OnInit {
     return !!accion.trimestre_origen;
   }
 
-  urlAdjunto(rutaRelativa: string): string {
-    return `${this.baseArchivos}${rutaRelativa.replace(/^\//, '')}`;
+  // El adjunto se pide con la sesión del usuario: PDF e imágenes se abren en otra pestaña; el resto se descarga.
+  verAdjunto(accion: AccionAlerta, evento: Event) {
+    evento.preventDefault();
+    const nombre = (accion.adjunto || 'adjunto').split('/').pop() || 'adjunto';
+    const verEnPestana = /\.(pdf|png|jpe?g|webp)$/i.test(nombre);
+    const pestana = verEnPestana ? window.open('', '_blank') : null;
+
+    this.seguimientoService.descargarAdjunto(accion.id_accion).subscribe({
+      next: (archivo) => {
+        const url = URL.createObjectURL(archivo);
+        if (pestana) {
+          pestana.location.href = url;
+        } else {
+          const enlace = document.createElement('a');
+          enlace.href = url;
+          enlace.download = nombre;
+          enlace.click();
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      },
+      error: (err) => {
+        pestana?.close();
+        console.error('No se pudo abrir el adjunto:', err);
+        void this.avisar(err?.status === 404 ? 'El adjunto ya no está disponible.' : 'No se pudo abrir el adjunto.', 'danger');
+      }
+    });
   }
 
   etiquetaTipo(valor: TipoAccion): string {
