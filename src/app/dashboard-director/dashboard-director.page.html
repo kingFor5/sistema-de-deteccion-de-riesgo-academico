@@ -157,7 +157,7 @@
     <section class="atencion" [class.recargando]="cargandoDashboard">
       <div class="atencion__cabecera">
         <h3><ion-icon name="hand-left-outline"></ion-icon> Necesitan atención</h3>
-        <span>Los casos más urgentes: primero riesgo alto y los que llevan más tiempo sin que nadie los tome.</span>
+        <p class="atencion__texto">Primero los de riesgo alto y los que llevan más tiempo sin que nadie los tome.</p>
       </div>
 
       <div class="estado-vacio" *ngIf="atencion.length === 0">
@@ -190,10 +190,11 @@
     <section class="atencion atencion--tercero" *ngIf="terceroConPrediccion > 0" [class.recargando]="cargandoDashboard">
       <div class="atencion__cabecera">
         <h3><ion-icon name="school-outline"></ion-icon> 3.º de Bachillerato · riesgo de reprobar</h3>
-        <span>En 3.º no se predice abandono (egresan): aquí se muestra solo quién podría terminar el año con alguna materia bajo 7. Es informativo: no genera alertas ni correos.</span>
+        <p class="atencion__texto">En 3.º no se predice abandono porque los estudiantes egresan. Aquí ves quién podría terminar el año con alguna materia bajo 7.</p>
+        <p class="atencion__nota">Es solo informativo: no genera alertas ni correos.</p>
       </div>
       <p class="tercero__resumen">
-        <strong>{{ tercero.length }} de {{ terceroConPrediccion }}</strong> estudiantes de 3.º podrían reprobar
+        <span class="tercero__cifra"><strong>{{ tercero.length }}</strong> de {{ terceroConPrediccion }}</span> estudiantes de 3.º podrían reprobar
       </p>
 
       <div class="estado-vacio" *ngIf="tercero.length === 0">

@@ -319,6 +319,8 @@ $azul: #1A4D8F;
   h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--app-navy); ion-icon { color: $alto; } }
   span { font-size: .85rem; color: var(--app-text-secundario); }
 }
+.atencion__texto { margin: 4px 0 0; max-width: 80ch; font-size: .92rem; line-height: 1.5; color: #475569; }
+.atencion__nota { margin: 2px 0 0; font-size: .8rem; color: var(--app-text-secundario); }
 .atencion__lista { list-style: none; margin: 0; padding: 0; }
 
 .caso {
@@ -366,7 +368,13 @@ $azul: #1A4D8F;
 
 // 3.º de Bachillerato: riesgo de reprobar (informativo)
 .atencion--tercero { border-left-color: $azul; .atencion__cabecera h3 ion-icon { color: $azul; } }
-.tercero__resumen { margin: 0 0 6px; font-size: .88rem; color: var(--app-text-secundario); strong { color: var(--app-navy); } }
+.tercero__resumen { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; font-size: .9rem; color: #475569; }
+.tercero__cifra {
+  display: inline-flex; align-items: baseline; gap: 4px;
+  padding: 3px 10px; border-radius: 999px;
+  background: var(--risk-alto-bg); color: var(--risk-alto-texto); font-size: .85rem; font-weight: 600;
+  strong { font-size: 1.15rem; font-weight: 800; }
+}
 .caso--tercero {
   grid-template-columns: 76px minmax(180px, 1.4fr) minmax(140px, 1fr) auto;
   .caso__nivel { background: var(--risk-alto-bg); color: var(--risk-alto-texto); }
@@ -561,7 +569,7 @@ $azul: #1A4D8F;
 }
 // Casos urgentes: lista abierta
 .atencion { padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
-.atencion__cabecera h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+.atencion__cabecera h3 { font-size: 1.05rem; letter-spacing: .01em; ion-icon { font-size: 1.15rem; } }
 .caso { padding: 12px 6px; &:hover { background: var(--app-surface); } }
 // Pestañas subrayadas y gráficos en un solo lienzo con divisiones
 .pestanas {
