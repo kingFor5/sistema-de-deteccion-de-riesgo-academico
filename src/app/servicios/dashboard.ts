@@ -60,6 +60,19 @@ export interface DashboardDirector {
   };
   /** Casos de riesgo alto o medio sin resolver, los más urgentes primero (máximo 6). */
   atencion?: CasoAtencion[];
+  /** 3.º de Bachillerato: solo riesgo de reprobar (sin abandono ni alertas). */
+  tercero_bachillerato?: { con_prediccion: number; en_riesgo: RiesgoTercero[] };
+}
+
+export interface RiesgoTercero {
+  id_estudiante: number;
+  estudiante: string;
+  nombre_curso: string;
+  nombre_paralelo: string;
+  trimestre: string | null;
+  prioridad: number | null;
+  promedio: number | null;
+  materias_bajas: number | null;
 }
 
 export interface CasoAtencion {

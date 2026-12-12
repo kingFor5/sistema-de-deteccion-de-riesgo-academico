@@ -120,7 +120,7 @@
         <span class="resumen__icono"><ion-icon name="people-outline"></ion-icon></span>
         <span class="resumen__etiqueta">Estudiantes activos</span>
         <span class="resumen__valor">{{ datos.resumen.estudiantes_activos }}</span>
-        <span class="resumen__nota">{{ totalNiveles }} con predicción de riesgo</span>
+        <span class="resumen__nota">{{ totalNiveles + terceroConPrediccion }} con predicción de riesgo<ng-container *ngIf="terceroConPrediccion > 0"> ({{ terceroConPrediccion }} de 3.º, solo riesgo de reprobar)</ng-container></span>
       </div>
       <button type="button" class="resumen__dato resumen__dato--alto" (click)="verNivel('alto')">
         <span class="resumen__icono"><ion-icon name="warning-outline"></ion-icon></span>
@@ -184,6 +184,34 @@
       <button type="button" class="atencion__todos" *ngIf="datos.resumen.alertas_sin_resolver > atencion.length" (click)="verTodosLosCasos()">
         Ver los {{ datos.resumen.alertas_sin_resolver }} casos abiertos <ion-icon name="chevron-forward-outline"></ion-icon>
       </button>
+    </section>
+
+    <!-- 2b. 3.º de Bachillerato: solo riesgo de reprobar (no hay abandono ni alertas) -->
+    <section class="atencion atencion--tercero" *ngIf="terceroConPrediccion > 0" [class.recargando]="cargandoDashboard">
+      <div class="atencion__cabecera">
+        <h3><ion-icon name="school-outline"></ion-icon> 3.º de Bachillerato · riesgo de reprobar</h3>
+        <span>En 3.º no se predice abandono (egresan): aquí se muestra solo quién podría terminar el año con alguna materia bajo 7. Es informativo: no genera alertas ni correos.</span>
+      </div>
+      <p class="tercero__resumen">
+        <strong>{{ tercero.length }} de {{ terceroConPrediccion }}</strong> estudiantes de 3.º podrían reprobar
+      </p>
+
+      <div class="estado-vacio" *ngIf="tercero.length === 0">
+        <ion-icon name="checkmark-circle-outline"></ion-icon>
+        <strong>Ningún estudiante de 3.º está en riesgo de reprobar</strong>
+      </div>
+
+      <ul class="atencion__lista" *ngIf="tercero.length > 0">
+        <li *ngFor="let t of tercero" class="caso caso--tercero">
+          <span class="caso__nivel">Reprueba</span>
+          <span class="caso__nombre">
+            <strong>{{ t.estudiante }}</strong>
+            <small>{{ t.nombre_curso }} {{ t.nombre_paralelo }}</small>
+          </span>
+          <span class="caso__motivo">{{ motivoTercero(t) }}</span>
+          <span class="caso__prioridad">{{ textoPrioridad(t) }}</span>
+        </li>
+      </ul>
     </section>
 
     <!-- 3. Gráficos agrupados por pregunta -->

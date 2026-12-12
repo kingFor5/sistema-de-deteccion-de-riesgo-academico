@@ -364,6 +364,15 @@ $azul: #1A4D8F;
 }
 .atencion__todos { margin-top: 10px; }
 
+// 3.º de Bachillerato: riesgo de reprobar (informativo)
+.atencion--tercero { border-left-color: $azul; .atencion__cabecera h3 ion-icon { color: $azul; } }
+.tercero__resumen { margin: 0 0 6px; font-size: .88rem; color: var(--app-text-secundario); strong { color: var(--app-navy); } }
+.caso--tercero {
+  grid-template-columns: 76px minmax(180px, 1.4fr) minmax(140px, 1fr) auto;
+  .caso__nivel { background: var(--risk-alto-bg); color: var(--risk-alto-texto); }
+}
+.caso__prioridad { font-size: .8rem; font-weight: 600; color: var(--app-text-secundario); white-space: nowrap; }
+
 // Pestañas
 .pestanas {
   display: flex;

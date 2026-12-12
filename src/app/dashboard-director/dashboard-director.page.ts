@@ -17,7 +17,7 @@ import {
   peopleOutline, warningOutline, alertOutline, folderOpenOutline, arrowUpOutline, arrowDownOutline,
   removeOutline, checkmarkCircleOutline, timeOutline, schoolOutline, bulbOutline, handLeftOutline,
 } from 'ionicons/icons';
-import { DashboardService, DashboardDirector, CasoAtencion } from '../servicios/dashboard';
+import { DashboardService, DashboardDirector, CasoAtencion, RiesgoTercero } from '../servicios/dashboard';
 
 type Pestana = 'riesgo' | 'rendimiento' | 'gestion';
 type Tono = 'bien' | 'medio' | 'mal';
@@ -72,6 +72,8 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
   pasos: Paso[] = [];
   intervenciones: Paso[] = [];
   atencion: CasoAtencion[] = [];
+  tercero: RiesgoTercero[] = [];
+  terceroConPrediccion = 0;
 
   lecturaNiveles = '';
   lecturaParalelos = '';
@@ -351,6 +353,8 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
         : `${pct(ae['en seguimiento'] + ae.resuelta, totalCasos)} % de los casos ya están en seguimiento o resueltos.`;
 
     this.atencion = d.atencion ?? [];
+    this.tercero = d.tercero_bachillerato?.en_riesgo ?? [];
+    this.terceroConPrediccion = d.tercero_bachillerato?.con_prediccion ?? 0;
   }
 
   elegirPestana(p: Pestana) { this.pestana = p; }
@@ -361,6 +365,19 @@ export class DashboardDirectorPage implements OnInit, OnDestroy {
     if (c.materias_bajas > 0) partes.push(`${c.materias_bajas} ${c.materias_bajas === 1 ? 'materia' : 'materias'} bajo 7`);
     if (c.promedio !== null) partes.push(`promedio ${c.promedio.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
     return partes.join(' · ');
+  }
+
+  /** Motivo del riesgo de reprobar de un estudiante de 3.º. */
+  motivoTercero(t: RiesgoTercero): string {
+    const partes: string[] = [];
+    if (t.materias_bajas) partes.push(`${t.materias_bajas} ${t.materias_bajas === 1 ? 'materia' : 'materias'} bajo 7`);
+    if (t.promedio !== null) partes.push(`promedio ${t.promedio.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+    return partes.join(' · ');
+  }
+
+  textoPrioridad(t: RiesgoTercero): string {
+    const p = t.prioridad === null ? '—' : t.prioridad.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `Prioridad ${p}${t.trimestre ? ' · T' + t.trimestre : ''}`;
   }
 
   /** Cuánto lleva esperando el caso, en palabras. */
