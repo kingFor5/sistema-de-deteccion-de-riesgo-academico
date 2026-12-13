@@ -125,7 +125,7 @@
       <button type="button" class="resumen__dato resumen__dato--alto" (click)="verNivel('alto')">
         <span class="resumen__icono"><ion-icon name="warning-outline"></ion-icon></span>
         <span class="resumen__etiqueta">Riesgo alto</span>
-        <span class="resumen__valor">{{ datos.resumen.en_riesgo_alto }}</span>
+        <span class="resumen__valor">{{ datos.distribucion_riesgo.alto }}</span>
         <span class="resumen__nota" *ngIf="compAlto" [class.sube]="compAlto.sube === true" [class.baja]="compAlto.sube === false">
           <ion-icon [name]="compAlto.sube === null ? 'remove-outline' : compAlto.sube ? 'arrow-up-outline' : 'arrow-down-outline'"></ion-icon>
           {{ compAlto.texto }}

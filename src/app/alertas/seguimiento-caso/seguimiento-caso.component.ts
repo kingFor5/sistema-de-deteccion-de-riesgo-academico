@@ -97,6 +97,8 @@ export class SeguimientoCasoComponent implements OnInit {
   cargando = false;
   guardando = false;
   error = '';
+  /** Aviso del formulario de cierre, mostrado junto al campo «Resultado» (el aviso general queda arriba, fuera de la vista). */
+  errorCierre = '';
 
   constructor(
     private seguimientoService: SeguimientoService,
@@ -239,6 +241,7 @@ export class SeguimientoCasoComponent implements OnInit {
 
   toggleFormularioCierre() {
     this.mostrarFormularioCierre = !this.mostrarFormularioCierre;
+    this.errorCierre = '';
   }
 
   toggleFormularioPlan() {
@@ -365,9 +368,10 @@ export class SeguimientoCasoComponent implements OnInit {
 
   async cerrarCaso() {
     if (!this.resultadoCierre.trim()) {
-      this.error = 'El resultado es obligatorio para cerrar el caso.';
+      this.errorCierre = 'Escribe el resultado para cerrar el caso.';
       return;
     }
+    this.errorCierre = '';
     const confirmacion = await this.alertCtrl.create({
       header: 'Cerrar caso',
       message: 'El caso quedará como resuelto y las sugerencias sin revisar se descartarán. ¿Continuar?',

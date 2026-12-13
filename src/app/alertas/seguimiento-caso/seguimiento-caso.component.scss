@@ -50,3 +50,6 @@ ion-button {
   color: var(--ion-color-medium);
   font-size: 0.85rem;
 }
+
+// Aviso del formulario de cierre, junto al campo «Resultado»
+.error-cierre { margin: 6px 4px 0; font-size: .85rem; font-weight: 600; }

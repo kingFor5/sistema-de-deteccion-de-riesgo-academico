@@ -226,9 +226,13 @@
               label="Resultado *"
               labelPlacement="floating"
               placeholder="Ej: El estudiante mejoró su asistencia y promedio tras la intervención."
-              [(ngModel)]="resultadoCierre">
+              [(ngModel)]="resultadoCierre"
+              (ionInput)="errorCierre = ''">
             </ion-textarea>
           </ion-item>
+          <ion-text color="danger" *ngIf="errorCierre">
+            <p class="error-cierre">{{ errorCierre }}</p>
+          </ion-text>
 
           <ion-item>
             <ion-textarea
