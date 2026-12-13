@@ -304,40 +304,57 @@ $azul: #1A4D8F;
 
 .leyenda-flechas { margin: 8px 2px 0; font-size: .78rem; color: var(--app-text-secundario); }
 
-// Casos que necesitan atención
-.atencion {
+// Casos que necesitan atención (izquierda) y 3.º de Bachillerato (derecha)
+.columnas-atencion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
   margin-top: 18px;
-  padding: 16px 18px;
+  &--doble { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  @media (max-width: 1000px) { &--doble { grid-template-columns: minmax(0, 1fr); } }
+}
+.atencion {
+  padding: 14px 16px 12px;
   background: var(--app-surface);
   border: 1px solid var(--app-borde);
-  border-left: 4px solid $alto;
-  border-radius: 0 var(--app-card-radius) var(--app-card-radius) 0;
+  border-radius: 14px;
   box-shadow: var(--app-card-shadow);
 }
 .atencion__cabecera {
-  margin-bottom: 10px;
-  h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--app-navy); ion-icon { color: $alto; } }
-  span { font-size: .85rem; color: var(--app-text-secundario); }
+  margin-bottom: 8px;
+  h3 {
+    display: flex; align-items: center; gap: 8px; margin: 0;
+    font-size: 1.05rem; font-weight: 700; color: var(--app-navy);
+    ion-icon { font-size: 1.15rem; color: $alto; }
+  }
 }
-.atencion__texto { margin: 4px 0 0; max-width: 80ch; font-size: .92rem; line-height: 1.5; color: #475569; }
-.atencion__nota { margin: 2px 0 0; font-size: .8rem; color: var(--app-text-secundario); }
+.atencion__chip {
+  margin-left: auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: .78rem; font-weight: 600; white-space: nowrap;
+  background: var(--risk-alto-bg); color: var(--risk-alto-texto);
+}
+.atencion__texto { margin: 4px 0 0; font-size: .85rem; line-height: 1.45; color: #475569; }
+.atencion__nota { margin: 2px 0 0; font-size: .78rem; color: var(--app-text-secundario); }
 .atencion__lista { list-style: none; margin: 0; padding: 0; }
 
 .caso {
   display: grid;
-  grid-template-columns: 62px minmax(180px, 1.4fr) minmax(140px, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'nivel nombre accion' '. detalle detalle';
   align-items: center;
-  gap: 12px;
+  column-gap: 10px;
+  row-gap: 3px;
   padding: 10px 4px;
   border-top: 1px solid var(--app-borde);
-
-  @media (max-width: 760px) {
-    grid-template-columns: 62px 1fr;
-    .caso__motivo, .caso__espera, .caso__boton { grid-column: 2; }
-  }
+  &:hover { background: #FAF8F3; }
 }
 .caso__nivel {
-  justify-self: start;
+  grid-area: nivel;
+  width: 62px; box-sizing: border-box;
+  text-align: center;
   padding: 3px 10px;
   border-radius: 999px;
   font-size: .72rem;
@@ -345,11 +362,16 @@ $azul: #1A4D8F;
   .caso--alto & { background: var(--risk-alto-bg); color: var(--risk-alto-texto); }
   .caso--medio & { background: var(--risk-medio-bg); color: var(--risk-medio-texto); }
 }
-.caso__nombre { display: flex; flex-direction: column; min-width: 0; strong { font-size: .92rem; color: var(--app-text-principal); } small { color: var(--app-text-secundario); } }
-.caso__motivo { font-size: .85rem; color: var(--app-text-principal); }
+.caso__nombre { grid-area: nombre; min-width: 0; font-size: .92rem; color: var(--app-text-principal); }
+.caso__detalle {
+  grid-area: detalle;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px;
+  font-size: .8rem; color: var(--app-text-secundario);
+  > span + span::before { content: '·'; margin-right: 10px; color: var(--app-borde); }
+}
 .caso__espera {
   display: inline-flex; align-items: center; gap: 4px;
-  font-size: .8rem; font-weight: 600; color: $alto; white-space: nowrap;
+  font-weight: 600; color: $alto; white-space: nowrap;
   &--seguimiento { color: $azul; }
 }
 .caso__boton, .atencion__todos {
@@ -364,22 +386,16 @@ $azul: #1A4D8F;
   white-space: nowrap;
   &:hover { background: var(--app-accent-gold-soft); border-color: var(--app-accent-gold); }
 }
+.caso__boton { grid-area: accion; }
 .atencion__todos { margin-top: 10px; }
 
 // 3.º de Bachillerato: riesgo de reprobar (informativo)
-.atencion--tercero { border-left-color: $azul; .atencion__cabecera h3 ion-icon { color: $azul; } }
-.tercero__resumen { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; font-size: .9rem; color: #475569; }
-.tercero__cifra {
-  display: inline-flex; align-items: baseline; gap: 4px;
-  padding: 3px 10px; border-radius: 999px;
-  background: var(--risk-alto-bg); color: var(--risk-alto-texto); font-size: .85rem; font-weight: 600;
-  strong { font-size: 1.15rem; font-weight: 800; }
+.atencion--tercero {
+  .atencion__cabecera h3 ion-icon { color: $azul; }
+  .atencion__chip { background: rgba($azul, .1); color: $azul; }
 }
-.caso--tercero {
-  grid-template-columns: 76px minmax(180px, 1.4fr) minmax(140px, 1fr) auto;
-  .caso__nivel { background: var(--risk-alto-bg); color: var(--risk-alto-texto); }
-}
-.caso__prioridad { font-size: .8rem; font-weight: 600; color: var(--app-text-secundario); white-space: nowrap; }
+.caso--tercero { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'nombre accion' 'detalle detalle'; }
+.caso__prioridad { grid-area: accion; font-size: .78rem; font-weight: 600; color: var(--app-text-secundario); white-space: nowrap; }
 
 // Pestañas
 .pestanas {
@@ -567,10 +583,6 @@ $azul: #1A4D8F;
   border: 0; border-radius: 0; box-shadow: none; box-shadow: -1px 0 0 var(--app-borde), 0 -1px 0 var(--app-borde);
   &:is(button):hover { transform: none; box-shadow: -1px 0 0 var(--app-borde), 0 -1px 0 var(--app-borde); background: #FAF8F3; }
 }
-// Casos urgentes: lista abierta
-.atencion { padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
-.atencion__cabecera h3 { font-size: 1.05rem; letter-spacing: .01em; ion-icon { font-size: 1.15rem; } }
-.caso { padding: 12px 6px; &:hover { background: var(--app-surface); } }
 // Pestañas subrayadas y gráficos en un solo lienzo con divisiones
 .pestanas {
   gap: 0; padding: 0; background: none; border: 0; border-bottom: 1px solid var(--app-borde); border-radius: 0;

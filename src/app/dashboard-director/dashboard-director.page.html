@@ -153,10 +153,14 @@
       Las flechas comparan con el cierre del {{ trimestreAnterior }}. Toca un número para ver esos casos.
     </p>
 
-    <!-- 2. A quién atender primero -->
+    <!-- 2. A quién atender primero (izquierda) y 3.º de Bachillerato (derecha) -->
+    <div class="columnas-atencion" [class.columnas-atencion--doble]="terceroConPrediccion > 0">
     <section class="atencion" [class.recargando]="cargandoDashboard">
       <div class="atencion__cabecera">
-        <h3><ion-icon name="hand-left-outline"></ion-icon> Necesitan atención</h3>
+        <h3>
+          <ion-icon name="hand-left-outline"></ion-icon> Necesitan atención
+          <span class="atencion__chip" *ngIf="datos.resumen.alertas_sin_resolver > 0">{{ datos.resumen.alertas_sin_resolver }} {{ datos.resumen.alertas_sin_resolver === 1 ? 'caso' : 'casos' }}</span>
+        </h3>
         <p class="atencion__texto">Primero los de riesgo alto y los que llevan más tiempo sin que nadie los tome.</p>
       </div>
 
@@ -169,15 +173,15 @@
       <ul class="atencion__lista" *ngIf="atencion.length > 0">
         <li *ngFor="let c of atencion" class="caso" [ngClass]="'caso--' + c.nivel_riesgo">
           <span class="caso__nivel">{{ c.nivel_riesgo === 'alto' ? 'Alto' : 'Medio' }}</span>
-          <span class="caso__nombre">
-            <strong>{{ c.estudiante }}</strong>
-            <small>{{ c.nombre_curso }} {{ c.nombre_paralelo }}</small>
-          </span>
-          <span class="caso__motivo">{{ motivoCaso(c) }}</span>
-          <span class="caso__espera" [class.caso__espera--seguimiento]="c.estado === 'en seguimiento'">
-            <ion-icon name="time-outline"></ion-icon>{{ esperaCaso(c) }}
-          </span>
+          <strong class="caso__nombre">{{ c.estudiante }}</strong>
           <button type="button" class="caso__boton" (click)="verCaso(c)">Ver caso <ion-icon name="chevron-forward-outline"></ion-icon></button>
+          <span class="caso__detalle">
+            <span>{{ c.nombre_curso }} {{ c.nombre_paralelo }}</span>
+            <span *ngIf="motivoCaso(c)">{{ motivoCaso(c) }}</span>
+            <span class="caso__espera" [class.caso__espera--seguimiento]="c.estado === 'en seguimiento'">
+              <ion-icon name="time-outline"></ion-icon>{{ esperaCaso(c) }}
+            </span>
+          </span>
         </li>
       </ul>
 
@@ -189,13 +193,13 @@
     <!-- 2b. 3.º de Bachillerato: solo riesgo de reprobar (no hay abandono ni alertas) -->
     <section class="atencion atencion--tercero" *ngIf="terceroConPrediccion > 0" [class.recargando]="cargandoDashboard">
       <div class="atencion__cabecera">
-        <h3><ion-icon name="school-outline"></ion-icon> 3.º de Bachillerato · riesgo de reprobar</h3>
-        <p class="atencion__texto">En 3.º no se predice abandono porque los estudiantes egresan. Aquí ves quién podría terminar el año con alguna materia bajo 7.</p>
+        <h3>
+          <ion-icon name="school-outline"></ion-icon> 3.º · podrían reprobar
+          <span class="atencion__chip">{{ tercero.length }} de {{ terceroConPrediccion }}</span>
+        </h3>
+        <p class="atencion__texto">Quién podría terminar el año con alguna materia bajo 7. En 3.º no se predice abandono porque egresan.</p>
         <p class="atencion__nota">Es solo informativo: no genera alertas ni correos.</p>
       </div>
-      <p class="tercero__resumen">
-        <span class="tercero__cifra"><strong>{{ tercero.length }}</strong> de {{ terceroConPrediccion }}</span> estudiantes de 3.º podrían reprobar
-      </p>
 
       <div class="estado-vacio" *ngIf="tercero.length === 0">
         <ion-icon name="checkmark-circle-outline"></ion-icon>
@@ -204,16 +208,16 @@
 
       <ul class="atencion__lista" *ngIf="tercero.length > 0">
         <li *ngFor="let t of tercero" class="caso caso--tercero">
-          <span class="caso__nivel">Reprueba</span>
-          <span class="caso__nombre">
-            <strong>{{ t.estudiante }}</strong>
-            <small>{{ t.nombre_curso }} {{ t.nombre_paralelo }}</small>
-          </span>
-          <span class="caso__motivo">{{ motivoTercero(t) }}</span>
+          <strong class="caso__nombre">{{ t.estudiante }}</strong>
           <span class="caso__prioridad">{{ textoPrioridad(t) }}</span>
+          <span class="caso__detalle">
+            <span>{{ t.nombre_curso }} {{ t.nombre_paralelo }}</span>
+            <span *ngIf="motivoTercero(t)">{{ motivoTercero(t) }}</span>
+          </span>
         </li>
       </ul>
     </section>
+    </div>
 
     <!-- 3. Gráficos agrupados por pregunta -->
     <div class="pestanas" role="tablist" aria-label="Gráficos del panel">
