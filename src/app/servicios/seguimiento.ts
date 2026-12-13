@@ -93,6 +93,8 @@ export interface CasoSeguimiento {
 
 export interface RespuestaCaso {
   caso: CasoSeguimiento | null;
+  /** Seguimiento ya cerrado de un caso que se reabrió por una nueva predicción (historial). */
+  seguimiento_anterior?: CasoSeguimiento | null;
   acciones: AccionAlerta[];
 }
 

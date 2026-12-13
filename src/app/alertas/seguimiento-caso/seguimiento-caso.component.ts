@@ -24,7 +24,7 @@ import {
   AlertController
 } from '@ionic/angular/standalone';
 import { AlertaRiesgo } from '../../servicios/alertas';
-import { SeguimientoService, RespuestaCaso, AccionAlerta, TIPOS_ACCION, TipoAccion, RESULTADOS_ESTUDIANTE, ResultadoEstudiante, botonesResultado, esResultadoEstudiante, etiquetaResultado, colorResultado } from '../../servicios/seguimiento';
+import { SeguimientoService, RespuestaCaso, CasoSeguimiento, AccionAlerta, TIPOS_ACCION, TipoAccion, RESULTADOS_ESTUDIANTE, ResultadoEstudiante, botonesResultado, esResultadoEstudiante, etiquetaResultado, colorResultado } from '../../servicios/seguimiento';
 import { DocentesService, Docente } from '../../servicios/docentes';
 import { AuthService } from '../../servicios/auth';
 import { aplicarSugerencia, textoSugerencia } from './plan-sugerido';
@@ -33,7 +33,8 @@ import {
   attachOutline,
   addCircleOutline,
   lockClosedOutline,
-  documentAttachOutline
+  documentAttachOutline,
+  refreshOutline,
 } from 'ionicons/icons';
 
 @Component({
@@ -68,6 +69,7 @@ export class SeguimientoCasoComponent implements OnInit {
   @Input() alerta!: AlertaRiesgo;
 
   caso: RespuestaCaso['caso'] = null;
+  seguimientoAnterior: CasoSeguimiento | null = null;
   acciones: AccionAlerta[] = [];
 
   planInicial = '';
@@ -108,7 +110,7 @@ export class SeguimientoCasoComponent implements OnInit {
     private toastCtrl: ToastController,
     private alertCtrl: AlertController
   ) {
-    addIcons({ attachOutline, addCircleOutline, lockClosedOutline, documentAttachOutline });
+    addIcons({ attachOutline, addCircleOutline, lockClosedOutline, documentAttachOutline, refreshOutline });
   }
 
   ngOnInit() {
@@ -126,6 +128,7 @@ export class SeguimientoCasoComponent implements OnInit {
     this.seguimientoService.obtenerCaso(this.alerta.id_alerta).subscribe({
       next: (resp) => {
         this.caso = resp.caso;
+        this.seguimientoAnterior = resp.seguimiento_anterior ?? null;
         this.acciones = resp.acciones;
         this.cargando = false;
       },

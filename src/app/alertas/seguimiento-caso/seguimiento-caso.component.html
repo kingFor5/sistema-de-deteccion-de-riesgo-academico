@@ -18,8 +18,18 @@
   <ng-container *ngIf="!cargando">
 
     <ng-container *ngIf="!caso">
+      <div class="caso-reabierto" *ngIf="seguimientoAnterior">
+        <p class="caso-reabierto__titulo">
+          <ion-icon name="refresh-outline"></ion-icon> Este caso se reabrió por una nueva predicción
+        </p>
+        <p>
+          El seguimiento anterior ({{ seguimientoAnterior.docente_nombre }} {{ seguimientoAnterior.docente_apellido }})
+          se cerró el {{ seguimientoAnterior.fecha_cierre | date:'d MMM y' }} con este resultado:
+        </p>
+        <p class="caso-reabierto__resultado">«{{ seguimientoAnterior.resultado }}»</p>
+      </div>
       <ion-text color="medium">
-        <p>Todavía no se ha iniciado el seguimiento de este caso.</p>
+        <p>{{ seguimientoAnterior ? 'Inicia un nuevo seguimiento para atenderlo otra vez.' : 'Todavía no se ha iniciado el seguimiento de este caso.' }}</p>
       </ion-text>
 
       <ion-item>

@@ -53,3 +53,17 @@ ion-button {
 
 // Aviso del formulario de cierre, junto al campo «Resultado»
 .error-cierre { margin: 6px 4px 0; font-size: .85rem; font-weight: 600; }
+
+// Caso resuelto que se reabrió por una nueva predicción: el seguimiento anterior queda como historial
+.caso-reabierto {
+  margin: 4px 0 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #FFF6DB;
+  border: 1px solid #F2D58A;
+  color: #5c4500;
+  font-size: .88rem;
+  p { margin: 0 0 4px; }
+}
+.caso-reabierto__titulo { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.caso-reabierto__resultado { font-style: italic; }
