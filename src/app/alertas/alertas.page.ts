@@ -475,21 +475,20 @@ export class AlertasPage implements OnInit, OnDestroy {
         const alert = await this.alertCtrl.create({
           header: 'Asignar responsable',
           message: 'Selecciona el docente responsable de esta intervención:',
-          inputs: [
-            ...inputsDocentes,
-            {
-              name: 'fechaObjetivo',
-              type: 'date',
-              value: alerta.fecha_objetivo ? alerta.fecha_objetivo.substring(0, 10) : '',
-            },
-          ],
+          // Ionic no admite mezclar opciones de radio con otros campos: el diálogo solo elige
+          // al docente y devuelve directamente su id. La fecha objetivo se conserva.
+          inputs: inputsDocentes,
           buttons: [
             { text: 'Cancelar', role: 'cancel' },
             {
               text: 'Guardar',
               handler: (data) => {
-                const idDocenteElegido = Number(data.id_docente_responsable);
-                const fechaObj = data.fechaObjetivo || undefined;
+                const idDocenteElegido = Number(
+                  data !== null && typeof data === 'object' ? data.id_docente_responsable : data
+                );
+                const fechaActual = (alerta as any).fechaObjetivo
+                  || (alerta.fecha_objetivo ? String(alerta.fecha_objetivo).substring(0, 10) : '');
+                const fechaObj = fechaActual || undefined;
 
                 if (!idDocenteElegido) {
                   this.errorMsg = 'Debes seleccionar un docente responsable.';
@@ -504,6 +503,8 @@ export class AlertasPage implements OnInit, OnDestroy {
                       alerta.id_docente_responsable = idDocenteElegido;
                       alerta.fecha_objetivo = fechaObj;
                       this.calcularPlazos();
+                      // Recarga para mostrar el nombre del nuevo responsable en la tarjeta.
+                      this.cargarAlertas();
                     },
                     error: (err) => {
                       console.error(err);
