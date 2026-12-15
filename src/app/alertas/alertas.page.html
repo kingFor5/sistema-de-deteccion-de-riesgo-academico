@@ -21,10 +21,15 @@
       <span class="banner-volumen__etiqueta">Estudiantes en riesgo ALTO (activos)</span>
     </div>
     <div class="banner-volumen__tendencia" [ngClass]="'tendencia--' + banner.tendenciaSemanal.tendencia">
-      <span *ngIf="banner.tendenciaSemanal.tendencia === 'subida'"><ion-icon name="trending-up-outline"></ion-icon> +{{ banner.tendenciaSemanal.variacionPorcentual }}% esta semana</span>
-      <span *ngIf="banner.tendenciaSemanal.tendencia === 'bajada'"><ion-icon name="trending-down-outline"></ion-icon> {{ banner.tendenciaSemanal.variacionPorcentual }}% esta semana</span>
-      <span *ngIf="banner.tendenciaSemanal.tendencia === 'estable'"><ion-icon name="remove-outline"></ion-icon> Estable esta semana</span>
-      <span class="texto-suave">({{ banner.tendenciaSemanal.nuevasEstaSemana }} nuevas vs {{ banner.tendenciaSemanal.nuevasSemanaAnterior }} semana pasada)</span>
+      <!-- Se muestran cantidades y no porcentajes: con pocas alertas, «−100 %» o «+200 %» confunden más de lo que informan. -->
+      <ng-container *ngIf="banner.tendenciaSemanal as t">
+        <span *ngIf="t.nuevasEstaSemana === 0 && t.nuevasSemanaAnterior > 0"><ion-icon name="trending-down-outline"></ion-icon> Sin alertas altas nuevas esta semana</span>
+        <span *ngIf="t.nuevasEstaSemana > 0 && t.nuevasEstaSemana < t.nuevasSemanaAnterior"><ion-icon name="trending-down-outline"></ion-icon> {{ t.nuevasEstaSemana }} nueva(s) esta semana, {{ t.nuevasSemanaAnterior - t.nuevasEstaSemana }} menos que la anterior</span>
+        <span *ngIf="t.nuevasEstaSemana > t.nuevasSemanaAnterior"><ion-icon name="trending-up-outline"></ion-icon> {{ t.nuevasEstaSemana }} nueva(s) esta semana, {{ t.nuevasEstaSemana - t.nuevasSemanaAnterior }} más que la anterior</span>
+        <span *ngIf="t.nuevasEstaSemana === t.nuevasSemanaAnterior"><ion-icon name="remove-outline"></ion-icon> {{ t.nuevasEstaSemana === 0 ? 'Sin alertas altas nuevas' : 'Igual que la semana pasada' }}</span>
+        <span class="texto-suave" *ngIf="t.nuevasEstaSemana === 0 && t.nuevasSemanaAnterior > 0">({{ t.nuevasSemanaAnterior }} la semana pasada)</span>
+        <span class="texto-suave" *ngIf="t.nuevasEstaSemana === t.nuevasSemanaAnterior && t.nuevasEstaSemana > 0">({{ t.nuevasEstaSemana }} nueva(s) cada semana)</span>
+      </ng-container>
     </div>
   </div>
 

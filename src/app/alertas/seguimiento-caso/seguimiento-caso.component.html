@@ -34,9 +34,10 @@
 
       <ion-item>
         <ion-textarea
-          label="Plan inicial (opcional)"
+          label="Plan inicial (sugerido por el protocolo; puedes editarlo)"
           labelPlacement="floating"
           placeholder="Ej: Se coordinará reunión con representante y tutoría de refuerzo."
+          [autoGrow]="true"
           [(ngModel)]="planInicial">
         </ion-textarea>
       </ion-item>

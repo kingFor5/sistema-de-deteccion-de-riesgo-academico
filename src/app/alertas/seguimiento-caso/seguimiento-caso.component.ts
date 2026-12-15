@@ -130,6 +130,10 @@ export class SeguimientoCasoComponent implements OnInit {
         this.caso = resp.caso;
         this.seguimientoAnterior = resp.seguimiento_anterior ?? null;
         this.acciones = resp.acciones;
+        // Si el caso aún no se inicia, se propone el protocolo de la alerta como plan; el docente puede editarlo.
+        if (!this.caso && !this.planInicial && this.alerta.protocolo_texto) {
+          this.planInicial = this.alerta.protocolo_texto;
+        }
         this.cargando = false;
       },
       error: (err) => {
