@@ -202,7 +202,7 @@
               <strong [class.mal]="t.promedio < 7">{{ t.promedio | number:'1.2-2' }}</strong>
             </div>
             <div *ngIf="t.asistencia !== null && t.asistencia !== undefined">
-              <small><ion-icon name="calendar-outline"></ion-icon> Asistencia (informativa)</small>
+              <small><ion-icon name="calendar-outline"></ion-icon> Asistencia</small>
               <strong [class.mal]="t.asistencia < 85">{{ t.asistencia | number:'1.0-1' }}%</strong>
             </div>
             <div *ngIf="t.materias_bajas">
