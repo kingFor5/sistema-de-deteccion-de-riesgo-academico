@@ -98,6 +98,18 @@ export class LoginPage implements OnInit {
       return;
     }
 
+    this.mostrarAvisoSesionExpirada();
+  }
+
+  ionViewWillEnter() {
+    this.mostrarAvisoSesionExpirada();
+  }
+
+  // Aviso cuando se llega aquí porque la sesión venció (?sesion=expirada).
+  private mostrarAvisoSesionExpirada() {
+    if (this.router.parseUrl(this.router.url).queryParams['sesion'] === 'expirada') {
+      this.error = 'Tu sesión expiró. Vuelve a iniciar sesión.';
+    }
   }
 
   validarEmail(correo: string): boolean {
