@@ -44,7 +44,8 @@ import {
   validarTelefono,
   validarDocumento,
   validarDocumentoRepresentante,
-  validarFechaNacimientoEstudiante
+  validarFechaNacimientoEstudiante,
+  validarFechaCampo
 } from '../../utils/validaciones';
 
 type Genero = 'Masculino' | 'Femenino';
@@ -306,9 +307,9 @@ export class FormularioEstudianteComponent implements OnInit {
     1: ['id_curso', 'id_paralelo'],
     2: ['padre_nombre', 'padre_documento', 'padre_telefono', 'padre_convencional', 'padre_trabajo', 'padre_correo', 'padre_edad'],
     3: ['madre_nombre', 'madre_documento', 'madre_telefono', 'madre_convencional', 'madre_trabajo', 'madre_correo', 'madre_edad'],
-    4: ['representante_nombre', 'representante_documento', 'representante_telefono', 'representante_convencional', 'representante_trabajo', 'representante_correo'],
+    4: ['representante_nombre', 'representante_documento', 'representante_telefono', 'representante_convencional', 'representante_trabajo', 'representante_correo', 'representante_fecha'],
     5: ['porcentaje_discapacidad'],
-    6: ['autorizacion_responsable_nombre'],
+    6: ['autorizacion_responsable_nombre', 'autorizacion_fecha'],
   };
   private readonly PASOS_CON_REGLAS = [0, 1, 2, 3, 4, 5, 6];
 
@@ -347,9 +348,11 @@ export class FormularioEstudianteComponent implements OnInit {
       }
       case 'autorizacion_responsable_nombre':
         return validarNombreOpcional(f.autorizacion_responsable_nombre, 'El nombre del responsable');
+      case 'autorizacion_fecha':
+        return validarFechaCampo(f.autorizacion_fecha, 'Fecha de la autorización', { noFutura: true, desde: '2000-01-01' });
     }
 
-    const rep = campo.match(/^(padre|madre|representante)_(nombre|documento|telefono|convencional|trabajo|correo|edad)$/);
+    const rep = campo.match(/^(padre|madre|representante)_(nombre|documento|telefono|convencional|trabajo|correo|edad|fecha)$/);
     if (rep) {
       const tipo = rep[1] as TipoPersona;
       const r = this[tipo];
@@ -364,6 +367,7 @@ export class FormularioEstudianteComponent implements OnInit {
         case 'convencional': return this.errorFijo(r.telefono_convencional, `Teléfono convencional ${de}`);
         case 'trabajo': return this.errorFijo(r.telefono_trabajo, `Teléfono del trabajo ${de}`);
         case 'correo': return r.correo ? validarCorreo(r.correo) : null;
+        case 'fecha': return validarFechaCampo(r.fecha_nacimiento, `Fecha de nacimiento ${de}`, { noFutura: true, desde: '1920-01-01' });
         case 'edad': {
           const v = r.edad as any;
           if (v === null || v === undefined || v === '') return null;

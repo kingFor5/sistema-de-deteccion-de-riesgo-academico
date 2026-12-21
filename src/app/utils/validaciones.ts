@@ -114,7 +114,39 @@ const edadEnAnios = (fechaISO: string): number => {
   return edad;
 };
 
-const esFechaISO = (valor: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(valor) && !Number.isNaN(Date.parse(valor));
+/**
+ * Fecha real del calendario en formato AAAA-MM-DD. Rechaza días que no existen (30/02, 31/04)
+ * y años fuera de 1900-2100, que suelen ser errores de tipeo.
+ */
+export const esFechaReal = (valor: string | null | undefined): boolean => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(valor ?? ''));
+  if (!m) return false;
+  const [anio, mes, dia] = m.slice(1).map(Number);
+  if (anio < 1900 || anio > 2100 || mes < 1 || mes > 12 || dia < 1) return false;
+  const bisiesto = (anio % 4 === 0 && anio % 100 !== 0) || anio % 400 === 0;
+  return dia <= [31, bisiesto ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes - 1];
+};
+
+/**
+ * Revisa una fecha opcional de un formulario. Devuelve el mensaje de error o null.
+ * Un campo type="date" con una fecha imposible queda vacío: por eso `requerida` avisa también ese caso.
+ */
+export const validarFechaCampo = (
+  valor: string | null | undefined,
+  etiqueta: string,
+  opciones: { requerida?: boolean; noFutura?: boolean; noPasada?: boolean; desde?: string } = {}
+): string | null => {
+  const f = soloFecha(valor);
+  if (!f) return opciones.requerida ? `${etiqueta}: elige una fecha válida del calendario` : null;
+  if (!esFechaReal(f)) return `${etiqueta}: la fecha no es válida`;
+  const hoy = fechaISOHoy();
+  if (opciones.noFutura && f > hoy) return `${etiqueta}: no puede ser una fecha futura`;
+  if (opciones.noPasada && f < hoy) return `${etiqueta}: no puede ser una fecha pasada`;
+  if (opciones.desde && f < opciones.desde) return `${etiqueta}: revisa el año (es anterior a ${opciones.desde.slice(0, 4)})`;
+  return null;
+};
+
+const esFechaISO = (valor: string): boolean => esFechaReal(valor);
 
 export const validarFechaNacimiento = (valor: string | null | undefined): string | null => {
   if (!valor) return 'La fecha de nacimiento es requerida';
@@ -128,7 +160,8 @@ export const validarFechaNacimiento = (valor: string | null | undefined): string
 export const validarFechaIngreso = (valor: string | null | undefined): string | null => {
   if (!valor) return null;
   if (!esFechaISO(valor)) return 'Fecha de ingreso inválida';
-  if (new Date(valor) > new Date()) return 'La fecha de ingreso no puede ser futura';
+  if (valor > fechaISOHoy()) return 'La fecha de ingreso no puede ser futura';
+  if (valor < '1950-01-01') return 'Revisa la fecha de ingreso (es anterior a 1950)';
   return null;
 };
 
@@ -138,7 +171,7 @@ export const validarFechaNacimientoEstudiante = (valor: string | null | undefine
   const fecha = soloFecha(valor);
   if (!fecha) return 'La fecha de nacimiento es requerida';
   if (!esFechaISO(fecha)) return 'Fecha de nacimiento inválida';
-  if (new Date(fecha) > new Date()) return 'La fecha de nacimiento no puede ser futura';
+  if (fecha > fechaISOHoy()) return 'La fecha de nacimiento no puede ser futura';
   const edad = edadEnAnios(fecha);
   if (edad < 3) return 'Revisa la fecha de nacimiento (el estudiante tendría menos de 3 años)';
   if (edad > 30) return 'Revisa la fecha de nacimiento (el estudiante tendría más de 30 años)';

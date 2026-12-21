@@ -69,4 +69,36 @@ export class AsistenciaService {
       registros
     });
   }
+
+  obtenerResumen(idCurso: number, idParalelo: number, idAsignatura: number, trimestre: number): Observable<ResumenAsistencia> {
+    const params = new HttpParams()
+      .set('id_curso', idCurso.toString())
+      .set('id_paralelo', idParalelo.toString())
+      .set('id_asignatura', idAsignatura.toString())
+      .set('trimestre', trimestre.toString());
+    return this.http.get<ResumenAsistencia>(`${this.apiUrl}/resumen`, { params });
+  }
+}
+
+export interface ResumenEstudianteAsistencia {
+  id_estudiante: number;
+  nombres: string;
+  apellidos: string;
+  cedula: string;
+  asistio: number;
+  falto: number;
+  justificado: number;
+  atraso: number;
+  total: number;
+  porcentaje_asistencia: number | null;
+  fechas: { falto: string[]; justificado: string[]; atraso: string[] };
+}
+
+export interface ResumenAsistencia {
+  trimestre: number;
+  desde: string;
+  hasta: string;
+  cerrado: boolean;
+  clases: number;
+  estudiantes: ResumenEstudianteAsistencia[];
 }

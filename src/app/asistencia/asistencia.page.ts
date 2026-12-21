@@ -11,14 +11,19 @@ import {
   IonSpinner,
   ToastController,
   IonMenuButton } from '@ionic/angular/standalone';
-import { AsistenciaService, MateriaDisponible, EstudianteRoster } from '../servicios/asistencia';
+import { AsistenciaService, MateriaDisponible, EstudianteRoster, ResumenAsistencia, ResumenEstudianteAsistencia } from '../servicios/asistencia';
+import * as XLSX from 'xlsx';
 import { EstudiantesService, Curso, Paralelo } from '../servicios/estudiantes';
 import { addIcons } from 'ionicons';
 import { fechaISOHoy } from '../utils/validaciones';
 import {
   saveOutline, checkmarkDoneOutline, checkmarkCircleOutline, closeCircleOutline,
-  documentTextOutline, timeOutline, peopleOutline, alertCircleOutline
+  documentTextOutline, timeOutline, peopleOutline, alertCircleOutline,
+  listOutline, statsChartOutline, downloadOutline
 } from 'ionicons/icons';
+
+/** Por debajo de este porcentaje de asistencia el resumen resalta al estudiante. */
+const UMBRAL_ASISTENCIA_BAJA = 85;
 
 import { CampanaNotificacionesComponent } from '../componentes/campana-notificaciones/campana-notificaciones.component';
 type EstadoAsistencia = 'asistio' | 'falto' | 'justificado' | 'atraso';
@@ -58,6 +63,13 @@ export class AsistenciaPage implements OnInit {
   readonly hoy: string = fechaISOHoy();
   fecha: string = this.hoy;
 
+  /** 'lista' = pasar lista de un día; 'resumen' = resumen del trimestre por estudiante (solo lectura). */
+  modo: 'lista' | 'resumen' = 'lista';
+  trimestreResumen = 1;
+  resumen: ResumenAsistencia | null = null;
+  cargandoResumen = false;
+  readonly umbralAsistencia = UMBRAL_ASISTENCIA_BAJA;
+
   cargandoCatalogos = false;
   cargandoRoster = false;
   guardando = false;
@@ -70,7 +82,8 @@ export class AsistenciaPage implements OnInit {
   ) {
     addIcons({
       saveOutline, checkmarkDoneOutline, checkmarkCircleOutline, closeCircleOutline,
-      documentTextOutline, timeOutline, peopleOutline, alertCircleOutline
+      documentTextOutline, timeOutline, peopleOutline, alertCircleOutline,
+      listOutline, statsChartOutline, downloadOutline
     });
   }
 
@@ -98,10 +111,99 @@ export class AsistenciaPage implements OnInit {
 
   get subtitulo(): string {
     if (this.roster.length > 0 || (this.idCurso && this.idParalelo && this.idAsignatura)) {
-      return [this.nombreCurso, this.nombreParalelo ? `Paralelo ${this.nombreParalelo}` : '', this.nombreMateria]
-        .filter(Boolean).join(' · ') + (this.fechaLegible ? ` — ${this.fechaLegible}` : '');
+      const clase = [this.nombreCurso, this.nombreParalelo ? `Paralelo ${this.nombreParalelo}` : '', this.nombreMateria]
+        .filter(Boolean).join(' · ');
+      if (this.modo === 'resumen') return `${clase} — Trimestre ${this.trimestreResumen}`;
+      return clase + (this.fechaLegible ? ` — ${this.fechaLegible}` : '');
     }
-    return 'Elige el curso, el paralelo y la materia para pasar lista.';
+    return this.modo === 'resumen'
+      ? 'Elige el curso, el paralelo y la materia para ver el resumen del trimestre.'
+      : 'Elige el curso, el paralelo y la materia para pasar lista.';
+  }
+
+  // ---------- Resumen del trimestre (solo lectura) ----------
+
+  cambiarModo(modo: 'lista' | 'resumen') {
+    if (this.modo === modo) return;
+    this.modo = modo;
+    this.error = '';
+    if (modo === 'resumen') this.roster = [];
+    else this.resumen = null;
+  }
+
+  seleccionarTrimestreResumen(t: number) {
+    this.trimestreResumen = t;
+    this.resumen = null;
+    this.error = '';
+  }
+
+  consultarResumen() {
+    if (!this.idCurso || !this.idParalelo || !this.idAsignatura) return;
+    this.cargandoResumen = true;
+    this.error = '';
+    this.resumen = null;
+    this.asistenciaService.obtenerResumen(this.idCurso, this.idParalelo, this.idAsignatura, this.trimestreResumen).subscribe({
+      next: (resp) => {
+        const orden = (e: ResumenEstudianteAsistencia) => e.porcentaje_asistencia ?? 101;
+        resp.estudiantes = [...resp.estudiantes].sort((a, b) => orden(a) - orden(b)
+          || `${a.apellidos} ${a.nombres}`.localeCompare(`${b.apellidos} ${b.nombres}`));
+        this.resumen = resp;
+        this.cargandoResumen = false;
+      },
+      error: (err) => {
+        this.error = err.error?.message || 'No se pudo cargar el resumen de asistencia.';
+        this.cargandoResumen = false;
+      }
+    });
+  }
+
+  asistenciaBaja(e: ResumenEstudianteAsistencia): boolean {
+    return e.porcentaje_asistencia !== null && e.porcentaje_asistencia < this.umbralAsistencia;
+  }
+
+  get nAsistenciaBaja(): number {
+    return this.resumen?.estudiantes.filter(e => this.asistenciaBaja(e)).length ?? 0;
+  }
+
+  fechaCorta(iso: string): string {
+    const [a, m, d] = iso.split('-');
+    return `${d}/${m}/${a}`;
+  }
+
+  /** Abre «Pasar lista» en el día elegido, para corregir ese registro (por ejemplo, justificar una falta). */
+  abrirDia(fechaISO: string) {
+    this.modo = 'lista';
+    this.resumen = null;
+    this.fecha = fechaISO;
+    this.consultarRoster();
+  }
+
+  descargarResumenExcel() {
+    if (!this.resumen) return;
+    const r = this.resumen;
+    const encabezado = [
+      ['Resumen de asistencia'],
+      ['Curso', `${this.nombreCurso} ${this.nombreParalelo}`],
+      ['Materia', this.nombreMateria],
+      ['Trimestre', String(r.trimestre)],
+      ['Periodo', `${this.fechaCorta(r.desde)} al ${this.fechaCorta(r.hasta)}`],
+      ['Clases registradas', String(r.clases)],
+      [],
+      ['N.º', 'Estudiante', 'Cédula', 'Asistió', 'Faltó', 'Justificado', 'Atraso', 'Total', '% asistencia', 'Fechas de faltas', 'Fechas justificadas', 'Fechas de atraso'],
+    ];
+    const filas = r.estudiantes.map((e, i) => [
+      i + 1, `${e.apellidos} ${e.nombres}`, e.cedula, e.asistio, e.falto, e.justificado, e.atraso, e.total,
+      e.porcentaje_asistencia ?? '',
+      e.fechas.falto.map(f => this.fechaCorta(f)).join(', '),
+      e.fechas.justificado.map(f => this.fechaCorta(f)).join(', '),
+      e.fechas.atraso.map(f => this.fechaCorta(f)).join(', '),
+    ]);
+    const hoja = XLSX.utils.aoa_to_sheet([...encabezado, ...filas]);
+    hoja['!cols'] = [{ wch: 5 }, { wch: 34 }, { wch: 12 }, { wch: 8 }, { wch: 8 }, { wch: 11 }, { wch: 8 }, { wch: 7 }, { wch: 12 }, { wch: 30 }, { wch: 30 }, { wch: 30 }];
+    const libro = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(libro, hoja, `Trimestre ${r.trimestre}`);
+    const limpiar = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_');
+    XLSX.writeFile(libro, `ASISTENCIA_${limpiar(this.nombreCurso)}_${limpiar(this.nombreParalelo)}_${limpiar(this.nombreMateria)}_T${r.trimestre}.xlsx`);
   }
 
   get pasoActual(): number {
@@ -143,6 +245,7 @@ export class AsistenciaPage implements OnInit {
     this.idParalelo = null;
     this.paralelos = [];
     this.roster = [];
+    this.resumen = null;
     this.materias = [];
     this.idAsignatura = null;
     if (!this.idCurso) return;
@@ -162,16 +265,33 @@ export class AsistenciaPage implements OnInit {
   seleccionarParalelo(idParalelo: number) {
     this.idParalelo = idParalelo;
     this.roster = [];
+    this.resumen = null;
     this.cargarMaterias();
   }
 
   seleccionarMateria(idAsignatura: number) {
     this.idAsignatura = idAsignatura;
     this.roster = [];
+    this.resumen = null;
   }
 
   cambioFecha() {
     this.roster = [];
+    this.error = this.fecha ? '' : 'La fecha está incompleta o no es válida. Elige una fecha del calendario.';
+  }
+
+  /** Devuelve el motivo por el que la fecha no sirve, o '' si es una fecha real y no futura. */
+  private problemaFecha(): string {
+    const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.fecha || '');
+    if (!partes) return 'La fecha no es válida. Elige una fecha del calendario.';
+    const [anio, mes, dia] = partes.slice(1).map(Number);
+    const bisiesto = (anio % 4 === 0 && anio % 100 !== 0) || anio % 400 === 0;
+    const diasDelMes = [31, bisiesto ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes - 1];
+    if (!diasDelMes || dia < 1 || dia > diasDelMes) {
+      return 'La fecha no existe en el calendario. Revisa el día y el mes.';
+    }
+    if (this.fecha > this.hoy) return 'No se puede usar una fecha futura.';
+    return '';
   }
 
   iniciales(est: EstudianteRoster): string {
@@ -194,6 +314,13 @@ export class AsistenciaPage implements OnInit {
 
   consultarRoster() {
     if (!this.puedeConsultar()) return;
+
+    const problema = this.problemaFecha();
+    if (problema) {
+      this.roster = [];
+      this.error = problema;
+      return;
+    }
 
     this.cargandoRoster = true;
     this.error = '';

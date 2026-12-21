@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { esFechaReal } from '../utils/validaciones';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -120,7 +121,7 @@ export class DepuracionCasosPage implements OnInit {
   }
 
   get fechaValida(): boolean {
-    return !!this.fechaCorte && !!this.reglas && this.fechaCorte <= this.reglas.fecha_corte_maxima;
+    return esFechaReal(this.fechaCorte) && !!this.reglas && this.fechaCorte <= this.reglas.fecha_corte_maxima;
   }
 
   get solicitudPendiente(): Depuracion | null {

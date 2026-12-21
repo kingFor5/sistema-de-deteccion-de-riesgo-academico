@@ -1,4 +1,5 @@
 import { Component, Input, OnInit } from '@angular/core';
+import { validarFechaCampo } from '../../utils/validaciones';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonIcon, IonSpinner, AlertController, ToastController } from '@ionic/angular/standalone';
@@ -123,6 +124,8 @@ export class InformeJuntaComponent implements OnInit {
 
   descargar() {
     if (this.descargando) return;
+    const errorFecha = validarFechaCampo(this.fechaJunta, 'Fecha de la junta', { desde: '2000-01-01' });
+    if (errorFecha) { this.error = errorFecha; return; }
     this.descargando = true;
     this.error = '';
     this.resultado = null;
@@ -147,6 +150,8 @@ export class InformeJuntaComponent implements OnInit {
 
   async confirmarEnvio() {
     if (this.enviando || this.docentes.length === 0) return;
+    const errorFecha = validarFechaCampo(this.fechaJunta, 'Fecha de la junta', { desde: '2000-01-01' });
+    if (errorFecha) { this.error = errorFecha; return; }
     const n = this.docentes.length;
     const alerta = await this.alertCtrl.create({
       header: 'Enviar informe a los docentes',

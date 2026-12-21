@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { esFechaReal } from '../utils/validaciones';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -199,8 +200,19 @@ export class ReportesPage implements OnInit {
     };
   }
 
+  /** Revisa el rango de fechas opcional. Devuelve el mensaje de error o ''. */
+  private errorRangoFechas(): string {
+    if (!this.fechaInicio && !this.fechaFin) return '';
+    if (!this.fechaInicio || !this.fechaFin) return 'Indica las dos fechas del rango (desde y hasta), o deja ambas vacías.';
+    if (!esFechaReal(this.fechaInicio) || !esFechaReal(this.fechaFin)) return 'Alguna de las fechas del rango no es válida. Elige fechas del calendario.';
+    if (this.fechaInicio > this.fechaFin) return 'La fecha «desde» debe ser anterior o igual a la fecha «hasta».';
+    return '';
+  }
+
   generarVista() {
     if (!this.puedeGenerar()) return;
+    const errorRango = this.errorRangoFechas();
+    if (errorRango) { this.error = errorRango; return; }
 
     this.cargandoVista = true;
     this.limpiarResultados();
@@ -239,6 +251,8 @@ export class ReportesPage implements OnInit {
 
   exportar(formato: 'pdf' | 'excel') {
     if (!this.puedeGenerar()) return;
+    const errorRango = this.errorRangoFechas();
+    if (errorRango) { this.error = errorRango; return; }
 
     if (formato === 'pdf') this.exportandoPdf = true;
     else this.exportandoExcel = true;

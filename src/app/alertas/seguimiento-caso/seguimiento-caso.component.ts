@@ -1,4 +1,5 @@
 import { Component, Input, OnInit } from '@angular/core';
+import { validarFechaCampo } from '../../utils/validaciones';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -276,6 +277,11 @@ export class SeguimientoCasoComponent implements OnInit {
   asignarPlanAccion() {
     if (!this.planResponsable || !this.planTipoAccion || !this.planFechaLimite) {
       this.error = 'Responsable, tipo de intervención y fecha límite son obligatorios.';
+      return;
+    }
+    const errorFecha = validarFechaCampo(this.planFechaLimite, 'Fecha límite', { requerida: true, noPasada: true });
+    if (errorFecha) {
+      this.error = errorFecha;
       return;
     }
 

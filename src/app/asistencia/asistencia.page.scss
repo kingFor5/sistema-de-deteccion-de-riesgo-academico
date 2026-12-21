@@ -165,3 +165,69 @@ ion-content {
   .barra-guardar { bottom: 8px; }
   .barra-guardar .ui-btn { flex: 1 1 100%; }
 }
+/* ---------- Pestañas: pasar lista / resumen del trimestre ---------- */
+.modos {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 14px;
+  flex-wrap: wrap;
+}
+.modo {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1.5px solid #E6E0D2;
+  background: #FBF9F5;
+  color: #1E293B;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  &.is-activo { background: #0B132B; border-color: #0B132B; color: #fff; }
+  &:focus-visible { outline: 2px solid #3B6FD8; outline-offset: 2px; }
+}
+
+/* ---------- Resumen del trimestre ---------- */
+.resumen-nota {
+  margin: 0 4px 12px;
+  font-size: 0.84rem;
+  color: var(--app-text-secundario);
+  .rojo { color: #C5221F; }
+}
+.tabla-resumen {
+  overflow-x: auto;
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th {
+    text-align: left;
+    padding: 8px 10px;
+    background: #0B132B;
+    color: #fff;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  td { padding: 8px 10px; border-bottom: 1px solid #EEE9DD; vertical-align: top; }
+  td.nombre { font-weight: 600; color: var(--app-text-principal); min-width: 180px; }
+  td.pct { font-weight: 700; white-space: nowrap; }
+  td.rojo { color: #C5221F; font-weight: 700; }
+  tr.baja { background: #FFF6F5; td.pct { color: #C5221F; } }
+  td.fechas { min-width: 200px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+}
+.chip {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  &--falto { background: #FDE8E6; color: #A1261D; border-color: #F3D2CF; }
+  &--justificado { background: #FFF4D9; color: #8A5A00; border-color: #F2E3BD; }
+  &--atraso { background: #E8EFFC; color: #2A55B0; border-color: #D6E1F8; }
+  &:hover { filter: brightness(0.96); }
+  &:focus-visible { outline: 2px solid #3B6FD8; outline-offset: 1px; }
+}

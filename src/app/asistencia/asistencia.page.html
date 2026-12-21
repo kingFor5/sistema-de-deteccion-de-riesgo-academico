@@ -14,11 +14,11 @@
   <div class="ui-pagina">
 
     <section class="ui-hero">
-      <span class="ui-hero__eyebrow"><ion-icon name="checkmark-done-outline"></ion-icon> Registro diario</span>
-      <h1 class="ui-hero__titulo">Pasar lista</h1>
+      <span class="ui-hero__eyebrow"><ion-icon name="checkmark-done-outline"></ion-icon> {{ modo === 'lista' ? 'Registro diario' : 'Resumen del trimestre' }}</span>
+      <h1 class="ui-hero__titulo">{{ modo === 'lista' ? 'Pasar lista' : 'Resumen de asistencia' }}</h1>
       <p class="ui-hero__sub">{{ subtitulo }}</p>
 
-      <div class="ui-hero__fila" *ngIf="roster.length > 0">
+      <div class="ui-hero__fila" *ngIf="modo === 'lista' && roster.length > 0">
         <div class="ui-stat"><div class="ui-stat__num">{{ roster.length }}</div><div class="ui-stat__etq">Estudiantes</div></div>
         <div class="ui-stat ui-stat--ok"><div class="ui-stat__num">{{ nPresentes }}</div><div class="ui-stat__etq">Presentes</div></div>
         <div class="ui-stat ui-stat--peligro"><div class="ui-stat__num">{{ nFaltas }}</div><div class="ui-stat__etq">Faltas</div></div>
@@ -26,6 +26,15 @@
         <div class="ui-stat ui-stat--oro"><div class="ui-stat__num">{{ nAtrasos }}</div><div class="ui-stat__etq">Atrasos</div></div>
       </div>
     </section>
+
+    <div class="modos" role="tablist" aria-label="Vista de asistencia">
+      <button type="button" role="tab" class="modo" [class.is-activo]="modo === 'lista'" [attr.aria-selected]="modo === 'lista'" (click)="cambiarModo('lista')">
+        <ion-icon name="list-outline"></ion-icon> Pasar lista
+      </button>
+      <button type="button" role="tab" class="modo" [class.is-activo]="modo === 'resumen'" [attr.aria-selected]="modo === 'resumen'" (click)="cambiarModo('resumen')">
+        <ion-icon name="stats-chart-outline"></ion-icon> Resumen del trimestre
+      </button>
+    </div>
 
     <section class="ui-tarjeta">
       <h2 class="ui-tarjeta__cab">Selecciona la clase</h2>
@@ -66,6 +75,7 @@
         </div>
       </ng-container>
 
+      <ng-container *ngIf="modo === 'lista'">
       <div class="ui-paso">
         <span class="ui-paso__num" [class.is-hecho]="puedeConsultar()">4</span>
         <span class="ui-paso__etq">Fecha</span>
@@ -77,11 +87,71 @@
           <ng-container *ngIf="!cargandoRoster"><ion-icon name="people-outline"></ion-icon> Cargar estudiantes</ng-container>
         </button>
       </div>
+      </ng-container>
+
+      <ng-container *ngIf="modo === 'resumen'">
+        <div class="ui-paso">
+          <span class="ui-paso__num" [class.is-hecho]="!!idAsignatura">4</span>
+          <span class="ui-paso__etq">Trimestre</span>
+        </div>
+        <div class="fila-fecha">
+          <div class="ui-opciones">
+            <button type="button" *ngFor="let t of [1, 2, 3]" class="ui-opcion" [class.is-activo]="trimestreResumen === t" (click)="seleccionarTrimestreResumen(t)">Trimestre {{ t }}</button>
+          </div>
+          <button type="button" class="ui-btn ui-btn--marino" [disabled]="!idAsignatura || cargandoResumen" (click)="consultarResumen()">
+            <ion-spinner *ngIf="cargandoResumen" name="dots"></ion-spinner>
+            <ng-container *ngIf="!cargandoResumen"><ion-icon name="stats-chart-outline"></ion-icon> Ver resumen</ng-container>
+          </button>
+        </div>
+      </ng-container>
 
       <p class="ui-error" *ngIf="error" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ error }}</p>
     </section>
 
-    <section class="ui-tarjeta" *ngIf="roster.length > 0">
+    <section class="ui-tarjeta" *ngIf="modo === 'resumen' && resumen">
+      <div class="cab-lista">
+        <h2 class="ui-tarjeta__cab">Trimestre {{ resumen.trimestre }} · {{ fechaCorta(resumen.desde) }} al {{ fechaCorta(resumen.hasta) }}</h2>
+        <button type="button" class="ui-btn ui-btn--suave ui-btn--chico" [disabled]="!resumen.estudiantes.length" (click)="descargarResumenExcel()">
+          <ion-icon name="download-outline"></ion-icon> Descargar Excel
+        </button>
+      </div>
+      <p class="resumen-nota">
+        {{ resumen.clases }} {{ resumen.clases === 1 ? 'clase registrada' : 'clases registradas' }}<span *ngIf="!resumen.cerrado"> · trimestre en curso (hasta hoy)</span>.
+        <span *ngIf="nAsistenciaBaja > 0"><b class="rojo">{{ nAsistenciaBaja }}</b> con asistencia menor al {{ umbralAsistencia }} %.</span>
+        Solo lectura: pulsa una fecha para abrir ese día y corregirlo.
+      </p>
+
+      <div class="ui-vacio" *ngIf="resumen.clases === 0">
+        <div class="ui-vacio__icono"><ion-icon name="stats-chart-outline"></ion-icon></div>
+        <h3>Aún no hay asistencia registrada en este trimestre</h3>
+        <p>Cuando pases lista en esta materia, aquí verás el resumen por estudiante.</p>
+      </div>
+
+      <div class="tabla-resumen" *ngIf="resumen.clases > 0">
+        <table>
+          <thead>
+            <tr><th>Estudiante</th><th>Asistió</th><th>Faltó</th><th>Justif.</th><th>Atraso</th><th>% asist.</th><th>Fechas</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let e of resumen.estudiantes" [class.baja]="asistenciaBaja(e)">
+              <td class="nombre">{{ e.apellidos }} {{ e.nombres }}</td>
+              <td>{{ e.asistio }}</td>
+              <td [class.rojo]="e.falto > 0">{{ e.falto }}</td>
+              <td>{{ e.justificado }}</td>
+              <td>{{ e.atraso }}</td>
+              <td class="pct">{{ e.porcentaje_asistencia === null ? '—' : e.porcentaje_asistencia + ' %' }}</td>
+              <td class="fechas"><div class="chips">
+                <button type="button" *ngFor="let f of e.fechas.falto" class="chip chip--falto" (click)="abrirDia(f)" [attr.aria-label]="'Faltó el ' + fechaCorta(f) + ': abrir ese día'">F {{ fechaCorta(f) }}</button>
+                <button type="button" *ngFor="let f of e.fechas.justificado" class="chip chip--justificado" (click)="abrirDia(f)" [attr.aria-label]="'Justificado el ' + fechaCorta(f) + ': abrir ese día'">J {{ fechaCorta(f) }}</button>
+                <button type="button" *ngFor="let f of e.fechas.atraso" class="chip chip--atraso" (click)="abrirDia(f)" [attr.aria-label]="'Atraso el ' + fechaCorta(f) + ': abrir ese día'">A {{ fechaCorta(f) }}</button>
+              </div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ui-tarjeta" *ngIf="modo === 'lista' && roster.length > 0">
       <div class="cab-lista">
         <h2 class="ui-tarjeta__cab">Lista de estudiantes</h2>
         <button type="button" class="ui-btn ui-btn--suave ui-btn--chico" (click)="marcarTodos('asistio')">
@@ -122,7 +192,7 @@
       </div>
     </section>
 
-    <div class="barra-guardar" *ngIf="roster.length > 0">
+    <div class="barra-guardar" *ngIf="modo === 'lista' && roster.length > 0">
       <div class="barra-guardar__texto">
         <strong>{{ nPresentes }}</strong> de {{ roster.length }} presentes
         <span *ngIf="nFaltas > 0"> · <b class="rojo">{{ nFaltas }}</b> {{ nFaltas === 1 ? 'falta' : 'faltas' }}</span>
@@ -133,7 +203,7 @@
       </button>
     </div>
 
-    <div class="ui-vacio" *ngIf="!cargandoRoster && roster.length === 0 && puedeConsultar()">
+    <div class="ui-vacio" *ngIf="modo === 'lista' && !cargandoRoster && roster.length === 0 && puedeConsultar()">
       <div class="ui-vacio__icono"><ion-icon name="people-outline"></ion-icon></div>
       <h3>Todo listo para pasar lista</h3>
       <p>Pulsa «Cargar estudiantes» para ver la nómina de esta clase.</p>

@@ -409,13 +409,14 @@
     <div class="fila-2">
       <ion-item>
         <ion-label position="stacked">Fecha de nacimiento</ion-label>
-        <ion-input type="date" [(ngModel)]="representante.fecha_nacimiento" [max]="maxNacimiento"></ion-input>
+        <ion-input type="date" [(ngModel)]="representante.fecha_nacimiento" [max]="maxNacimiento" (ionBlur)="validarCampo('representante_fecha')"></ion-input>
       </ion-item>
       <ion-item>
         <ion-label position="stacked">Nacionalidad</ion-label>
         <ion-input type="text" [value]="representante.nacionalidad" (ionInput)="representante.nacionalidad = filtrarEn($event, filtroNombre)" autocomplete="off"></ion-input>
       </ion-item>
     </div>
+    <ion-text color="danger" *ngIf="tieneError('representante_fecha')"><p class="error-campo">{{ obtenerError('representante_fecha') }}</p></ion-text>
     <div class="fila-2">
       <ion-item>
         <ion-label position="stacked">Estado civil</ion-label>
@@ -499,8 +500,9 @@
     <ion-text color="danger" *ngIf="tieneError('autorizacion_responsable_nombre')"><p class="error-campo">{{ obtenerError('autorizacion_responsable_nombre') }}</p></ion-text>
     <ion-item>
       <ion-label position="stacked">Fecha</ion-label>
-      <ion-input type="date" [(ngModel)]="form.autorizacion_fecha"></ion-input>
+      <ion-input type="date" [(ngModel)]="form.autorizacion_fecha" [max]="maxNacimiento" (ionBlur)="validarCampo('autorizacion_fecha')"></ion-input>
     </ion-item>
+    <ion-text color="danger" *ngIf="tieneError('autorizacion_fecha')"><p class="error-campo">{{ obtenerError('autorizacion_fecha') }}</p></ion-text>
 
     <p class="etiqueta-grupo">Firma</p>
 
