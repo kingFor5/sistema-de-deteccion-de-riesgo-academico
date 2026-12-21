@@ -86,6 +86,7 @@ $rojo: #C5221F;
   &:is(button):hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(11, 19, 43, .1); }
   &--ok { border-top-color: $verde; .indicador__valor { color: $verde; } .punto { background: $verde; } }
   &--mal { border-top-color: $rojo; .indicador__valor { color: $rojo; } .punto { background: $rojo; } }
+  &--espera { border-top-color: $naranja; .indicador__valor { color: $naranja; } .punto { background: $naranja; animation: latido 1.2s ease-in-out infinite; } }
 }
 .indicador__icono {
   grid-area: icono; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
@@ -95,6 +96,8 @@ $rojo: #C5221F;
 .indicador__valor { grid-area: valor; margin-top: 6px; font-family: var(--font-display); font-size: 2rem; font-weight: 800; line-height: 1.1; }
 .indicador__valor--estado { display: flex; align-items: center; gap: 8px; font-size: 1.5rem; }
 .indicador__nota { grid-area: nota; margin-top: 2px; font-size: .8rem; color: var(--app-text-secundario); }
+@keyframes latido { 50% { opacity: .35; } }
+
 .punto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(19, 115, 51, .15); }
 
 // Lista de revisión y cuentas

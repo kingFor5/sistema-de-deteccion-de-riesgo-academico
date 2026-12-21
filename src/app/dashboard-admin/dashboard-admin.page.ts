@@ -129,9 +129,11 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
       depur > 0
         ? { texto: `${depur} ${plural(depur, 'depuración espera', 'depuraciones esperan')} respuesta del director`, ayuda: 'Solicitudes para retirar casos que no corresponden.', pendiente: true, boton: 'Ver', accion: () => this.irDepuracion() }
         : { texto: 'Sin depuraciones esperando al director', ayuda: 'No hay solicitudes pendientes.', pendiente: false },
-      m.servicioPrediccion.activo
+      this.estadoServicio === 'activo'
         ? { texto: 'El servicio de predicción funciona', ayuda: `${m.servicioPrediccion.modelos} modelos cargados.`, pendiente: false }
-        : { texto: 'El servicio de predicción no responde', ayuda: 'No se generarán predicciones hasta que vuelva a funcionar.', pendiente: true },
+        : this.estadoServicio === 'despertando'
+          ? { texto: 'El servicio de predicción está despertando', ayuda: 'Se pone en reposo cuando no se usa y tarda hasta un minuto en responder. Se vuelve a comprobar solo.', pendiente: true }
+          : { texto: 'El servicio de predicción no responde', ayuda: 'No se generarán predicciones hasta que vuelva a funcionar.', pendiente: true },
     ];
   }
 
@@ -174,6 +176,54 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.suscripcionWs?.unsubscribe();
+    this.detenerRecomprobacion();
+  }
+
+  ionViewWillLeave() {
+    this.detenerRecomprobacion();
+  }
+
+  // ── Estado del servicio de predicción ──
+  /** Cada cuánto se vuelve a preguntar mientras el servicio despierta, y cuántas veces como máximo (unos 2 minutos). */
+  private readonly RECOMPROBAR_CADA_MS = 15000;
+  private readonly RECOMPROBAR_MAXIMO = 8;
+  private recomprobaciones = 0;
+  private temporizadorServicio: ReturnType<typeof setTimeout> | null = null;
+
+  get estadoServicio(): 'activo' | 'despertando' | 'inactivo' {
+    const s = this.metricas?.servicioPrediccion;
+    if (!s) return 'inactivo';
+    return s.estado ?? (s.activo ? 'activo' : 'inactivo');
+  }
+
+  private detenerRecomprobacion() {
+    if (this.temporizadorServicio) clearTimeout(this.temporizadorServicio);
+    this.temporizadorServicio = null;
+  }
+
+  /** Si el servicio está despertando, vuelve a preguntar cada 15 s hasta que responda o se agoten los intentos. */
+  private programarRecomprobacion() {
+    this.detenerRecomprobacion();
+    if (this.estadoServicio !== 'despertando') return;
+    if (this.recomprobaciones >= this.RECOMPROBAR_MAXIMO) {
+      this.actualizarServicio({ ...this.metricas!.servicioPrediccion, activo: false, estado: 'inactivo' });
+      return;
+    }
+    this.temporizadorServicio = setTimeout(() => {
+      this.recomprobaciones++;
+      this.dashboardService.obtenerEstadoServicioPrediccion().subscribe({
+        next: (s) => { this.actualizarServicio(s); this.programarRecomprobacion(); },
+        error: () => this.programarRecomprobacion(),
+      });
+    }, this.RECOMPROBAR_CADA_MS);
+  }
+
+  private actualizarServicio(s: MetricasAdmin['servicioPrediccion']) {
+    if (!this.metricas) return;
+    this.metricas = { ...this.metricas, servicioPrediccion: s };
+    this.tareas = this.armarTareas(this.metricas);
+    this.pendientes = this.tareas.filter((t) => t.pendiente).length;
+    this.alDia = this.tareas.length - this.pendientes;
   }
 
   private primeraVista = true;
@@ -199,6 +249,8 @@ export class DashboardAdminPage implements OnInit, OnDestroy {
         this.pendientes = this.tareas.filter((t) => t.pendiente).length;
         this.alDia = this.tareas.length - this.pendientes;
         this.cargando = false;
+        this.recomprobaciones = 0;
+        this.programarRecomprobacion();
       },
       error: (err) => {
         console.error('Error al cargar métricas de admin:', err);

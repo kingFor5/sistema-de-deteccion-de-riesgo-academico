@@ -3,12 +3,18 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { GeneralService } from './general';
 
+export type EstadoServicioPrediccion = 'activo' | 'despertando' | 'inactivo';
+
+export interface ServicioPrediccion {
+  activo: boolean;
+  /** 'despertando': no respondió a tiempo (en Render se duerme sin uso y tarda hasta un minuto en despertar). */
+  estado?: EstadoServicioPrediccion;
+  modelos: number;
+  version: string | null;
+}
+
 export interface MetricasAdmin {
-  servicioPrediccion: {
-    activo: boolean;
-    modelos: number;
-    version: string | null;
-  };
+  servicioPrediccion: ServicioPrediccion;
   estudiantes: {
     total: number;
     activos: number;
@@ -103,6 +109,11 @@ export class DashboardService {
 
   obtenerMetricasAdmin(): Observable<MetricasAdmin> {
     return this.http.get<MetricasAdmin>(`${this.apiUrl}/admin/metricas`);
+  }
+
+  /** Consulta liviana del estado del servicio de predicción (para volver a preguntar mientras despierta). */
+  obtenerEstadoServicioPrediccion(): Observable<ServicioPrediccion> {
+    return this.http.get<ServicioPrediccion>(`${this.apiUrl}/admin/servicio-prediccion`);
   }
 
   obtenerDashboardDirector(filtros: FiltrosDirector = {}): Observable<DashboardDirector> {

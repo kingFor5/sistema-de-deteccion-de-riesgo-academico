@@ -64,11 +64,11 @@
         <span class="indicador__valor">{{ metricas.cursos.total }}</span>
         <span class="indicador__nota">{{ metricas.cursos.paralelos }} paralelos{{ metricas.cursos.paralelosSinTutor === 0 ? ', todos con tutor' : ', ' + metricas.cursos.paralelosSinTutor + ' sin tutor' }}</span>
       </button>
-      <div class="indicador" [class.indicador--ok]="metricas.servicioPrediccion.activo" [class.indicador--mal]="!metricas.servicioPrediccion.activo">
+      <div class="indicador" [class.indicador--ok]="estadoServicio === 'activo'" [class.indicador--espera]="estadoServicio === 'despertando'" [class.indicador--mal]="estadoServicio === 'inactivo'">
         <span class="indicador__icono"><ion-icon name="hardware-chip-outline"></ion-icon></span>
         <span class="indicador__etiqueta">Servicio de predicción</span>
-        <span class="indicador__valor indicador__valor--estado"><i class="punto"></i>{{ metricas.servicioPrediccion.activo ? 'Activo' : 'Inactivo' }}</span>
-        <span class="indicador__nota">{{ metricas.servicioPrediccion.activo ? metricas.servicioPrediccion.modelos + ' modelos cargados' : 'no se generan predicciones' }}</span>
+        <span class="indicador__valor indicador__valor--estado"><i class="punto"></i>{{ estadoServicio === 'activo' ? 'Activo' : estadoServicio === 'despertando' ? 'Despertando…' : 'Inactivo' }}</span>
+        <span class="indicador__nota">{{ estadoServicio === 'activo' ? metricas.servicioPrediccion.modelos + ' modelos cargados' : estadoServicio === 'despertando' ? 'puede tardar hasta un minuto' : 'no se generan predicciones' }}</span>
       </div>
     </div>
 
