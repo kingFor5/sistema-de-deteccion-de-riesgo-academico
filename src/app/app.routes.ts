@@ -41,7 +41,7 @@ export const routes: Routes = [
 
   {
     path: 'riesgo',
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard(['docente', 'director'])],
     loadComponent: () =>
       import('./riesgo/riesgo.page')
         .then(m => m.RiesgoPage)
@@ -49,7 +49,7 @@ export const routes: Routes = [
 
   {
     path: 'alertas',
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard(['docente', 'director'])],
     loadComponent: () =>
       import('./alertas/alertas.page')
         .then(m => m.AlertasPage)
@@ -87,7 +87,7 @@ export const routes: Routes = [
   },
   {
     path: 'asistencia',
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard(['administrador', 'docente', 'director'])],
     loadComponent: () => import('./asistencia/asistencia.page').then( m => m.AsistenciaPage)
   },
   {
@@ -117,17 +117,17 @@ export const routes: Routes = [
   },
   {
     path: 'panel-intervenciones',
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard(['docente', 'director'])],
     loadComponent: () => import('./panel-intervenciones/panel-intervenciones.page').then( m => m.PanelIntervencionesPage)
   },
   {
     path: 'dashboard-kpis',
-    canActivate: [authGuard, roleGuard(['director', 'administrador'])],
+    canActivate: [authGuard, roleGuard(['director'])],
     loadComponent: () => import('./dashboard-kpis/dashboard-kpis.page').then( m => m.DashboardKpisPage)
   },
   {
     path: 'hoja-calificaciones',
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard(['administrador', 'docente'])],
     loadComponent: () => import('./hoja-calificaciones/hoja-calificaciones.page').then( m => m.HojaCalificacionesPage)
   },
   {
