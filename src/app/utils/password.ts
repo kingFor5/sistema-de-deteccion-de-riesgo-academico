@@ -109,8 +109,10 @@ interface DefinicionRegla {
 }
 
 const REGLAS: DefinicionRegla[] = [
-  { clave: 'longitud', texto: `Entre ${PASSWORD_MIN} y ${PASSWORD_MAX} caracteres`,
-    error: `Debe tener entre ${PASSWORD_MIN} y ${PASSWORD_MAX} caracteres`,
+  { clave: 'longitud', texto: `Mínimo ${PASSWORD_MIN} caracteres`,
+    error: (p) => (p.length > PASSWORD_MAX || bytes(p) > BYTES_MAX
+      ? `No puede superar los ${PASSWORD_MAX} caracteres`
+      : `Debe tener al menos ${PASSWORD_MIN} caracteres`),
     prueba: (p) => p.length >= PASSWORD_MIN && p.length <= PASSWORD_MAX && bytes(p) <= BYTES_MAX },
   { clave: 'mayuscula', texto: 'Una letra mayúscula (A-Z)', error: 'Agrega una letra mayúscula', prueba: (p) => /\p{Lu}/u.test(p) },
   { clave: 'minuscula', texto: 'Una letra minúscula (a-z)', error: 'Agrega una letra minúscula', prueba: (p) => /\p{Ll}/u.test(p) },
